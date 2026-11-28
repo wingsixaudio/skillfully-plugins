@@ -54,6 +54,14 @@ jobs:
           else
             echo "No plugins yet."
           fi
+      # A plugin's tests are run with no permissions at all: no network, no files, no environment.
+      - name: Each plugin's own tests pass
+        run: |
+          if compgen -G "plugins/*/*_test.ts" > /dev/null; then
+            deno test plugins/
+          else
+            echo "No plugin tests yet."
+          fi
       - name: Hold every entry to the rules, and list the ones to build
         id: plan
         env:

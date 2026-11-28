@@ -1,0 +1,271 @@
+// What the plugin asks Planning Center for, what it makes of the answers, and how the place moves.
+// Planning Center is stood in for by a function, so these run with no network and no account.
+
+import { AGENT, Client, type Get, nextOccasion, order, Refused, serviceTypes } from "./planning_center.ts";
+import { Plan } from "./place.ts";
+
+function equal(actual: unknown, expected: unknown, what = ""): void {
+  const a = JSON.stringify(actual), e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`${what}\n  got      ${a}\n  expected ${e}`);
+}
+const ok = (v: unknown, what = "") => {
+  if (!v) throw new Error(what || "expected something true");
+};
+
+const LIMITS = {
+  "X-PCO-API-Request-Rate-Limit": "100",
+  "X-PCO-API-Request-Rate-Period": "20",
+  "X-PCO-API-Request-Rate-Count": "1",
+};
+const json = (body: unknown, status = 200, headers: Record<string, string> = LIMITS) =>
+  new Response(JSON.stringify(body), { status, headers });
+
+// Shaped as the API answers, with made-up content.
+const TYPES = { data: [{ type: "ServiceType", id: "11", attributes: { name: "Sunday" } }] };
+const PLANS = {
+  data: [{
+    type: "Plan",
+    id: "900",
+    attributes: { title: null, series_title: "", dates: "March 1, 2026", sort_date: "2026-03-01T15:00:00Z" },
+    relationships: { plan_times: { data: [{ type: "PlanTime", id: "3" }, { type: "PlanTime", id: "1" }] } },
+  }],
+  included: [
+    {
+      type: "PlanTime",
+      id: "3",
+      attributes: {
+        time_type: "service",
+        name: "",
+        starts_at: "2026-03-01T15:00:00Z",
+        ends_at: "2026-03-01T16:15:00Z",
+      },
+    },
+    {
+      type: "PlanTime",
+      id: "1",
+      attributes: {
+        time_type: "rehearsal",
+        name: "Run-through",
+        starts_at: "2026-03-01T13:30:00Z",
+        ends_at: "2026-03-01T14:30:00Z",
+      },
+    },
+    // A time of another plan in the same answer is not this plan's.
+    { type: "PlanTime", id: "7", attributes: { time_type: "service", starts_at: "2026-03-08T15:00:00Z" } },
+  ],
+};
+const item = (sequence: number, title: string, more: Record<string, unknown> = {}) => ({
+  type: "Item",
+  id: String(sequence),
+  attributes: {
+    sequence,
+    title,
+    item_type: "item",
+    service_position: "during",
+    length: 0,
+    key_name: null,
+    ...more,
+  },
+});
+const ITEMS = {
+  data: [
+    item(3, "First song", { item_type: "song", key_name: "G", length: 240 }),
+    item(1, "Countdown", { item_type: "media", service_position: "pre", length: 300 }),
+    item(2, "Welcome", { length: 60 }),
+    item(5, "Talk", { length: 1800 }),
+    item(4, "Songs", { item_type: "header" }),
+    item(6, "Walk out", { item_type: "something-new", service_position: "post", length: 120 }),
+  ],
+};
+
+function standIn() {
+  const asked: { url: string; method: string; headers: Record<string, string> }[] = [];
+  const get: Get = (url, init) => {
+    asked.push({ url, method: init.method, headers: init.headers });
+    const path = url.replace("https://api.planningcenteronline.com", "");
+    if (path.startsWith("/services/v2/service_types?")) return Promise.resolve(json(TYPES));
+    if (path.includes("/plans?")) return Promise.resolve(json(PLANS));
+    if (path.includes("/plans/900/items?")) return Promise.resolve(json(ITEMS));
+    return Promise.resolve(json({ errors: [] }, 404));
+  };
+  return { asked, client: new Client("app-id", "app-secret", get, () => Promise.resolve()) };
+}
+
+Deno.test("it only ever reads, says who it is, and asks for one version", async () => {
+  const { asked, client } = standIn();
+  await serviceTypes(client);
+  const occasion = await nextOccasion(client, "11");
+  await order(client, "11", occasion!.id);
+  equal(asked.length, 3);
+  for (const a of asked) {
+    equal(a.method, "GET", a.url);
+    equal(a.headers["User-Agent"], AGENT);
+    equal(a.headers["X-PCO-API-Version"], "2018-11-01");
+    equal(a.headers.Authorization, "Basic " + btoa("app-id:app-secret"));
+    // The id and secret travel in the header and nowhere else.
+    ok(!a.url.includes("app-id") && !a.url.includes("app-secret"), a.url);
+  }
+  ok(asked[1].url.includes("filter=future") && asked[1].url.includes("include=plan_times"), asked[1].url);
+});
+
+Deno.test("a plan becomes an occasion with its times, and its items an order", async () => {
+  const { client } = standIn();
+  equal(await serviceTypes(client), [{ id: "11", name: "Sunday" }]);
+  const occasion = await nextOccasion(client, "11");
+  equal(occasion, {
+    id: "900",
+    // With no title of its own it is known by its dates.
+    title: "March 1, 2026",
+    // It starts when its first service time does, not at the rehearsal.
+    starts: "2026-03-01T15:00:00Z",
+    times: [
+      {
+        kind: "rehearsal",
+        name: "Run-through",
+        starts: "2026-03-01T13:30:00Z",
+        ends: "2026-03-01T14:30:00Z",
+      },
+      { kind: "service", name: "", starts: "2026-03-01T15:00:00Z", ends: "2026-03-01T16:15:00Z" },
+    ],
+  });
+  equal(await order(client, "11", "900"), [
+    { title: "Countdown", kind: "media", key: "", length: 300, part: "before" },
+    { title: "Welcome", kind: "item", key: "", length: 60, part: "during" },
+    { title: "First song", kind: "song", key: "G", length: 240, part: "during" },
+    { title: "Songs", kind: "header", key: "", length: 0, part: "during" },
+    { title: "Talk", kind: "item", key: "", length: 1800, part: "during" },
+    // A kind this plugin does not know is an item.
+    { title: "Walk out", kind: "item", key: "", length: 120, part: "after" },
+  ]);
+});
+
+Deno.test("refused is said once and plainly; told to slow down, it waits as long as it was told", async () => {
+  const waits: number[] = [];
+  let calls = 0;
+  const slow = new Client("a", "b", () => {
+    calls++;
+    return Promise.resolve(
+      calls === 1 ? json({}, 429, { ...LIMITS, "Retry-After": "7" }) : json({ data: [] }),
+    );
+  }, (ms) => (waits.push(ms), Promise.resolve()));
+  equal(await serviceTypes(slow), []);
+  equal([calls, waits], [2, [7000]]);
+  equal(slow.pace, { limit: 100, period: 20, count: 1 });
+
+  // More than half the allowance used: the next request waits out the period first.
+  const busy = new Client(
+    "a",
+    "b",
+    () => Promise.resolve(json({ data: [] }, 200, { ...LIMITS, "X-PCO-API-Request-Rate-Count": "60" })),
+    (ms) => (waits.push(ms), Promise.resolve()),
+  );
+  await serviceTypes(busy);
+  await serviceTypes(busy);
+  equal(waits, [7000, 20000]);
+
+  for (const [status, words] of [[401, "refused the application ID and secret"], [403, "cannot read that"]]) {
+    const no = new Client("a", "b", () => Promise.resolve(json({}, status as number)));
+    const said = await serviceTypes(no).then(() => null, (e) => e);
+    ok(said instanceof Refused && said.message.includes(words as string), String(said));
+    // What is said never holds the id or the secret.
+    ok(!String(said).includes("Basic"), String(said));
+  }
+  const broken = new Client("a", "b", () => Promise.resolve(json({}, 500)));
+  const said = await serviceTypes(broken).then(() => null, (e) => e);
+  ok(said instanceof Error && !(said instanceof Refused) && said.message === "Planning Center answered 500");
+});
+
+async function loaded(clock = false): Promise<Plan> {
+  const { client } = standIn();
+  const plan = new Plan(clock);
+  plan.load(
+    await nextOccasion(client, "11"),
+    await order(client, "11", "900"),
+    new Date("2026-03-01T12:00:00Z"),
+  );
+  return plan;
+}
+const at = (plan: Plan, when: string) => {
+  const v = plan.values(new Date(when));
+  return [v["plan/now/item/number"], v["plan/now/item/title"], v["plan/now/by"], v["plan/now/running"]];
+};
+
+Deno.test("the place is moved with Next, Back and Start over, and nothing is on until someone presses Next", async () => {
+  const plan = await loaded();
+  const v = plan.values(new Date("2026-03-01T15:10:00Z"));
+  // In the middle of the service by the clock, and still nothing is on: the clock is not in use.
+  equal([v["plan/now/running"], v["plan/now/item/number"], v["plan/now/next/title"], v["plan/now/by"]], [
+    false,
+    0,
+    "Countdown",
+    "button",
+  ]);
+  equal([v["plan/next/title"], v["plan/next/starts"], v["plan/now/items"]], [
+    "March 1, 2026",
+    "2026-03-01T15:00:00Z",
+    6,
+  ]);
+  equal(v["plan/updated"], "2026-03-01T12:00:00.000Z");
+  equal(plan.kept, undefined);
+
+  plan.move("advance", new Date("2026-03-01T14:55:00Z"));
+  equal(at(plan, "2026-03-01T14:56:00Z"), [1, "Countdown", "button", true]);
+  equal(plan.values(new Date())["plan/now/item/started"], "2026-03-01T14:55:00.000Z");
+  plan.move("advance", new Date("2026-03-01T15:00:00Z"));
+  plan.move("advance", new Date("2026-03-01T15:01:00Z"));
+  const song = plan.values(new Date("2026-03-01T15:02:00Z"));
+  equal([song["plan/now/item/kind"], song["plan/now/item/key"], song["plan/now/item/length"]], [
+    "song",
+    "G",
+    240,
+  ]);
+  equal([song["plan/now/next/title"], song["plan/now/next/kind"]], ["Songs", "header"]);
+  plan.move("back", new Date("2026-03-01T15:03:00Z"));
+  equal(at(plan, "2026-03-01T15:03:30Z"), [2, "Welcome", "button", true]);
+
+  // What is kept for a restart brings the place back, for the same plan only.
+  equal(plan.kept, { plan: "900", place: 2, started: "2026-03-01T15:03:00.000Z" });
+  const again = await loaded();
+  again.resume(plan.kept);
+  equal(at(again, "2026-03-01T15:04:00Z"), [2, "Welcome", "button", true]);
+  const other = await loaded();
+  other.resume({ plan: "901", place: 2, started: "" });
+  equal(at(other, "2026-03-01T15:04:00Z"), [0, "", "button", false]);
+
+  // Past the last item it has ended, and Next does no more. Back returns to the last item.
+  for (let i = 0; i < 9; i++) plan.move("advance", new Date("2026-03-01T16:00:00Z"));
+  equal(at(plan, "2026-03-01T16:01:00Z"), [0, "", "button", false]);
+  plan.move("back", new Date("2026-03-01T16:02:00Z"));
+  equal(at(plan, "2026-03-01T16:02:30Z"), [6, "Walk out", "button", true]);
+  plan.move("restart", new Date("2026-03-01T16:03:00Z"));
+  equal(at(plan, "2026-03-01T16:03:30Z"), [0, "", "button", false]);
+
+  // A plan read again is the same occasion and keeps its place. A different one starts over.
+  plan.move("advance", new Date("2026-03-01T16:04:00Z"));
+  plan.load(plan.occasion, plan.items, new Date("2026-03-01T16:05:00Z"));
+  equal(at(plan, "2026-03-01T16:05:30Z")[0], 1);
+  plan.load({ ...plan.occasion!, id: "901" }, plan.items, new Date("2026-03-01T16:06:00Z"));
+  equal(at(plan, "2026-03-01T16:06:30Z")[0], 0);
+});
+
+Deno.test("asked to, it estimates the item from the clock, until someone presses Next", async () => {
+  const plan = await loaded(true);
+  // Before the service time nothing is on, whatever the plan has before it.
+  equal(at(plan, "2026-03-01T14:59:00Z"), [0, "", "clock", false]);
+  // Then each item that has a length takes its turn: Welcome for 60 s, the song for 240, the talk for 1800.
+  equal(at(plan, "2026-03-01T15:00:30Z"), [2, "Welcome", "clock", true]);
+  equal(at(plan, "2026-03-01T15:03:00Z"), [3, "First song", "clock", true]);
+  equal(plan.values(new Date("2026-03-01T15:03:00Z"))["plan/now/item/started"], "2026-03-01T15:01:00.000Z");
+  // A header has no length, so the clock never rests on it.
+  equal(at(plan, "2026-03-01T15:05:30Z"), [5, "Talk", "clock", true]);
+  // When the timed items are done, it has ended.
+  equal(at(plan, "2026-03-01T15:40:00Z"), [0, "", "clock", false]);
+
+  // A press takes over from where the clock had it, and the clock no longer moves it.
+  plan.move("back", new Date("2026-03-01T15:05:40Z"));
+  equal(at(plan, "2026-03-01T15:05:41Z"), [4, "Songs", "button", true]);
+  equal(at(plan, "2026-03-01T15:30:00Z"), [4, "Songs", "button", true]);
+  // Start over hands it back to the clock.
+  plan.move("restart", new Date("2026-03-01T15:06:00Z"));
+  equal(at(plan, "2026-03-01T15:06:01Z"), [5, "Talk", "clock", true]);
+});
