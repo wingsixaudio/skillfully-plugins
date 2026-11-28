@@ -89,7 +89,18 @@ export class Plan {
   values(now: Date): Values {
     const { place, started, by } = this.at(now);
     const on = this.items[place - 1], next = this.items[place];
+    // The plan's times as they are, by the clock: the first that has not started, and one under way.
+    const t = now.getTime(), times = this.occasion?.times ?? [];
+    const coming = times.find((x) => Date.parse(x.starts) > t);
+    const under = times.find((x) => Date.parse(x.starts) <= t && !!x.ends && t < Date.parse(x.ends));
     return {
+      "plan/time/next/starts": coming?.starts ?? "",
+      "plan/time/next/ends": coming?.ends ?? "",
+      "plan/time/next/kind": coming?.kind ?? "",
+      "plan/time/next/name": coming?.name ?? "",
+      "plan/time/now/kind": under?.kind ?? "",
+      "plan/time/now/name": under?.name ?? "",
+      "plan/time/now/ends": under?.ends ?? "",
       "plan/next/title": this.occasion?.title ?? "",
       "plan/next/starts": this.occasion?.starts ?? "",
       "plan/updated": this.updated,
@@ -102,6 +113,7 @@ export class Plan {
       "plan/now/item/key": on?.key ?? "",
       "plan/now/item/length": on?.length ?? 0,
       "plan/now/item/started": on ? started : "",
+      "plan/now/item/part": on?.part ?? "",
       "plan/now/next/title": next?.title ?? "",
       "plan/now/next/kind": next?.kind ?? "",
     };
