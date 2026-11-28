@@ -31,6 +31,8 @@ export interface Occasion {
 
 /** The id and secret were refused, or may not read this. Asking again will not help. */
 export class Refused extends Error {}
+/** There is nothing at that address: a plan that has been removed, say. */
+export class NotFound extends Error {}
 
 export type Get = (
   url: string,
@@ -98,6 +100,7 @@ export class Client {
       }
       if (!r.ok) {
         await r.body?.cancel();
+        if (r.status === 404) throw new NotFound("Planning Center has nothing there");
         throw new Error(`Planning Center answered ${r.status}`);
       }
       return await r.json() as Answer;
@@ -115,24 +118,16 @@ export async function serviceTypes(c: Client): Promise<{ id: string; name: strin
 
 const TIME_KINDS = ["rehearsal", "service", "other"] as const;
 
-/** The next plan of a service type that has not finished, with its times. Nothing when there is none. */
-export async function nextOccasion(c: Client, serviceType: string): Promise<Occasion | undefined> {
-  const a = await c.get(
-    `/services/v2/service_types/${
-      encodeURIComponent(serviceType)
-    }/plans?filter=future&order=sort_date&per_page=1&include=plan_times`,
-  );
-  const plan = list(a)[0];
-  if (!plan) return undefined;
+function occasionOf(plan: Resource, included: Resource[]): Occasion {
   const mine = plan.relationships?.plan_times?.data;
   const ids = new Set((Array.isArray(mine) ? mine : []).map((t) => t.id));
-  const times = (a.included ?? [])
+  const times = included
     .filter((r) => r.type === "PlanTime" && ids.has(r.id) && text(r.attributes?.starts_at))
     .map((r): Time => {
       const kind = text(r.attributes?.time_type);
       return {
         kind: (TIME_KINDS as readonly string[]).includes(kind) ? (kind as Time["kind"]) : "other",
-        name: text(r.attributes?.name),
+        name: text(r.attributes?.name).trim(),
         starts: text(r.attributes?.starts_at),
         ends: text(r.attributes?.ends_at),
       };
@@ -141,10 +136,53 @@ export async function nextOccasion(c: Client, serviceType: string): Promise<Occa
   const at = plan.attributes ?? {};
   return {
     id: plan.id,
-    title: text(at.title) || text(at.series_title) || text(at.dates),
+    title: (text(at.title) || text(at.series_title) || text(at.dates)).slice(0, 200),
     starts: (times.find((t) => t.kind === "service") ?? times[0])?.starts ?? text(at.sort_date),
     times,
   };
+}
+
+const plansOf = (serviceType: string) =>
+  `/services/v2/service_types/${encodeURIComponent(serviceType)}/plans`;
+
+/** The next plan of a service type, with its times. Nothing when there is none. */
+export async function nextOccasion(c: Client, serviceType: string): Promise<Occasion | undefined> {
+  const a = await c.get(
+    `${plansOf(serviceType)}?filter=future&order=sort_date&per_page=1&include=plan_times`,
+  );
+  const plan = list(a)[0];
+  return plan && occasionOf(plan, a.included ?? []);
+}
+
+/** One plan, read again by its id. Nothing when it is no longer there. */
+export async function occasionById(
+  c: Client,
+  serviceType: string,
+  id: string,
+): Promise<Occasion | undefined> {
+  try {
+    const a = await c.get(`${plansOf(serviceType)}/${encodeURIComponent(id)}?include=plan_times`);
+    const plan = list(a)[0];
+    return plan && occasionOf(plan, a.included ?? []);
+  } catch (err) {
+    if (err instanceof NotFound) return undefined;
+    throw err;
+  }
+}
+
+/** When the last of an occasion's times ends. 0 when it has no times. */
+export function lastEnd(o: Occasion): number {
+  return Math.max(0, ...o.times.map((t) => Date.parse(t.ends || t.starts)));
+}
+
+/**
+ * Whether now is close to one of an occasion's times: from `before` ahead of it to `after` past its end.
+ * Each time is taken by itself, so a rehearsal on Thursday does not make Friday close to Sunday.
+ */
+export function near(o: Occasion | undefined, now: number, before: number, after: number): boolean {
+  return (o?.times ?? []).some((t) =>
+    now >= Date.parse(t.starts) - before && now <= Date.parse(t.ends || t.starts) + after
+  );
 }
 
 const KINDS = ["song", "header", "media", "item"] as const;
@@ -153,9 +191,7 @@ const PARTS: Record<string, Item["part"]> = { pre: "before", during: "during", p
 /** A plan's items, in order. */
 export async function order(c: Client, serviceType: string, plan: string): Promise<Item[]> {
   const a = await c.get(
-    `/services/v2/service_types/${encodeURIComponent(serviceType)}/plans/${
-      encodeURIComponent(plan)
-    }/items?per_page=100`,
+    `${plansOf(serviceType)}/${encodeURIComponent(plan)}/items?per_page=100`,
   );
   return list(a)
     .sort((x, y) => number(x.attributes?.sequence) - number(y.attributes?.sequence))

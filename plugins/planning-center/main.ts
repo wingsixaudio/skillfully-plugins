@@ -5,14 +5,23 @@
 // Value names come from the platform's capabilities/plan.json.
 
 import manifest from "./plugin.json" with { type: "json" };
-import { Client, nextOccasion, order, Refused, serviceTypes } from "./planning_center.ts";
+import {
+  Client,
+  lastEnd,
+  near,
+  nextOccasion,
+  occasionById,
+  order,
+  Refused,
+  serviceTypes,
+} from "./planning_center.ts";
 import { type Kept, Plan } from "./place.ts";
 import { type CommandOutcome, runPlugin, type SettingsField, type Values } from "./sdk.ts";
 
 const MINUTE = 60_000;
 /** How often the plan is read: often around an occasion, seldom otherwise. */
 const NEAR_MS = MINUTE, FAR_MS = 5 * MINUTE;
-/** Around an occasion means from three hours before its first time to an hour after its last. */
+/** Around an occasion means from three hours before any of its times to an hour after that time ends. */
 const BEFORE_MS = 180 * MINUTE, AFTER_MS = 60 * MINUTE;
 
 const plan = new Plan();
@@ -68,14 +77,6 @@ function tell(): void {
   link.changed(changed);
 }
 
-function near(now: number): boolean {
-  const times = plan.occasion?.times ?? [];
-  if (!times.length) return false;
-  const first = Date.parse(times[0].starts);
-  const last = Math.max(...times.map((t) => Date.parse(t.ends || t.starts)));
-  return now >= first - BEFORE_MS && now <= last + AFTER_MS;
-}
-
 async function read(): Promise<void> {
   if (!client || stopped) return;
   let again = FAR_MS;
@@ -89,14 +90,21 @@ async function read(): Promise<void> {
     } else if (!types.some((t) => t.id === serviceType)) {
       link.health("degraded", "The chosen service type is not one this Planning Center user can see");
     } else {
-      const occasion = await nextOccasion(client, serviceType);
+      // The plan being followed is kept until an hour after its last time, and read again by its id.
+      // Asking for "the next plan" in the middle of one could answer with next week's.
+      const current = plan.occasion;
+      const occasion = (current && Date.now() <= lastEnd(current) + AFTER_MS
+        ? await occasionById(client, serviceType, current.id)
+        : undefined) ?? await nextOccasion(client, serviceType);
       const items = occasion ? await order(client, serviceType, occasion.id) : [];
       plan.load(occasion, items, new Date());
       // Once, after a restart: carry on from where the place was.
       plan.resume(kept);
       kept = undefined;
       link.health("ok");
-      if (near(Date.now())) again = NEAR_MS;
+      if (near(plan.occasion, Date.now(), BEFORE_MS, AFTER_MS)) {
+        again = NEAR_MS;
+      }
     }
   } catch (err) {
     if (err instanceof Refused) {
