@@ -1,0 +1,166 @@
+// Planning Center, read-only: the next plan of one service type, and the place in its order.
+//
+// What it reads from Planning Center is in planning_center.ts. What it tells the hub is in place.ts.
+// This file is the wiring: settings, when to read again, and the three actions that move the place.
+// Value names come from the platform's capabilities/plan.json.
+
+import manifest from "./plugin.json" with { type: "json" };
+import { Client, nextOccasion, order, Refused, serviceTypes } from "./planning_center.ts";
+import { type Kept, Plan } from "./place.ts";
+import { type CommandOutcome, runPlugin, type SettingsField, type Values } from "./sdk.ts";
+
+const MINUTE = 60_000;
+/** How often the plan is read: often around an occasion, seldom otherwise. */
+const NEAR_MS = MINUTE, FAR_MS = 5 * MINUTE;
+/** Around an occasion means from three hours before its first time to an hour after its last. */
+const BEFORE_MS = 180 * MINUTE, AFTER_MS = 60 * MINUTE;
+
+const plan = new Plan();
+let client: Client | undefined;
+let serviceType = "";
+let kept: Kept | undefined;
+let types: { id: string; name: string }[] = [];
+let told: Values = {};
+let reading: ReturnType<typeof setTimeout> | undefined;
+let ticking: ReturnType<typeof setInterval> | undefined;
+let stopped = false;
+
+function form(): SettingsField[] {
+  return [
+    {
+      id: "applicationId",
+      label: "Application ID",
+      kind: "text",
+      help:
+        "From a personal access token, made at api.planningcenteronline.com/oauth/applications. Use a Planning Center user who can only view Services: this plugin only reads.",
+    },
+    { id: "secret", label: "Secret", kind: "secret" },
+    types.length
+      ? {
+        id: "serviceType",
+        label: "Service type",
+        kind: "choice",
+        choices: types.map((t) => ({ id: t.id, label: t.name })),
+        help: "The plans this hub follows.",
+      }
+      : {
+        id: "serviceType",
+        label: "Service type",
+        kind: "note",
+        help: "Listed here once the application ID and secret are accepted.",
+      },
+    {
+      id: "clock",
+      label: "Estimate from the clock",
+      kind: "toggle",
+      default: false,
+      help:
+        "Until someone presses Next, work out the item that is on from the start time and each item's length. An estimate: rules that act on it act on a guess.",
+    },
+  ];
+}
+
+/** Tell the hub what changed since it was last told. */
+function tell(): void {
+  const now = plan.values(new Date());
+  const changed = Object.fromEntries(Object.entries(now).filter(([key, value]) => told[key] !== value));
+  told = now;
+  link.changed(changed);
+}
+
+function near(now: number): boolean {
+  const times = plan.occasion?.times ?? [];
+  if (!times.length) return false;
+  const first = Date.parse(times[0].starts);
+  const last = Math.max(...times.map((t) => Date.parse(t.ends || t.starts)));
+  return now >= first - BEFORE_MS && now <= last + AFTER_MS;
+}
+
+async function read(): Promise<void> {
+  if (!client || stopped) return;
+  let again = FAR_MS;
+  try {
+    if (!types.length) {
+      types = await serviceTypes(client);
+      link.settings(form());
+    }
+    if (!serviceType) {
+      link.health("degraded", "Choose a service type in this device's settings");
+    } else if (!types.some((t) => t.id === serviceType)) {
+      link.health("degraded", "The chosen service type is not one this Planning Center user can see");
+    } else {
+      const occasion = await nextOccasion(client, serviceType);
+      const items = occasion ? await order(client, serviceType, occasion.id) : [];
+      plan.load(occasion, items, new Date());
+      // Once, after a restart: carry on from where the place was.
+      plan.resume(kept);
+      kept = undefined;
+      link.health("ok");
+      if (near(Date.now())) again = NEAR_MS;
+    }
+  } catch (err) {
+    if (err instanceof Refused) {
+      // Asking again would not help, and what the hub already has stays as it is.
+      link.health("degraded", `${err.message}. Check this device's settings`);
+      return;
+    }
+    link.health("degraded", "Planning Center cannot be reached. Showing the plan as it was last read");
+  }
+  tell();
+  if (!stopped) reading = setTimeout(read, again);
+}
+
+const MOVES: Record<string, "advance" | "back" | "restart"> = {
+  "plan/now/advance": "advance",
+  "plan/now/back": "back",
+  "plan/now/restart": "restart",
+};
+
+const link = runPlugin(manifest, {
+  start(settings, _mode, before) {
+    const id = typeof settings.applicationId === "string" ? settings.applicationId.trim() : "";
+    const secret = typeof settings.secret === "string" ? settings.secret.trim() : "";
+    serviceType = typeof settings.serviceType === "string" || typeof settings.serviceType === "number"
+      ? String(settings.serviceType)
+      : "";
+    plan.clock = settings.clock === true;
+    kept = before && typeof before.plan === "string" ? (before as unknown as Kept) : undefined;
+    told = plan.values(new Date());
+    link.settings(form());
+    if (!id || !secret) {
+      link.health("degraded", "Add the application ID and secret in this device's settings");
+      return;
+    }
+    client = new Client(id, secret, (url, init) => fetch(url, init));
+    // The place can move by the clock, so what the hub was told is looked at again every second.
+    ticking = setInterval(tell, 1000);
+    queueMicrotask(read);
+  },
+  fullState: () => (told = plan.values(new Date())),
+  command(set): CommandOutcome {
+    const out: CommandOutcome = { values: {}, errors: {} };
+    for (const [key, wanted] of Object.entries(set)) {
+      const move = MOVES[key];
+      if (move && wanted === true) {
+        plan.move(move, new Date());
+        out.values[key] = true;
+      } else if (move) {
+        out.errors[key] = { code: "invalid", message: "send true to do this" };
+      } else if (key in told) {
+        out.errors[key] = { code: "read_only", message: `${key} cannot be set` };
+      } else {
+        out.errors[key] = { code: "unknown_key", message: `${key} does not exist on this plan` };
+      }
+    }
+    // The place is kept for the next start, so that a restart in the middle of a plan carries on.
+    const now = plan.kept;
+    if (now) link.keep({ ...now });
+    tell();
+    return out;
+  },
+  stop() {
+    stopped = true;
+    clearTimeout(reading);
+    clearInterval(ticking);
+  },
+});

@@ -1,0 +1,173 @@
+// Reading from Planning Center Services, and turning what it says into a plan the hub understands.
+//
+// Everything here reads. There is one place a request is made (Client.get) and it can only GET.
+// Field names are Planning Center's, as its API answered on 2026-11-28 at version 2018-11-01.
+
+export const API = "https://api.planningcenteronline.com";
+export const AGENT = "Skillfully (https://github.com/wingsixaudio/skillfully-plugins)";
+export const VERSION = "2018-11-01";
+
+export interface Item {
+  title: string;
+  kind: "song" | "header" | "media" | "item";
+  key: string;
+  /** Seconds. 0 when the plan does not say. */
+  length: number;
+  part: "before" | "during" | "after";
+}
+export interface Time {
+  kind: "rehearsal" | "service" | "other";
+  name: string;
+  starts: string;
+  ends: string;
+}
+export interface Occasion {
+  id: string;
+  title: string;
+  /** When its first service time starts, or failing that its first time of any kind. */
+  starts: string;
+  times: Time[];
+}
+
+/** The id and secret were refused, or may not read this. Asking again will not help. */
+export class Refused extends Error {}
+
+export type Get = (
+  url: string,
+  init: { method: "GET"; headers: Record<string, string> },
+) => Promise<Response>;
+
+/** A resource as JSON:API gives it. */
+interface Resource {
+  id: string;
+  type: string;
+  attributes?: Record<string, unknown>;
+  relationships?: Record<
+    string,
+    { data?: { id: string; type: string } | { id: string; type: string }[] | null }
+  >;
+}
+interface Answer {
+  data?: Resource | Resource[];
+  included?: Resource[];
+}
+
+const text = (v: unknown): string => (typeof v === "string" ? v : "");
+const number = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+
+export class Client {
+  /** What Planning Center last said about its limit: how many requests, in how many seconds, and how many used. */
+  pace: { limit: number; period: number; count: number } | undefined;
+  #auth: string;
+
+  constructor(
+    id: string,
+    secret: string,
+    private fetch: Get,
+    private wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  ) {
+    this.#auth = "Basic " + btoa(`${id}:${secret}`);
+  }
+
+  /** GET one path. Slows down when told to, and when more than half of the allowance is used. */
+  async get(path: string): Promise<Answer> {
+    if (this.pace && this.pace.count >= this.pace.limit / 2) await this.wait(this.pace.period * 1000);
+    for (let attempt = 0;; attempt++) {
+      const r = await this.fetch(API + path, {
+        method: "GET",
+        headers: { Authorization: this.#auth, "User-Agent": AGENT, "X-PCO-API-Version": VERSION },
+      });
+      const said = (name: string) => Number(r.headers.get(name));
+      const limit = said("X-PCO-API-Request-Rate-Limit"), period = said("X-PCO-API-Request-Rate-Period");
+      if (limit > 0 && period > 0) {
+        this.pace = { limit, period, count: said("X-PCO-API-Request-Rate-Count") || 0 };
+      }
+      if (r.status === 429 && attempt === 0) {
+        await r.body?.cancel();
+        // As long as it says, and never longer than a minute for one request.
+        await this.wait(Math.min(Math.max(said("Retry-After") || 1, 1), 60) * 1000);
+        continue;
+      }
+      if (r.status === 401 || r.status === 403) {
+        await r.body?.cancel();
+        throw new Refused(
+          r.status === 401
+            ? "Planning Center refused the application ID and secret"
+            : "This Planning Center user cannot read that",
+        );
+      }
+      if (!r.ok) {
+        await r.body?.cancel();
+        throw new Error(`Planning Center answered ${r.status}`);
+      }
+      return await r.json() as Answer;
+    }
+  }
+}
+
+const list = (a: Answer): Resource[] => (Array.isArray(a.data) ? a.data : a.data ? [a.data] : []);
+
+/** The service types this user can see, in Planning Center's order. */
+export async function serviceTypes(c: Client): Promise<{ id: string; name: string }[]> {
+  const a = await c.get("/services/v2/service_types?per_page=100&order=sequence");
+  return list(a).map((t) => ({ id: t.id, name: text(t.attributes?.name) || t.id }));
+}
+
+const TIME_KINDS = ["rehearsal", "service", "other"] as const;
+
+/** The next plan of a service type that has not finished, with its times. Nothing when there is none. */
+export async function nextOccasion(c: Client, serviceType: string): Promise<Occasion | undefined> {
+  const a = await c.get(
+    `/services/v2/service_types/${
+      encodeURIComponent(serviceType)
+    }/plans?filter=future&order=sort_date&per_page=1&include=plan_times`,
+  );
+  const plan = list(a)[0];
+  if (!plan) return undefined;
+  const mine = plan.relationships?.plan_times?.data;
+  const ids = new Set((Array.isArray(mine) ? mine : []).map((t) => t.id));
+  const times = (a.included ?? [])
+    .filter((r) => r.type === "PlanTime" && ids.has(r.id) && text(r.attributes?.starts_at))
+    .map((r): Time => {
+      const kind = text(r.attributes?.time_type);
+      return {
+        kind: (TIME_KINDS as readonly string[]).includes(kind) ? (kind as Time["kind"]) : "other",
+        name: text(r.attributes?.name),
+        starts: text(r.attributes?.starts_at),
+        ends: text(r.attributes?.ends_at),
+      };
+    })
+    .sort((x, y) => x.starts.localeCompare(y.starts));
+  const at = plan.attributes ?? {};
+  return {
+    id: plan.id,
+    title: text(at.title) || text(at.series_title) || text(at.dates),
+    starts: (times.find((t) => t.kind === "service") ?? times[0])?.starts ?? text(at.sort_date),
+    times,
+  };
+}
+
+const KINDS = ["song", "header", "media", "item"] as const;
+const PARTS: Record<string, Item["part"]> = { pre: "before", during: "during", post: "after" };
+
+/** A plan's items, in order. */
+export async function order(c: Client, serviceType: string, plan: string): Promise<Item[]> {
+  const a = await c.get(
+    `/services/v2/service_types/${encodeURIComponent(serviceType)}/plans/${
+      encodeURIComponent(plan)
+    }/items?per_page=100`,
+  );
+  return list(a)
+    .sort((x, y) => number(x.attributes?.sequence) - number(y.attributes?.sequence))
+    .map((r): Item => {
+      const at = r.attributes ?? {}, kind = text(at.item_type);
+      return {
+        // Words from a plan are shown and matched, never acted on. They are kept to a length a screen can show.
+        title: text(at.title).slice(0, 200),
+        kind: (KINDS as readonly string[]).includes(kind) ? (kind as Item["kind"]) : "item",
+        key: text(at.key_name).slice(0, 12),
+        length: number(at.length),
+        part: PARTS[text(at.service_position)] ?? "during",
+      };
+    });
+}
