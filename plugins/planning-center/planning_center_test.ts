@@ -1,7 +1,18 @@
 // What the plugin asks Planning Center for, what it makes of the answers, and how the place moves.
 // Planning Center is stood in for by a function, so these run with no network and no account.
 
-import { AGENT, Client, type Get, nextOccasion, order, Refused, serviceTypes } from "./planning_center.ts";
+import {
+  AGENT,
+  Client,
+  type Get,
+  lastEnd,
+  near,
+  nextOccasion,
+  occasionById,
+  order,
+  Refused,
+  serviceTypes,
+} from "./planning_center.ts";
 import { Plan } from "./place.ts";
 
 function equal(actual: unknown, expected: unknown, what = ""): void {
@@ -85,6 +96,9 @@ function standIn() {
     const path = url.replace("https://api.planningcenteronline.com", "");
     if (path.startsWith("/services/v2/service_types?")) return Promise.resolve(json(TYPES));
     if (path.includes("/plans?")) return Promise.resolve(json(PLANS));
+    if (path.includes("/plans/900?")) {
+      return Promise.resolve(json({ data: PLANS.data[0], included: PLANS.included }));
+    }
     if (path.includes("/plans/900/items?")) return Promise.resolve(json(ITEMS));
     return Promise.resolve(json({ errors: [] }, 404));
   };
@@ -173,6 +187,50 @@ Deno.test("refused is said once and plainly; told to slow down, it waits as long
   const broken = new Client("a", "b", () => Promise.resolve(json({}, 500)));
   const said = await serviceTypes(broken).then(() => null, (e) => e);
   ok(said instanceof Error && !(said instanceof Refused) && said.message === "Planning Center answered 500");
+});
+
+Deno.test("a plan being followed is read again by its id, and each of its times is close by itself", async () => {
+  const { asked, client } = standIn();
+  const first = await nextOccasion(client, "11");
+  equal(await occasionById(client, "11", "900"), first);
+  ok(
+    asked.at(-1)!.url.endsWith("/services/v2/service_types/11/plans/900?include=plan_times"),
+    asked.at(-1)!.url,
+  );
+  // A plan that has been removed is nothing, and not a failure.
+  equal(await occasionById(client, "11", "901"), undefined);
+
+  // A rehearsal three days before, a run-through and two services on the day, as a real plan has them.
+  const day = {
+    id: "1",
+    title: "",
+    starts: "2026-03-01T15:00:00Z",
+    times: [
+      { kind: "rehearsal" as const, name: "", starts: "2026-02-27T00:00:00Z", ends: "2026-02-27T02:00:00Z" },
+      { kind: "other" as const, name: "", starts: "2026-03-01T13:00:00Z", ends: "2026-03-01T14:15:00Z" },
+      { kind: "service" as const, name: "", starts: "2026-03-01T15:00:00Z", ends: "2026-03-01T16:00:00Z" },
+      { kind: "service" as const, name: "", starts: "2026-03-01T17:00:00Z", ends: "" },
+    ],
+  };
+  const H = 3_600_000;
+  const close = (when: string) => near(day, Date.parse(when), 3 * H, H);
+  equal(
+    [
+      close("2026-02-26T20:59:00Z"),
+      close("2026-02-26T21:00:00Z"),
+      close("2026-02-27T03:00:00Z"),
+      // The day between the rehearsal and the service is not close to either.
+      close("2026-02-28T12:00:00Z"),
+      close("2026-03-01T10:00:00Z"),
+      close("2026-03-01T16:30:00Z"),
+      // A time with no end is close until an hour after it starts.
+      close("2026-03-01T18:00:00Z"),
+      close("2026-03-01T18:01:00Z"),
+    ],
+    [false, true, true, false, true, true, true, false],
+  );
+  equal(lastEnd(day), Date.parse("2026-03-01T17:00:00Z"));
+  equal([near(undefined, 0, H, H), lastEnd({ ...day, times: [] })], [false, 0]);
 });
 
 async function loaded(clock = false): Promise<Plan> {
