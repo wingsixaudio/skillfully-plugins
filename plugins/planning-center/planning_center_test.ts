@@ -306,6 +306,38 @@ Deno.test("the place is moved with Next, Back and Start over, and nothing is on 
   equal(at(plan, "2026-03-01T16:06:30Z")[0], 0);
 });
 
+Deno.test("the plan's times and each item's part are offered as the plan has them", async () => {
+  const plan = await loaded();
+  const times = (when: string) => {
+    const v = plan.values(new Date(when));
+    return [
+      v["plan/time/next/kind"],
+      v["plan/time/next/starts"],
+      v["plan/time/now/kind"],
+      v["plan/time/now/name"],
+    ];
+  };
+  // Before anything: the rehearsal is next, and nothing is under way.
+  equal(times("2026-03-01T12:00:00Z"), ["rehearsal", "2026-03-01T13:30:00Z", "", ""]);
+  // During the rehearsal: the service is next.
+  equal(times("2026-03-01T14:00:00Z"), ["service", "2026-03-01T15:00:00Z", "rehearsal", "Run-through"]);
+  equal(plan.values(new Date("2026-03-01T14:00:00Z"))["plan/time/now/ends"], "2026-03-01T14:30:00Z");
+  // Between the two, and after the last: nothing is under way, and then nothing is next.
+  equal(times("2026-03-01T14:45:00Z"), ["service", "2026-03-01T15:00:00Z", "", ""]);
+  equal(times("2026-03-01T15:30:00Z"), ["", "", "service", ""]);
+  equal(times("2026-03-01T17:00:00Z"), ["", "", "", ""]);
+
+  // An item says which part of the occasion the plan puts it in. With nothing on, it says nothing.
+  const part = () => plan.values(new Date("2026-03-01T15:00:00Z"))["plan/now/item/part"];
+  equal(part(), "");
+  plan.move("advance", new Date("2026-03-01T14:55:00Z"));
+  equal(part(), "before");
+  plan.move("advance", new Date("2026-03-01T15:00:00Z"));
+  equal(part(), "during");
+  for (let i = 0; i < 4; i++) plan.move("advance", new Date("2026-03-01T15:50:00Z"));
+  equal(part(), "after");
+});
+
 Deno.test("asked to, it estimates the item from the clock, until someone presses Next", async () => {
   const plan = await loaded(true);
   // Before the service time nothing is on, whatever the plan has before it.
