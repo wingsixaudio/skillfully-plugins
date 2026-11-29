@@ -3,7 +3,7 @@
   "id": "planning-center",
   "name": "Skillfully Planning Center Integration",
   "description": "Reads the next plan of one service type from Planning Center Services: its title, when it starts, and its order of items with their kinds, keys and lengths. It keeps the place in the order, moved with Next, Back and Start over, so screens and rules can follow the plan. It only reads: nothing is ever changed in Planning Center.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",

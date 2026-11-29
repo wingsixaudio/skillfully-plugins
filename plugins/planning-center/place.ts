@@ -50,7 +50,14 @@ export class Plan {
     );
     this.#people = kept(
       this.#people,
-      people.map((p) => ({ name: p.name, team: p.team, position: p.position, status: p.status })),
+      people.map((p) => ({
+        name: p.name,
+        team: p.team,
+        position: p.position,
+        status: p.status,
+        // Left out when Planning Center gave none: the hub's list lets it be.
+        ...(p.person ? { person: p.person } : {}),
+      })),
     );
     this.updated = now.toISOString();
     // An order that got shorter cannot leave the place past its end.
