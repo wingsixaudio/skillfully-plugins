@@ -13,9 +13,11 @@ import {
   occasionById,
   order,
   Refused,
+  refused,
   type Scheduled,
   scheduled,
   serviceTypes,
+  standing,
 } from "./planning_center.ts";
 import { type Kept, Plan } from "./place.ts";
 import { type CommandOutcome, runPlugin, type SettingsField, type Values } from "./sdk.ts";
@@ -114,10 +116,10 @@ async function read(): Promise<void> {
       types = await serviceTypes(client);
       link.settings(form());
     }
-    if (!serviceType) {
-      link.health("degraded", "Choose a service type in this device's settings");
-    } else if (!types.some((t) => t.id === serviceType)) {
-      link.health("degraded", "The chosen service type is not one this Planning Center user can see");
+    const waiting = standing({ keys: true, serviceType, types, readPeople, peopleRefused });
+    if (waiting.status === "down") {
+      // Nothing is read until this is settled, so the device is not working, and says what it is waiting for.
+      link.health(waiting.status, waiting.reason);
     } else {
       // The plan being followed is kept until an hour after its last time, and read again by its id.
       // Asking for "the next plan" in the middle of one could answer with next week's.
@@ -130,7 +132,9 @@ async function read(): Promise<void> {
       // Once, after a restart: carry on from where the place was.
       plan.resume(kept);
       kept = undefined;
-      link.health("ok");
+      // Said again now that the people have been asked for: only then is it known whether they were refused.
+      const now = standing({ keys: true, serviceType, types, readPeople, peopleRefused });
+      link.health(now.status, now.reason);
       if (near(plan.occasion, Date.now(), BEFORE_MS, AFTER_MS)) {
         again = NEAR_MS;
       }
@@ -138,7 +142,8 @@ async function read(): Promise<void> {
   } catch (err) {
     if (err instanceof Refused) {
       // Asking again would not help, and what the hub already has stays as it is.
-      link.health("degraded", `${err.message}. Check this device's settings`);
+      const said = refused(err);
+      link.health(said.status, said.reason);
       return;
     }
     link.health("degraded", "Planning Center cannot be reached. Showing the plan as it was last read");
@@ -166,7 +171,8 @@ const link = runPlugin(manifest, {
     told = plan.values(new Date());
     link.settings(form());
     if (!id || !secret) {
-      link.health("degraded", "Add the application ID and secret in this device's settings");
+      const waiting = standing({ keys: false, serviceType, types, readPeople, peopleRefused });
+      link.health(waiting.status, waiting.reason);
       return;
     }
     client = new Client(id, secret, (url, init) => fetch(url, init));

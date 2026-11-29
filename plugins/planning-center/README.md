@@ -38,7 +38,7 @@ It asks for nothing from People, Giving, Groups, Check-Ins, Registrations, Calen
 
 ## The place in the order
 
-Planning Center is not told where the plan has got to, and is not asked. The plugin keeps the place itself.
+Planning Center is not told how far along the plan is, and is not asked. The plugin keeps the place itself.
 
 - **Next**, **Back** and **Start over** move it. Put them on a canvas as buttons.
 - Nothing is on until someone presses Next. A restart of the hub in the middle of a plan carries on from the
@@ -70,12 +70,26 @@ If Planning Center cannot be reached, the hub keeps showing the plan as it was l
 says when that was. If the ID and secret are refused, the plugin stops asking and says so on the device's
 page.
 
+## What its status says
+
+The device's page, and Home on the hub, say why when it is not reading.
+
+| Status                | What it means                                                                    |
+| --------------------- | -------------------------------------------------------------------------------- |
+| Settings incomplete   | The ID and secret are not entered, or no service type is chosen. Nothing is read |
+| Authentication failed | Planning Center refused the ID and secret. Nothing is read                       |
+| Permission denied     | This user may not read something. The reason says what                           |
+| Cannot be reached     | Planning Center did not answer. The plan stays as it was last read               |
+
+One of these is a warning, not a stop: if this Planning Center user may not see who is scheduled, the plan is
+still read, the list of people is empty, and the device says so. Use a user who can, or turn off **Read who is
+scheduled**.
+
 ## Not yet
 
-Following Services Live, and linking the people on a plan to their accounts on the hub.
+Following Services Live.
 
-Two limits to know about: the order is read up to 100 items, and who is scheduled up to 300 rows. If this
-Planning Center user may not see who is scheduled, the list is empty and the rest of the plan is unaffected.
+Two limits to know about: the order is read up to 100 items, and who is scheduled up to 300 rows.
 
 ## License
 
