@@ -1,0 +1,40 @@
+{
+  "kind": "driver",
+  "id": "behringer-wing-osc",
+  "name": "Skillfully Behringer WING Integration",
+  "description": "Talks to a Behringer WING directly over OSC. Reads every input's name and its send level and pan to each of the 16 buses, and sets send levels and pans once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "contract": "1",
+  "runtime": "deno",
+  "entry": "main.ts",
+  "capabilities": {
+    "console": {
+      "inputs": 48,
+      "buses": 16,
+      "level": {
+        "min": -144,
+        "max": 10
+      },
+      "pan": true
+    }
+  },
+  "permissions": {
+    "network": [
+      "{host}:2223",
+      "listen"
+    ]
+  },
+  "settings": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "host": {
+        "type": "string"
+      },
+      "subscribe": {
+        "type": "boolean"
+      }
+    }
+  }
+}
