@@ -115,7 +115,7 @@
           "pattern": "^(device|everyone|this-computer|ports|name|internet|[A-Za-z0-9.-]+:[0-9]{1,5})$"
         },
         "say": {
-          "description": "yes: this is expected, and the box starts ticked. no: reviewers advise against it, and the box starts unticked.",
+          "description": "yes: this is expected, and the box starts checked. no: reviewers advise against it, and the box starts unchecked.",
           "enum": [
             "yes",
             "no"
