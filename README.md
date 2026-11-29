@@ -154,3 +154,16 @@ If you wrote a module and would rather it were not listed, open an issue and it 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Three things are in this repository, and each has its own terms.
+
+| What                                      | License                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| The store's own tools, checks and entries | [Apache License, Version 2.0](LICENSE), the same as the platform       |
+| Each plugin in `plugins/`                 | The license in its own folder. MIT for the ones written with the store |
+| Each Companion module the store builds    | Its author's license, named in the listing and carried in the package  |
+
+What you contribute to the tools or as an entry is given under the Apache license, as its section 5 says. A
+plugin you contribute carries the license you put in its folder, which has to be one the store hands out.
