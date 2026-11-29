@@ -11,6 +11,7 @@ import {
   occasionById,
   order,
   Refused,
+  scheduled,
   serviceTypes,
 } from "./planning_center.ts";
 import { Plan } from "./place.ts";
@@ -358,4 +359,135 @@ Deno.test("asked to, it estimates the item from the clock, until someone presses
   // Start over hands it back to the clock.
   plan.move("restart", new Date("2026-03-01T15:06:00Z"));
   equal(at(plan, "2026-03-01T15:06:01Z"), [5, "Talk", "clock", true]);
+});
+
+// Who is scheduled, shaped as the API answers, with made-up people. Each carries more than is wanted.
+const member = (id: number, name: string, position: string, status: string, team = "5", more = {}) => ({
+  type: "PlanPerson",
+  id: String(id),
+  attributes: {
+    name,
+    team_position_name: position,
+    status,
+    photo_thumbnail: "https://example.com/p.jpg",
+    ...more,
+  },
+  relationships: {
+    team: { data: { type: "Team", id: team } },
+    person: { data: { type: "Person", id: `p${id}` } },
+  },
+});
+const TEAMS = [
+  { type: "Team", id: "5", attributes: { name: "Band" } },
+  { type: "Team", id: "6", attributes: { name: "Production" } },
+];
+function peopleStandIn(pages: unknown[][], opts: { teamsRefused?: boolean } = {}) {
+  const asked: string[] = [];
+  const get: Get = (url) => {
+    asked.push(url);
+    if (!url.includes("/plans/900/team_members?")) return Promise.resolve(json({ errors: [] }, 404));
+    if (opts.teamsRefused && url.includes("include=team")) return Promise.resolve(json({ errors: [] }, 403));
+    const offset = Number(new URL(url).searchParams.get("offset"));
+    return Promise.resolve(
+      json({ data: pages[offset / 100] ?? [], included: url.includes("include=team") ? TEAMS : [] }),
+    );
+  };
+  return { asked, client: new Client("app-id", "app-secret", get, () => Promise.resolve()) };
+}
+
+Deno.test("who is scheduled is a name and what they are doing, and nothing else about anyone", async () => {
+  const { asked, client } = peopleStandIn([[
+    member(1, "Dev Patel", "Sound", "C", "6", { notes: "allergic to cables", decline_reason: "away" }),
+    member(2, "Ada Okafor", "Vocals", "C"),
+    member(3, "Ada Okafor", "Acoustic guitar", "U"),
+    member(4, "Eli Stone", "Slides", "D", "6"),
+    member(5, "Finn", "Keys", "something-new"),
+    member(6, "", "Drums", "C"),
+  ]]);
+  const people = await scheduled(client, "11", "900");
+  // By team, then position, then name. Someone doing two things is here twice. A row with no name is left out.
+  equal(people, [
+    { name: "Ada Okafor", team: "Band", position: "Acoustic guitar", status: "unconfirmed" },
+    { name: "Finn", team: "Band", position: "Keys", status: "unconfirmed" },
+    { name: "Ada Okafor", team: "Band", position: "Vocals", status: "confirmed" },
+    { name: "Eli Stone", team: "Production", position: "Slides", status: "declined" },
+    { name: "Dev Patel", team: "Production", position: "Sound", status: "confirmed" },
+  ]);
+  ok(!JSON.stringify(people).includes("example.com") && !JSON.stringify(people).includes("away"));
+  equal(asked.length, 1);
+  ok(
+    asked[0].includes(
+      "/services/v2/service_types/11/plans/900/team_members?per_page=100&offset=0&include=team",
+    ),
+  );
+});
+
+Deno.test("more than a page of people is read page by page, up to what the hub's list holds", async () => {
+  const page = (from: number, n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => member(from + i, `Person ${String(from + i).padStart(3, "0")}`, "Choir", "C"),
+    );
+  const two = peopleStandIn([page(1, 100), page(101, 30)]);
+  equal((await scheduled(two.client, "11", "900")).length, 130);
+  equal(two.asked.map((u) => new URL(u).searchParams.get("offset")), ["0", "100"]);
+  // However many there are, it stops at three pages.
+  const many = peopleStandIn([page(1, 100), page(101, 100), page(201, 100), page(301, 100)]);
+  equal((await scheduled(many.client, "11", "900")).length, 300);
+  equal(many.asked.length, 3);
+});
+
+Deno.test("a user who may see who is scheduled and not the teams gets people with no team", async () => {
+  const { asked, client } = peopleStandIn([[member(1, "Ada Okafor", "Vocals", "C")]], { teamsRefused: true });
+  equal(await scheduled(client, "11", "900"), [{
+    name: "Ada Okafor",
+    team: "",
+    position: "Vocals",
+    status: "confirmed",
+  }]);
+  equal(asked.map((u) => u.includes("include=team")), [true, false]);
+});
+
+Deno.test("the order and who is on are told as lists, and told again only when they have changed", async () => {
+  const { client } = standIn();
+  const occasion = await nextOccasion(client, "11");
+  const items = await order(client, "11", occasion!.id);
+  const people = [{ name: "Ada Okafor", team: "Band", position: "Vocals", status: "confirmed" as const }];
+  const plan = new Plan();
+  const at = new Date("2026-03-01T12:00:00Z");
+  plan.load(occasion, items, at, people);
+  const first = plan.values(at);
+  // A row has every field the hub's list names, and no others.
+  equal((first["plan/items"] as unknown[])[0], {
+    number: 1,
+    title: "Countdown",
+    kind: "media",
+    length: 300,
+    part: "before",
+    key: "",
+  });
+  equal((first["plan/items"] as unknown[]).length, first["plan/now/items"]);
+  equal(first["plan/people"], people);
+
+  // Read again and the same: the very same lists, so nothing is told to the hub a second time.
+  plan.load(occasion, await order(client, "11", occasion!.id), at, [...people]);
+  const second = plan.values(at);
+  ok(second["plan/items"] === first["plan/items"] && second["plan/people"] === first["plan/people"]);
+
+  // Someone added: a new list of people, and the order still the same one.
+  plan.load(occasion, items, at, [...people, {
+    name: "Ben Ruiz",
+    team: "Band",
+    position: "Drums",
+    status: "unconfirmed",
+  }]);
+  const third = plan.values(at);
+  ok(third["plan/people"] !== first["plan/people"] && third["plan/items"] === first["plan/items"]);
+  // With no plan there is nothing in either.
+  plan.load(undefined, [], at);
+  equal([plan.values(at)["plan/items"], plan.values(at)["plan/people"]], [[], []]);
+
+  // A title longer than the hub's list allows is cut, so the row is not left out.
+  plan.load(occasion, [{ ...items[0], title: "x".repeat(200) }], at);
+  equal(String((plan.values(at)["plan/items"] as { title: string }[])[0].title).length, 120);
 });

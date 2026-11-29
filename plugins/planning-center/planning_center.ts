@@ -29,6 +29,14 @@ export interface Occasion {
   times: Time[];
 }
 
+/** One thing a person is down to do on a plan. A name and what they are doing: nothing else about anyone. */
+export interface Scheduled {
+  name: string;
+  team: string;
+  position: string;
+  status: "confirmed" | "unconfirmed" | "declined";
+}
+
 /** The id and secret were refused, or may not read this. Asking again will not help. */
 export class Refused extends Error {}
 /** There is nothing at that address: a plan that has been removed, say. */
@@ -206,4 +214,47 @@ export async function order(c: Client, serviceType: string, plan: string): Promi
         part: PARTS[text(at.service_position)] ?? "during",
       };
     });
+}
+
+const STATUS: Record<string, Scheduled["status"]> = { C: "confirmed", U: "unconfirmed", D: "declined" };
+/** As many as the hub's list of who is on may hold. */
+export const PEOPLE_MOST = 300;
+
+/**
+ * Who is scheduled for a plan, and for what: one entry for each thing a person is down to do. Only the
+ * name, the team, the position and whether they have said yes are taken from what Planning Center answers.
+ * Email, phone and everything else about a person is not asked for.
+ */
+export async function scheduled(c: Client, serviceType: string, plan: string): Promise<Scheduled[]> {
+  const path = `${plansOf(serviceType)}/${encodeURIComponent(plan)}/team_members`;
+  const out: Scheduled[] = [];
+  let withTeam = true;
+  for (let offset = 0; offset < PEOPLE_MOST; offset += 100) {
+    let a: Answer;
+    try {
+      a = await c.get(`${path}?per_page=100&offset=${offset}${withTeam ? "&include=team" : ""}`);
+    } catch (err) {
+      // A user may be allowed to see who is scheduled and not the teams themselves. Then the team is left empty.
+      if (!(err instanceof Refused) || !withTeam || offset > 0) throw err;
+      withTeam = false;
+      a = await c.get(`${path}?per_page=100&offset=0`);
+    }
+    const teams = new Map(
+      (a.included ?? []).filter((r) => r.type === "Team").map((r) => [r.id, text(r.attributes?.name)]),
+    );
+    const page = list(a);
+    for (const r of page) {
+      const at = r.attributes ?? {}, team = r.relationships?.team?.data;
+      out.push({
+        // Words from Planning Center are shown and matched, never acted on, and kept to what the list allows.
+        name: text(at.name).trim().slice(0, 80),
+        team: (team && !Array.isArray(team) ? teams.get(team.id) ?? "" : "").trim().slice(0, 60),
+        position: text(at.team_position_name).trim().slice(0, 60),
+        status: STATUS[text(at.status)] ?? "unconfirmed",
+      });
+    }
+    if (page.length < 100) break;
+  }
+  const by = (x: Scheduled) => `${x.team}\n${x.position}\n${x.name}`;
+  return out.filter((p) => p.name).sort((x, y) => by(x).localeCompare(by(y))).slice(0, PEOPLE_MOST);
 }

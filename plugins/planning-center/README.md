@@ -2,7 +2,8 @@
 
 A driver that lets a Skillfully hub follow a plan kept in
 [Planning Center Services](https://www.planningcenter.com/services). It offers the hub's `plan` capability:
-the next occasion and when it starts, and the item that is on now with its kind, key and length.
+the next occasion and when it starts, the item that is on now with its kind, key and length, the whole order
+as a list, and who is scheduled.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Planning Center, and uses its name
 only to say what it connects to. It talks to Planning Center through the API Planning Center publishes, with a
@@ -19,9 +20,20 @@ token from your own account, under the terms your account already has with them.
 | The next plan of the chosen type    | `plan/next/title`, `plan/next/starts`                    |
 | That plan's times                   | When it starts, and what the clock goes by               |
 | That plan's items, in order         | The order: each item's title, kind, key, length and part |
+| Who is scheduled for that plan      | `plan/people`: a name, a team, a position and a status   |
 
-It reads nothing about people. It asks for nothing from People, Giving, Groups, Check-Ins, Registrations,
-Calendar or Publishing.
+The order is also offered whole, as the list `plan/items`, for a screen to show.
+
+**About people.** For each person scheduled it keeps four things: their name, the team, what they are down to
+do, and whether they have confirmed. Planning Center's answer carries more, such as a photo and a reason for
+declining. None of that is kept or passed on, and the hub's list has no field it could travel in. Email, phone
+and the rest of a person's record are never asked for. Turn off **Read who is scheduled** in the device's
+settings and nothing about people is read at all.
+
+On the hub, who is scheduled is one value, `plan/people`. It goes only to the screens you give this device to,
+and only to people whose role may read it.
+
+It asks for nothing from People, Giving, Groups, Check-Ins, Registrations, Calendar or Publishing.
 
 ## The place in the order
 
@@ -47,9 +59,11 @@ Planning Center is not told where the plan has got to, and is not asked. The plu
 
 ## How often it asks
 
-Every 5 minutes, and every minute from three hours before an occasion to an hour after it: two requests each
-time. Planning Center allows 100 requests in 20 seconds by default. The plugin reads the allowance from each
-answer, waits when told to, and slows down by itself once half of it is used.
+Every 5 minutes, and every minute from three hours before an occasion to an hour after it: three requests each
+time, or two with **Read who is scheduled** off. A plan with more than 100 people scheduled takes one more for
+each further hundred, up to 300 people. Planning Center allows 100 requests in 20 seconds by default. The
+plugin reads the allowance from each answer, waits when told to, and slows down by itself once half of it is
+used.
 
 If Planning Center cannot be reached, the hub keeps showing the plan as it was last read, and `plan/updated`
 says when that was. If the ID and secret are refused, the plugin stops asking and says so on the device's
@@ -57,8 +71,10 @@ page.
 
 ## Not yet
 
-Following Services Live, the whole order as a list, who is scheduled, and the roster. The last three need an
-addition to the hub's contract first.
+Following Services Live, and linking the people on a plan to their accounts on the hub.
+
+Two limits to know about: the order is read up to 100 items, and who is scheduled up to 300 rows. If this
+Planning Center user may not see who is scheduled, the list is empty and the rest of the plan is unaffected.
 
 ## License
 

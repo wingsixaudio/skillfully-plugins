@@ -3,7 +3,12 @@
 // The few types of the contract this helper needs, written out so that the plugin imports nothing from
 // outside its own folder.
 export type Value = number | string | boolean;
-export type Values = Record<string, Value>;
+/** One row of a list: the fields its definition names, each a plain value. */
+export type Row = Record<string, Value>;
+/** What is reported, by key: plain values, and lists of rows where the definition has them. */
+export type Values = Record<string, Value | Row[]>;
+/** What is asked for, by key. Only plain values are set. */
+export type Sets = Record<string, Value>;
 export type Mode = "listen" | "act";
 export type HealthStatus = "ok" | "degraded" | "down";
 export interface CommandError {
@@ -32,12 +37,12 @@ type FromPlugin = { type: string } & Record<string, unknown>;
 type ToPlugin =
   | { type: "welcome"; settings: Record<string, unknown>; mode: Mode; kept?: Record<string, unknown> }
   | { type: "resync" }
-  | { type: "command"; id: string; set: Values }
+  | { type: "command"; id: string; set: Sets }
   | { type: "mode" }
   | { type: "shutdown" };
 
 export interface CommandOutcome {
-  values: Values;
+  values: Sets;
   errors: Record<string, CommandError>;
 }
 
@@ -50,7 +55,7 @@ export interface PluginHandlers {
   /** Every value the device has right now. */
   fullState(): Values;
   /** Set values on the device and answer with what it read back. */
-  command(set: Values): CommandOutcome | Promise<CommandOutcome>;
+  command(set: Sets): CommandOutcome | Promise<CommandOutcome>;
   /** Called on shutdown. Close the device connection here. */
   stop?(): void | Promise<void>;
 }
