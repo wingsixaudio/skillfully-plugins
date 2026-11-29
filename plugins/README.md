@@ -9,6 +9,10 @@ with a `plugin.json` at its top. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 A plugin's own tests (`*_test.ts` in its folder) are run by the checks with no permissions at all.
 
+Each plugin here is packed and listed for hubs when the store publishes, under "written for this hub" in a
+hub's catalog. For that it has to name a license the store hands out (`"license"` in its `plugin.json`) and
+carry the license's text in a `LICENSE` file. MIT is the usual choice. Its tests are left out of the package.
+
 The ones the hub ships with (the simulated devices, One fader, Controls) live in the
 [platform repository](https://github.com/wingsixaudio/skillfully/tree/main/plugins) because its own tests need
 them.
