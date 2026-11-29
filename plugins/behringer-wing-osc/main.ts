@@ -53,6 +53,7 @@ const link = runPlugin(manifest, {
       },
       {
         changed: (values) => link.changed(values),
+        replaced: () => link.replaced(),
         health: (status, reason) => link.health(status, reason),
         event: (name, data) => link.event(name, data),
       },
