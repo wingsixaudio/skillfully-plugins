@@ -14,6 +14,12 @@ export interface Item {
   /** Seconds. 0 when the plan does not say. */
   length: number;
   part: "before" | "during" | "after";
+  /** What the plan says happens in the item. Empty when it says nothing. */
+  description: string;
+  /** Beats a minute, for a song whose arrangement says. 0 otherwise. */
+  tempo: number;
+  /** Such as 4/4. Empty when the arrangement does not say. */
+  meter: string;
 }
 export interface Time {
   kind: "rehearsal" | "service" | "other";
@@ -205,14 +211,32 @@ const KINDS = ["song", "header", "media", "item"] as const;
 const PARTS: Record<string, Item["part"]> = { pre: "before", during: "during", post: "after" };
 
 /** A plan's items, in order. */
+/** As long as a description may be in the hub's list of the order. */
+const DESCRIPTION_MOST = 500;
+
+/**
+ * The order of a plan. A song's tempo and meter come from its arrangement, which is asked for with the
+ * items. A user who may see the order and not the arrangements still gets the order, without them.
+ */
 export async function order(c: Client, serviceType: string, plan: string): Promise<Item[]> {
-  const a = await c.get(
-    `${plansOf(serviceType)}/${encodeURIComponent(plan)}/items?per_page=100`,
+  const path = `${plansOf(serviceType)}/${encodeURIComponent(plan)}/items?per_page=100`;
+  let a: Answer;
+  try {
+    a = await c.get(`${path}&include=arrangement`);
+  } catch (err) {
+    if (!(err instanceof Refused)) throw err;
+    a = await c.get(path);
+  }
+  const arrangements = new Map(
+    (a.included ?? []).filter((r) => r.type === "Arrangement").map((r) => [r.id, r.attributes ?? {}]),
   );
   return list(a)
     .sort((x, y) => number(x.attributes?.sequence) - number(y.attributes?.sequence))
     .map((r): Item => {
       const at = r.attributes ?? {}, kind = text(at.item_type);
+      const arranged = r.relationships?.arrangement?.data;
+      const song = arranged && !Array.isArray(arranged) ? arrangements.get(arranged.id) : undefined;
+      const tempo = number(song?.bpm);
       return {
         // Words from a plan are shown and matched, never acted on. They are kept to a length a screen can show.
         title: text(at.title).slice(0, 200),
@@ -220,6 +244,10 @@ export async function order(c: Client, serviceType: string, plan: string): Promi
         key: text(at.key_name).slice(0, 12),
         length: number(at.length),
         part: PARTS[text(at.service_position)] ?? "during",
+        // Line breaks become spaces: it is shown as one run of words.
+        description: text(at.description).replace(/\s+/g, " ").trim().slice(0, DESCRIPTION_MOST),
+        tempo: tempo > 0 && tempo < 1000 ? Math.round(tempo * 10) / 10 : 0,
+        meter: /^\d{1,2}\/\d{1,2}$/.test(text(song?.meter)) ? text(song?.meter) : "",
       };
     });
 }

@@ -46,6 +46,9 @@ export class Plan {
         length: item.length,
         part: item.part,
         key: item.key,
+        description: item.description,
+        tempo: item.tempo,
+        meter: item.meter,
       })),
     );
     this.#people = kept(
@@ -143,8 +146,12 @@ export class Plan {
       "plan/now/item/length": on?.length ?? 0,
       "plan/now/item/started": on ? started : "",
       "plan/now/item/part": on?.part ?? "",
+      "plan/now/item/description": on?.description ?? "",
+      "plan/now/item/tempo": on?.tempo ?? 0,
+      "plan/now/item/meter": on?.meter ?? "",
       "plan/now/next/title": next?.title ?? "",
       "plan/now/next/kind": next?.kind ?? "",
+      "plan/now/next/description": next?.description ?? "",
       "plan/items": this.#order,
       "plan/people": this.#people,
     };
