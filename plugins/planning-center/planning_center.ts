@@ -40,7 +40,12 @@ export interface Scheduled {
 }
 
 /** The id and secret were refused, or may not read this. Asking again will not help. */
-export class Refused extends Error {}
+export class Refused extends Error {
+  /** True when it was the application ID and secret that were refused, not one thing this user asked for. */
+  constructor(message: string, readonly signIn = false) {
+    super(message);
+  }
+}
 /** There is nothing at that address: a plan that has been removed, say. */
 export class NotFound extends Error {}
 
@@ -106,6 +111,7 @@ export class Client {
           r.status === 401
             ? "Planning Center refused the application ID and secret"
             : "This Planning Center user cannot read that",
+          r.status === 401,
         );
       }
       if (!r.ok) {
@@ -262,4 +268,50 @@ export async function scheduled(c: Client, serviceType: string, plan: string): P
   }
   const by = (x: Scheduled) => `${x.team}\n${x.position}\n${x.name}`;
   return out.filter((p) => p.name).sort((x, y) => by(x).localeCompare(by(y))).slice(0, PEOPLE_MOST);
+}
+
+/** How the device is doing, as the hub is told it: working, working in part, or not working, and why. */
+export type Standing = { status: "ok" | "degraded" | "down"; reason?: string };
+
+/**
+ * What to say about a device that could ask Planning Center, from what is set and what it was allowed.
+ * The first words of a reason are ones the hub knows a state by, so it is shown as that state.
+ * "down" is for when nothing is being read, which is also when the hub lists the device as needing someone.
+ */
+export function standing(is: {
+  /** The application ID and secret are both entered. */
+  keys: boolean;
+  serviceType: string;
+  /** The service types this user can see, once they have been read. */
+  types: { id: string }[];
+  readPeople: boolean;
+  /** Planning Center said this user may not see who is scheduled. */
+  peopleRefused: boolean;
+}): Standing {
+  const waiting = (what: string): Standing => ({ status: "down", reason: `Settings incomplete. ${what}` });
+  if (!is.keys) return waiting("Add the application ID and secret in this device's settings");
+  if (!is.serviceType) return waiting("Choose a service type in this device's settings");
+  if (!is.types.some((t) => t.id === is.serviceType)) {
+    return waiting("The chosen service type is not one this Planning Center user can see");
+  }
+  // The plan is read either way. A user who may not see who is scheduled is a part that is not working,
+  // and the device says so for as long as it is asked to read them.
+  if (is.readPeople && is.peopleRefused) {
+    return {
+      status: "degraded",
+      reason:
+        'Permission denied. This Planning Center user cannot see who is scheduled, so only the plan is read. Use a user who can, or turn off "Read who is scheduled"',
+    };
+  }
+  return { status: "ok" };
+}
+
+/** What to say when Planning Center refused: the sign-in itself, or one thing this user asked for. */
+export function refused(err: Refused): Standing {
+  return {
+    status: "down",
+    reason: `${
+      err.signIn ? "Authentication failed" : "Permission denied"
+    }. ${err.message}. Check this device's settings`,
+  };
 }

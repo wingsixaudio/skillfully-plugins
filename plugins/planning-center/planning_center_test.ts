@@ -11,8 +11,10 @@ import {
   occasionById,
   order,
   Refused,
+  refused,
   scheduled,
   serviceTypes,
+  standing,
 } from "./planning_center.ts";
 import { Plan } from "./place.ts";
 
@@ -511,4 +513,48 @@ Deno.test("the order and who is on are told as lists, and told again only when t
   // A title longer than the hub's list allows is cut, so the row is not left out.
   plan.load(occasion, [{ ...items[0], title: "x".repeat(200) }], at);
   equal(String((plan.values(at)["plan/items"] as { title: string }[])[0].title).length, 120);
+});
+
+Deno.test("the device says what it is waiting for, in words the hub knows a state by", () => {
+  const is = {
+    keys: true,
+    serviceType: "11",
+    types: [{ id: "11" }, { id: "12" }],
+    readPeople: true,
+    peopleRefused: false,
+  };
+  equal(standing(is), { status: "ok" });
+
+  // Nothing is read until these are settled, so each is "down": the hub then lists the device as needing someone.
+  const waiting = [
+    [{ ...is, keys: false }, /^Settings incomplete\. Add the application ID and secret/],
+    [{ ...is, keys: false, serviceType: "" }, /^Settings incomplete\. Add the application ID and secret/],
+    [{ ...is, serviceType: "" }, /^Settings incomplete\. Choose a service type/],
+    [{ ...is, serviceType: "99" }, /^Settings incomplete\. The chosen service type is not one this/],
+    [{ ...is, types: [] }, /^Settings incomplete\. The chosen service type is not one this/],
+  ] as [Parameters<typeof standing>[0], RegExp][];
+  for (const [given, words] of waiting) {
+    const said = standing(given);
+    ok(said.status === "down" && words.test(said.reason ?? ""), JSON.stringify(said));
+  }
+
+  // The plan is still read when only the people are refused: a warning, and only while they are asked for.
+  const partly = standing({ ...is, peopleRefused: true });
+  ok(
+    partly.status === "degraded" &&
+      /^Permission denied\. .*cannot see who is scheduled/.test(partly.reason ?? ""),
+  );
+  equal(standing({ ...is, peopleRefused: true, readPeople: false }), { status: "ok" });
+
+  // A refusal names which kind it was: the sign-in itself, or one thing this user asked for.
+  const signIn = refused(new Refused("Planning Center refused the application ID and secret", true));
+  ok(
+    signIn.status === "down" && /^Authentication failed\. Planning Center refused/.test(signIn.reason ?? ""),
+  );
+  const one = refused(new Refused("This Planning Center user cannot read that"));
+  ok(one.status === "down" && /^Permission denied\. This Planning Center user/.test(one.reason ?? ""));
+  // The hub takes a reason of up to 300 characters.
+  for (const said of [partly, signIn, one, ...waiting.map(([given]) => standing(given))]) {
+    ok((said.reason ?? "").length <= 300);
+  }
 });
