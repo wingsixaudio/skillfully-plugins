@@ -240,6 +240,8 @@ if (Deno.args.includes("--plan")) {
       package: k.package,
     });
   }
+  // How many of the entries made it onto the list, counted before this repository's own plugins join it.
+  const listedEntries = modules.length;
   // Plugins written for Skillfully, from this repository's own plugins/ folder. Each is packed as it is
   // and listed beside the modules, in the part of a hub's catalog for what was written for it. A plugin is
   // known by the commit that last changed its folder, so a hub sees a newer one only when it changed.
@@ -353,7 +355,9 @@ ${
 `,
   );
   console.log(
-    `Listed ${modules.length} of ${entries.length}: ${Object.keys(plan.kept).length} kept as they were, ${
+    `Listed ${listedEntries} of ${entries.length} entries and ${
+      modules.length - listedEntries
+    } of this store's own plugins: ${Object.keys(plan.kept).length} kept as they were, ${
       Object.keys(fresh).length
     } built now (${upload.length} to keep), ${plan.waiting.length} waiting for the next run.`,
   );
