@@ -13,6 +13,8 @@ import {
   occasionById,
   order,
   Refused,
+  type Scheduled,
+  scheduled,
   serviceTypes,
 } from "./planning_center.ts";
 import { type Kept, Plan } from "./place.ts";
@@ -33,6 +35,11 @@ let told: Values = {};
 let reading: ReturnType<typeof setTimeout> | undefined;
 let ticking: ReturnType<typeof setInterval> | undefined;
 let stopped = false;
+/** The setting: whether to read who is scheduled at all. */
+let readPeople = true;
+/** Planning Center said this user may not see who is scheduled. Asking again would not help. */
+let peopleRefused = false;
+let lastPeople: { plan: string; people: Scheduled[] } | undefined;
 
 function form(): SettingsField[] {
   return [
@@ -59,6 +66,14 @@ function form(): SettingsField[] {
         help: "Listed here once the application ID and secret are accepted.",
       },
     {
+      id: "people",
+      label: "Read who is scheduled",
+      kind: "toggle",
+      default: true,
+      help:
+        "The name, team and position of each person scheduled for the plan, for the screens and roles you give them to. Turn off to read nothing about people.",
+    },
+    {
       id: "clock",
       label: "Estimate from the clock",
       kind: "toggle",
@@ -75,6 +90,20 @@ function tell(): void {
   const changed = Object.fromEntries(Object.entries(now).filter(([key, value]) => told[key] !== value));
   told = now;
   link.changed(changed);
+}
+
+/**
+ * Who is scheduled, when the setting asks for it. This never stops the plan being read: a user who may not
+ * see who is scheduled is not asked again, and when Planning Center cannot be reached the last answer stands.
+ */
+async function whoIsOn(c: Client, type: string, id: string): Promise<Scheduled[]> {
+  if (!readPeople || peopleRefused) return [];
+  try {
+    lastPeople = { plan: id, people: await scheduled(c, type, id) };
+  } catch (err) {
+    if (err instanceof Refused) peopleRefused = true;
+  }
+  return !peopleRefused && lastPeople?.plan === id ? lastPeople.people : [];
 }
 
 async function read(): Promise<void> {
@@ -97,7 +126,7 @@ async function read(): Promise<void> {
         ? await occasionById(client, serviceType, current.id)
         : undefined) ?? await nextOccasion(client, serviceType);
       const items = occasion ? await order(client, serviceType, occasion.id) : [];
-      plan.load(occasion, items, new Date());
+      plan.load(occasion, items, new Date(), occasion ? await whoIsOn(client, serviceType, occasion.id) : []);
       // Once, after a restart: carry on from where the place was.
       plan.resume(kept);
       kept = undefined;
@@ -132,6 +161,7 @@ const link = runPlugin(manifest, {
       ? String(settings.serviceType)
       : "";
     plan.clock = settings.clock === true;
+    readPeople = settings.people !== false;
     kept = before && typeof before.plan === "string" ? (before as unknown as Kept) : undefined;
     told = plan.values(new Date());
     link.settings(form());

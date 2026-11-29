@@ -3,8 +3,11 @@
 // The place is kept here. Next, Back and Start over move it. Where a team asks for it, and until someone
 // presses Next, the place is worked out from the clock: an estimate, and said to be one.
 
-import type { Item, Occasion } from "./planning_center.ts";
-import type { Values } from "./sdk.ts";
+import type { Item, Occasion, Scheduled } from "./planning_center.ts";
+import type { Row, Values } from "./sdk.ts";
+
+/** The same rows as before are kept as they are, so a list is told to the hub again only when it has changed. */
+const kept = (was: Row[], now: Row[]): Row[] => (JSON.stringify(was) === JSON.stringify(now) ? was : now);
 
 export interface Kept {
   plan: string;
@@ -17,6 +20,9 @@ export class Plan {
   items: Item[] = [];
   /** When the plan was last read. */
   updated = "";
+  /** The order and who is on, as the lists the hub is told. */
+  #order: Row[] = [];
+  #people: Row[] = [];
   /** 0 before the first item, 1 to the number of items while one is on, one more after the last. */
   #place = 0;
   #started = "";
@@ -26,10 +32,26 @@ export class Plan {
   constructor(public clock = false) {}
 
   /** Take what was just read. A different occasion starts from before its first item. */
-  load(occasion: Occasion | undefined, items: Item[], now: Date): void {
+  load(occasion: Occasion | undefined, items: Item[], now: Date, people: Scheduled[] = []): void {
     if (occasion?.id !== this.occasion?.id) (this.#place = 0), (this.#started = ""), (this.#pressed = false);
     this.occasion = occasion;
     this.items = items;
+    // A row has every field its list names and nothing else. A title is cut to what the list allows.
+    this.#order = kept(
+      this.#order,
+      items.slice(0, 200).map((item, i) => ({
+        number: i + 1,
+        title: item.title.slice(0, 120),
+        kind: item.kind,
+        length: item.length,
+        part: item.part,
+        key: item.key,
+      })),
+    );
+    this.#people = kept(
+      this.#people,
+      people.map((p) => ({ name: p.name, team: p.team, position: p.position, status: p.status })),
+    );
     this.updated = now.toISOString();
     // An order that got shorter cannot leave the place past its end.
     if (this.#place > items.length + 1) this.#place = items.length + 1;
@@ -116,6 +138,8 @@ export class Plan {
       "plan/now/item/part": on?.part ?? "",
       "plan/now/next/title": next?.title ?? "",
       "plan/now/next/kind": next?.kind ?? "",
+      "plan/items": this.#order,
+      "plan/people": this.#people,
     };
   }
 }
