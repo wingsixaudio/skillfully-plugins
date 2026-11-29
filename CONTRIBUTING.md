@@ -61,7 +61,7 @@ address, and says `yes` (expected) or `no` (advised against), with a reason a su
 ```
 
 `no` is the useful one: it tells a team why a question appeared and what to do instead. `yes` starts the
-team's box ticked, so reviewers hold it to the same standard as `network`. Advice allows nothing either way.
+team's box checked, so reviewers hold it to the same standard as `network`. Advice allows nothing either way.
 
 ### What to put under `tested`
 

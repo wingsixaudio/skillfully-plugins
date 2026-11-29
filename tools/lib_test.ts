@@ -176,7 +176,7 @@ Deno.test("the reason written down for a failed build is the part that says what
   const said = gist(out);
   eq(said.includes('Command "webpack" not found'), true, "the line that says what went wrong");
   eq(/maybeClose|Node\.js v22/.test(said), false, "and not the stack under it");
-  eq(gist("\u001b[31mERR!\u001b[0m code E404").includes("\u001b"), false, "colours are not words");
+  eq(gist("\u001b[31mERR!\u001b[0m code E404").includes("\u001b"), false, "colors are not words");
   eq(gist("one\ntwo\nthree"), "one two three", "with nothing that names an error, what was printed last");
   eq(gist("x ".repeat(2000)).length <= 600, true, "never more than a note can hold");
 });

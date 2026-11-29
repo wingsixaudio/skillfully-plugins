@@ -38,7 +38,7 @@ Deno.test("only a later release is proposed", () => {
   eq(proposal(c(1), all)?.from, "2.2.3", "it says what it is moving from");
   eq(proposal(c(9), all)?.from, "a commit that is not a release", "pinned somewhere that is not a release");
   eq(proposal(c(1), []), null, "nothing to propose when the author has released nothing");
-  // An entry pinned somewhere that is not a release is not moved backwards, as long as the store knows what
+  // An entry pinned somewhere that is not a release is not moved backward, as long as the store knows what
   // version it last built. That covers an author taking a release back, too.
   const older = releases(`${c(1)}\trefs/tags/v2.2.3`);
   eq(proposal(c(3), older, "2.10.0"), null, "what was built is later than anything now released");

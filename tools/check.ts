@@ -102,7 +102,7 @@ async function prove(entry: Entry): Promise<Finding> {
     for (const a of entry.advise ?? []) {
       facts.push(
         a.say === "yes"
-          ? `**The entry tells teams to expect ${about(a)}**, so that box starts ticked: "${
+          ? `**The entry tells teams to expect ${about(a)}**, so that box starts checked: "${
             safe(a.why, 240)
           }"`
           : `The entry advises teams against ${about(a)}: "${safe(a.why, 240)}"`,

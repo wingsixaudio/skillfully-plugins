@@ -49,7 +49,7 @@ const later = (a: number[], b: number[]) => {
 /**
  * What to propose for an entry pinned at this commit, if anything. built is the version the store last
  * built from that commit, when that is known: it is how an entry pinned somewhere that is not a release
- * is kept from being moved backwards.
+ * is kept from being moved backward.
  */
 export function proposal(
   pinned: string,
