@@ -407,11 +407,11 @@ Deno.test("who is scheduled is a name and what they are doing, and nothing else 
   const people = await scheduled(client, "11", "900");
   // By team, then position, then name. Someone doing two things is here twice. A row with no name is left out.
   equal(people, [
-    { name: "Ada Okafor", team: "Band", position: "Acoustic guitar", status: "unconfirmed" },
-    { name: "Finn", team: "Band", position: "Keys", status: "unconfirmed" },
-    { name: "Ada Okafor", team: "Band", position: "Vocals", status: "confirmed" },
-    { name: "Eli Stone", team: "Production", position: "Slides", status: "declined" },
-    { name: "Dev Patel", team: "Production", position: "Sound", status: "confirmed" },
+    { person: "p3", name: "Ada Okafor", team: "Band", position: "Acoustic guitar", status: "unconfirmed" },
+    { person: "p5", name: "Finn", team: "Band", position: "Keys", status: "unconfirmed" },
+    { person: "p2", name: "Ada Okafor", team: "Band", position: "Vocals", status: "confirmed" },
+    { person: "p4", name: "Eli Stone", team: "Production", position: "Slides", status: "declined" },
+    { person: "p1", name: "Dev Patel", team: "Production", position: "Sound", status: "confirmed" },
   ]);
   ok(!JSON.stringify(people).includes("example.com") && !JSON.stringify(people).includes("away"));
   equal(asked.length, 1);
@@ -440,6 +440,7 @@ Deno.test("more than a page of people is read page by page, up to what the hub's
 Deno.test("a user who may see who is scheduled and not the teams gets people with no team", async () => {
   const { asked, client } = peopleStandIn([[member(1, "Ada Okafor", "Vocals", "C")]], { teamsRefused: true });
   equal(await scheduled(client, "11", "900"), [{
+    person: "p1",
     name: "Ada Okafor",
     team: "",
     position: "Vocals",
@@ -452,7 +453,13 @@ Deno.test("the order and who is on are told as lists, and told again only when t
   const { client } = standIn();
   const occasion = await nextOccasion(client, "11");
   const items = await order(client, "11", occasion!.id);
-  const people = [{ name: "Ada Okafor", team: "Band", position: "Vocals", status: "confirmed" as const }];
+  const people = [{
+    person: "77",
+    name: "Ada Okafor",
+    team: "Band",
+    position: "Vocals",
+    status: "confirmed" as const,
+  }];
   const plan = new Plan();
   const at = new Date("2026-03-01T12:00:00Z");
   plan.load(occasion, items, at, people);
@@ -467,7 +474,13 @@ Deno.test("the order and who is on are told as lists, and told again only when t
     key: "",
   });
   equal((first["plan/items"] as unknown[]).length, first["plan/now/items"]);
-  equal(first["plan/people"], people);
+  equal(first["plan/people"], [{
+    name: "Ada Okafor",
+    team: "Band",
+    position: "Vocals",
+    status: "confirmed",
+    person: "77",
+  }]);
 
   // Read again and the same: the very same lists, so nothing is told to the hub a second time.
   plan.load(occasion, await order(client, "11", occasion!.id), at, [...people]);
@@ -476,6 +489,7 @@ Deno.test("the order and who is on are told as lists, and told again only when t
 
   // Someone added: a new list of people, and the order still the same one.
   plan.load(occasion, items, at, [...people, {
+    person: "",
     name: "Ben Ruiz",
     team: "Band",
     position: "Drums",
@@ -483,6 +497,13 @@ Deno.test("the order and who is on are told as lists, and told again only when t
   }]);
   const third = plan.values(at);
   ok(third["plan/people"] !== first["plan/people"] && third["plan/items"] === first["plan/items"]);
+  // Someone Planning Center gave no id for has a row without one, which the hub's list allows.
+  equal((third["plan/people"] as unknown[])[1], {
+    name: "Ben Ruiz",
+    team: "Band",
+    position: "Drums",
+    status: "unconfirmed",
+  });
   // With no plan there is nothing in either.
   plan.load(undefined, [], at);
   equal([plan.values(at)["plan/items"], plan.values(at)["plan/people"]], [[], []]);

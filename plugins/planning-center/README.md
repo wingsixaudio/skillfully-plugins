@@ -24,11 +24,12 @@ token from your own account, under the terms your account already has with them.
 
 The order is also offered whole, as the list `plan/items`, for a screen to show.
 
-**About people.** For each person scheduled it keeps four things: their name, the team, what they are down to
-do, and whether they have confirmed. Planning Center's answer carries more, such as a photo and a reason for
-declining. None of that is kept or passed on, and the hub's list has no field it could travel in. Email, phone
-and the rest of a person's record are never asked for. Turn off **Read who is scheduled** in the device's
-settings and nothing about people is read at all.
+**About people.** For each person scheduled it keeps five things: Planning Center's id for them, their name,
+the team, what they are down to do, and whether they have confirmed. The id is what lets the hub offer them as
+an account, or link them to one, and know them again next week. Planning Center's answer carries more, such as
+a photo and a reason for declining. None of that is kept or passed on, and the hub's list has no field it
+could travel in. Email, phone and the rest of a person's record are never asked for. Turn off **Read who is
+scheduled** in the device's settings and nothing about people is read at all.
 
 On the hub, who is scheduled is one value, `plan/people`. It goes only to the screens you give this device to,
 and only to people whose role may read it.
