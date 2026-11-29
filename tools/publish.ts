@@ -19,6 +19,8 @@ import {
   licenseProblem,
   loadPlatform,
   packageHome,
+  packPlugin,
+  pluginLicenseProblem,
   readEntries,
   RECIPE,
   ROOT,
@@ -238,6 +240,66 @@ if (Deno.args.includes("--plan")) {
       package: k.package,
     });
   }
+  // Plugins written for Skillfully, from this repository's own plugins/ folder. Each is packed as it is
+  // and listed beside the modules, in the part of a hub's catalog for what was written for it. A plugin is
+  // known by the commit that last changed its folder, so a hub sees a newer one only when it changed.
+  // Nothing is allowed in advance: the hub asks a superuser about everything it wants to reach.
+  const changed: Record<string, string> = await Deno.readTextFile(arg("plugins", "plugins.json")).then(
+    JSON.parse,
+    () => ({}),
+  );
+  for (const [id, commit] of Object.entries(changed).sort()) {
+    try {
+      if (!/^[a-z0-9][a-z0-9-]{1,50}$/.test(id) || !/^[0-9a-f]{40}$/.test(commit)) {
+        throw new Error("it has no commit to be known by");
+      }
+      const where = packageHome(repo, id, commit);
+      // What is kept is never replaced, so a package already kept for this commit is the one listed.
+      const there = await fetch(where.url, { signal: AbortSignal.timeout(60000) }).catch(() => null);
+      const already = there?.ok ? new Uint8Array(await there.arrayBuffer()) : null;
+      await there?.body?.cancel().catch(() => {});
+      const bytes = already ?? await packPlugin(`${ROOT}/plugins/${id}`, id);
+      // Read the way a hub would read it. Nothing in it is run.
+      const pkg = await platform.readPackage(bytes);
+      if (pkg.about.id !== id) throw new Error(`its plugin.json says it is ${pkg.about.id}`);
+      const license = pluginLicenseProblem(pkg);
+      if (license) throw new Error(license);
+      modules.push({
+        id,
+        name: pkg.about.name,
+        description: pkg.about.description,
+        version: pkg.about.version,
+        license: pkg.about.license,
+        makes: pkg.about.makes,
+        section: "skillfully",
+        source: { repo: `https://github.com/${repo}`, commit },
+        recipe: RECIPE,
+        network: [],
+        advise: [],
+        settings: {},
+        tested: "starts",
+        notes: "",
+        package: {
+          url: where.url,
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          bytes: bytes.length,
+        },
+      });
+      if (!already) {
+        await Deno.mkdir(`upload/${where.release}`, { recursive: true });
+        await Deno.writeFile(`upload/${where.release}/${where.file}`, bytes);
+        upload.push({
+          release: where.release,
+          file: where.file,
+          path: `upload/${where.release}/${where.file}`,
+          id,
+        });
+      }
+    } catch (err) {
+      failed.push(`${id}: ${String((err as Error).message).slice(0, 300)}`);
+    }
+  }
+
   const index = {
     format: 1,
     generated: new Date().toISOString(),
@@ -245,6 +307,7 @@ if (Deno.args.includes("--plan")) {
     modules,
     // What the store's reviewers say about anything a device asks for, whatever it is.
     advise: await generalAdvice(platform),
+    // Kept empty for hubs that read it. Plugins written for Skillfully are listed in modules, by section.
     plugins: [],
   };
   await Deno.writeTextFile(`${out}/index.json`, JSON.stringify(index, null, 2) + "\n");

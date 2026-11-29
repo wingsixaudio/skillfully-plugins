@@ -256,3 +256,55 @@ Deno.test("an entry is filed under kinds by the words its own author filed it un
   eq(kindsFor(["cheese"], "a mixer", table), [], "its own keywords decide, even when they file it nowhere");
   eq(kindsFor([], "", table), [], "nothing to go on is not a kind");
 });
+
+Deno.test("a plugin written for Skillfully is packed the same way every time, without its tests", async () => {
+  const { packPlugin, pluginFiles, pluginLicenseProblem, tarOf } = await import("./lib.ts");
+  const dir = await Deno.makeTempDir();
+  await Deno.mkdir(`${dir}/lib`);
+  for (
+    const [path, text] of Object.entries({
+      "plugin.json": "{}",
+      "main.ts": "// main",
+      "main_test.ts": "// a test",
+      "lib/part.ts": "// part",
+      ".hidden": "x",
+      "LICENSE": "MIT License",
+    })
+  ) await Deno.writeTextFile(`${dir}/${path}`, text);
+  const files = await pluginFiles(dir);
+  if (
+    JSON.stringify(files.map((f) => f.path)) !==
+      JSON.stringify(["LICENSE", "lib/part.ts", "main.ts", "plugin.json"])
+  ) {
+    throw new Error(`packed ${files.map((f) => f.path)}`);
+  }
+  // Each entry is a header whose checksum adds up, then the file, padded to whole blocks.
+  const tar = tarOf([{ path: "p/main.ts", data: new TextEncoder().encode("// main") }]);
+  const head = tar.subarray(0, 512),
+    text = (at: number, n: number) => new TextDecoder().decode(head.subarray(at, at + n));
+  const sum = head.reduce((s, b, i) => s + (i >= 148 && i < 156 ? 32 : b), 0);
+  if (tar.length !== 512 + 512 + 1024) throw new Error(`length ${tar.length}`);
+  if (text(0, 9) !== "p/main.ts" || parseInt(text(124, 11), 8) !== 7 || parseInt(text(148, 6), 8) !== sum) {
+    throw new Error("the header is not right");
+  }
+  const once = await packPlugin(dir, "p"), again = await packPlugin(dir, "p");
+  if (once.length !== again.length || once.some((b, i) => b !== again[i])) {
+    throw new Error("two packings differ");
+  }
+  await Deno.remove(dir, { recursive: true });
+
+  // The store hands out a plugin only under a license it accepts, with the text in the package.
+  const pkg = (license: string, paths: string[]) => ({
+    about: { license },
+    files: paths.map((path) => ({ path })),
+  });
+  const why = (license: string, paths: string[]) => pluginLicenseProblem(pkg(license, paths)) ?? "";
+  if (why("MIT", ["main.ts", "LICENSE"]) !== "") throw new Error(why("MIT", ["main.ts", "LICENSE"]));
+  if (!why("", ["LICENSE"]).includes('names the license "none"')) throw new Error(why("", ["LICENSE"]));
+  if (!why("GPL-3.0", ["LICENSE"]).includes("only hands out")) {
+    throw new Error("a license the store does not accept");
+  }
+  if (!why("MIT", ["main.ts", "docs/LICENSE"]).includes("does not carry its license text")) {
+    throw new Error("the text has to be at the top of the folder");
+  }
+});

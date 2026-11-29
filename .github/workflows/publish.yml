@@ -103,7 +103,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The whole history: a plugin is known by the commit that last changed its folder.
+          fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Which commit last changed each plugin written for Skillfully
+        run: |
+          echo "{}" > plugins.json
+          for manifest in plugins/*/plugin.json; do
+            [ -f "$manifest" ] || continue
+            id=$(basename "$(dirname "$manifest")")
+            commit=$(git log -1 --format=%H -- "plugins/$id")
+            jq --arg id "$id" --arg commit "$commit" '.[$id] = $commit' plugins.json > plugins.next
+            mv plugins.next plugins.json
+          done
+          cat plugins.json
       - uses: actions/download-artifact@v8
         with:
           name: plan
@@ -117,7 +131,7 @@ jobs:
         run: |
           mkdir -p built
           deno run --config .platform/deno.json --allow-read --allow-write --allow-net --allow-env \
-            tools/publish.ts --assemble --platform=.platform --repo="$GITHUB_REPOSITORY" --plan=plan --built=built --out=site \
+            tools/publish.ts --assemble --platform=.platform --repo="$GITHUB_REPOSITORY" --plan=plan --built=built --plugins=plugins.json --out=site \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:

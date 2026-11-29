@@ -695,3 +695,80 @@ export async function buildModule(entry: Entry, work: string): Promise<Built> {
   }
   return { tgz, bundled, problems, installed: installedHow };
 }
+
+// --- Plugins written for Skillfully ---
+
+export interface PackFile {
+  path: string;
+  data: Uint8Array;
+}
+
+/**
+ * A .tar archive of these files, in the order given. Nothing in it depends on when or where it was made:
+ * no times, no owners. The same files always give the same bytes.
+ */
+export function tarOf(files: PackFile[]): Uint8Array {
+  const enc = new TextEncoder();
+  const blocks: Uint8Array[] = [];
+  for (const f of files) {
+    const name = enc.encode(f.path);
+    if (name.length > 100) throw new Error(`${f.path}: a path in a package can be 100 characters at most`);
+    const head = new Uint8Array(512);
+    const put = (text: string, at: number) => head.set(enc.encode(text), at);
+    head.set(name, 0);
+    put("0000644\0", 100);
+    put("0000000\0", 108);
+    put("0000000\0", 116);
+    put(f.data.length.toString(8).padStart(11, "0") + "\0", 124);
+    put("00000000000\0", 136);
+    put("        ", 148); // the checksum counts as spaces while it is worked out
+    put("0", 156);
+    put("ustar\0" + "00", 257);
+    put(head.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, "0") + "\0 ", 148);
+    blocks.push(head, f.data, new Uint8Array((512 - (f.data.length % 512)) % 512));
+  }
+  blocks.push(new Uint8Array(1024));
+  const out = new Uint8Array(blocks.reduce((n, b) => n + b.length, 0));
+  let at = 0;
+  for (const b of blocks) (out.set(b, at), at += b.length);
+  return out;
+}
+
+/** The files of one plugin folder that go in its package: everything but its tests and hidden files. */
+export async function pluginFiles(dir: string, under = ""): Promise<PackFile[]> {
+  const found: PackFile[] = [];
+  const names = [];
+  for await (const e of Deno.readDir(`${dir}/${under}`)) names.push(e);
+  for (const e of names.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const path = under ? `${under}/${e.name}` : e.name;
+    if (e.name.startsWith(".") || e.isSymlink) continue;
+    if (e.isDirectory) found.push(...await pluginFiles(dir, path));
+    else if (!/_test\.ts$/.test(e.name)) found.push({ path, data: await Deno.readFile(`${dir}/${path}`) });
+  }
+  return found;
+}
+
+/** A plugin folder as the package a hub takes in: its files under one top folder named for it, gzipped. */
+export async function packPlugin(dir: string, id: string): Promise<Uint8Array> {
+  const tar = tarOf((await pluginFiles(dir)).map((f) => ({ path: `${id}/${f.path}`, data: f.data })));
+  const stream = new Blob([tar as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * Why the store may not hand out copies of this plugin, or null when it may. The same rule as for a
+ * module: a license the store accepts, and its text in every copy. Here the text sits at the top of the
+ * plugin's own folder.
+ */
+// deno-lint-ignore no-explicit-any
+export function pluginLicenseProblem(pkg: any): string | null {
+  if (!LICENSES.includes(pkg.about.license)) {
+    return `its plugin.json names the license "${
+      String(pkg.about.license).slice(0, 40) || "none"
+    }", and the store only hands out ${LICENSES.join(", ")}`;
+  }
+  if (!pkg.files.some((f: { path: string }) => /^licen[cs]e(\.[a-z]+)?$/i.test(f.path))) {
+    return "its folder does not carry its license text (a LICENSE file), which the license requires of every copy";
+  }
+  return null;
+}

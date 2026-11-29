@@ -1,8 +1,12 @@
-# Planning Center
+# Skillfully Planning Center Integration
 
 A driver that lets a Skillfully hub follow a plan kept in
 [Planning Center Services](https://www.planningcenter.com/services). It offers the hub's `plan` capability:
 the next occasion and when it starts, and the item that is on now with its kind, key and length.
+
+This plugin is part of Skillfully. It is not made, endorsed or supported by Planning Center, and uses its name
+only to say what it connects to. It talks to Planning Center through the API Planning Center publishes, with a
+token from your own account, under the terms your account already has with them.
 
 **It only reads.** Every request it makes is a GET, and there is one place in the code that makes one
 (`Client.get` in `planning_center.ts`). Nothing is ever changed in Planning Center.
@@ -55,3 +59,7 @@ page.
 
 Following Services Live, the whole order as a list, who is scheduled, and the roster. The last three need an
 addition to the hub's contract first.
+
+## License
+
+[MIT](LICENSE).
