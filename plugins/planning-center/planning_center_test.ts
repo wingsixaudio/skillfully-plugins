@@ -83,12 +83,23 @@ const item = (sequence: number, title: string, more: Record<string, unknown> = {
 });
 const ITEMS = {
   data: [
-    item(3, "First song", { item_type: "song", key_name: "G", length: 240 }),
+    {
+      ...item(3, "First song", { item_type: "song", key_name: "G", length: 240, description: null }),
+      relationships: { arrangement: { data: { type: "Arrangement", id: "41" } } },
+    },
     item(1, "Countdown", { item_type: "media", service_position: "pre", length: 300 }),
-    item(2, "Welcome", { length: 60 }),
+    item(2, "Welcome", {
+      length: 60,
+      description: "Host on the handheld.\n  Bring the walk-in music down first.",
+    }),
     item(5, "Talk", { length: 1800 }),
     item(4, "Songs", { item_type: "header" }),
     item(6, "Walk out", { item_type: "something-new", service_position: "post", length: 120 }),
+  ],
+  included: [
+    { type: "Arrangement", id: "41", attributes: { bpm: 118, meter: "4/4", name: "Radio version" } },
+    // An arrangement no item here uses changes nothing.
+    { type: "Arrangement", id: "42", attributes: { bpm: 60, meter: "3/4" } },
   ],
 };
 
@@ -145,14 +156,35 @@ Deno.test("a plan becomes an occasion with its times, and its items an order", a
       { kind: "service", name: "", starts: "2026-03-01T15:00:00Z", ends: "2026-03-01T16:15:00Z" },
     ],
   });
+  const plain = { description: "", tempo: 0, meter: "" };
   equal(await order(client, "11", "900"), [
-    { title: "Countdown", kind: "media", key: "", length: 300, part: "before" },
-    { title: "Welcome", kind: "item", key: "", length: 60, part: "during" },
-    { title: "First song", kind: "song", key: "G", length: 240, part: "during" },
-    { title: "Songs", kind: "header", key: "", length: 0, part: "during" },
-    { title: "Talk", kind: "item", key: "", length: 1800, part: "during" },
+    { title: "Countdown", kind: "media", key: "", length: 300, part: "before", ...plain },
+    {
+      title: "Welcome",
+      kind: "item",
+      key: "",
+      length: 60,
+      part: "during",
+      // What the plan says happens in it, as one run of words.
+      description: "Host on the handheld. Bring the walk-in music down first.",
+      tempo: 0,
+      meter: "",
+    },
+    // A song's tempo and meter are its arrangement's.
+    {
+      title: "First song",
+      kind: "song",
+      key: "G",
+      length: 240,
+      part: "during",
+      description: "",
+      tempo: 118,
+      meter: "4/4",
+    },
+    { title: "Songs", kind: "header", key: "", length: 0, part: "during", ...plain },
+    { title: "Talk", kind: "item", key: "", length: 1800, part: "during", ...plain },
     // A kind this plugin does not know is an item.
-    { title: "Walk out", kind: "item", key: "", length: 120, part: "after" },
+    { title: "Walk out", kind: "item", key: "", length: 120, part: "after", ...plain },
   ]);
 });
 
@@ -474,6 +506,9 @@ Deno.test("the order and who is on are told as lists, and told again only when t
     length: 300,
     part: "before",
     key: "",
+    description: "",
+    tempo: 0,
+    meter: "",
   });
   equal((first["plan/items"] as unknown[]).length, first["plan/now/items"]);
   equal(first["plan/people"], [{
@@ -557,4 +592,73 @@ Deno.test("the device says what it is waiting for, in words the hub knows a stat
   for (const said of [partly, signIn, one, ...waiting.map(([given]) => standing(given))]) {
     ok((said.reason ?? "").length <= 300);
   }
+});
+
+Deno.test("what the plan says about an item is offered with it, and held to what a screen can show", async () => {
+  const answers = (items: { data: unknown; included: unknown }, refuseArrangements = false) => {
+    const asked: string[] = [];
+    const get: Get = (url) => {
+      asked.push(url);
+      if (refuseArrangements && url.includes("include=arrangement")) return Promise.resolve(json({}, 403));
+      // Asked without them, the answer has no arrangements in it.
+      return Promise.resolve(json(url.includes("include=arrangement") ? items : { data: items.data }));
+    };
+    return { asked, client: new Client("a", "b", get, () => Promise.resolve()) };
+  };
+  const song = (id: string, more: Record<string, unknown> = {}) => ({
+    ...item(Number(id), "Song " + id, { item_type: "song", ...more }),
+    relationships: { arrangement: { data: { type: "Arrangement", id } } },
+  });
+  const odd = {
+    data: [
+      song("1", { description: "x".repeat(900) }),
+      song("2"),
+      song("3"),
+      song("4"),
+      song("5"),
+      { ...item(6, "No arrangement", { item_type: "song" }), relationships: { arrangement: { data: null } } },
+    ],
+    included: [
+      { type: "Arrangement", id: "1", attributes: { bpm: 72.456, meter: "6/8" } },
+      // Not a tempo, and not a meter: neither is passed on.
+      { type: "Arrangement", id: "2", attributes: { bpm: "fast", meter: "waltz" } },
+      { type: "Arrangement", id: "3", attributes: { bpm: -4, meter: "4/4; DROP" } },
+      { type: "Arrangement", id: "4", attributes: { bpm: 99999, meter: null } },
+      { type: "Arrangement", id: "5", attributes: {} },
+      // Something else that shares an id with an arrangement is not one.
+      { type: "Song", id: "6", attributes: { bpm: 140, meter: "4/4" } },
+    ],
+  };
+  const { asked, client } = answers(odd);
+  const read = await order(client, "11", "900");
+  ok(asked.length === 1 && asked[0].includes("include=arrangement"), asked.join(" "));
+  equal(read.map((i) => [i.tempo, i.meter]), [[72.5, "6/8"], [0, ""], [0, ""], [0, ""], [0, ""], [0, ""]]);
+  // A description is cut to what the hub's list holds, so a long one never costs the row.
+  equal(read[0].description.length, 500);
+
+  // A user who may see the order and not the arrangements still gets the order, without tempo or meter.
+  const without = answers(odd, true);
+  const plain = await order(without.client, "11", "900");
+  equal(without.asked.length, 2);
+  ok(!without.asked[1].includes("include="), without.asked[1]);
+  equal(plain.map((i) => [i.title, i.tempo, i.meter])[0], ["Song 1", 0, ""]);
+
+  // The item that is on, and the one after it, say the same as their rows.
+  const { client: usual } = standIn();
+  const plan = new Plan();
+  plan.load(
+    await nextOccasion(usual, "11"),
+    await order(usual, "11", "900"),
+    new Date("2026-03-01T12:00:00Z"),
+  );
+  const told = (key: string) => plan.values(new Date("2026-03-01T15:00:00Z"))[`plan/now/${key}`];
+  equal([told("item/description"), told("item/tempo"), told("item/meter")], ["", 0, ""]);
+  plan.move("advance", new Date("2026-03-01T15:00:00Z"));
+  plan.move("advance", new Date("2026-03-01T15:05:00Z"));
+  equal(
+    [told("item/title"), told("item/description"), told("next/title"), told("next/description")],
+    ["Welcome", "Host on the handheld. Bring the walk-in music down first.", "First song", ""],
+  );
+  plan.move("advance", new Date("2026-03-01T15:06:00Z"));
+  equal([told("item/title"), told("item/tempo"), told("item/meter")], ["First song", 118, "4/4"]);
 });

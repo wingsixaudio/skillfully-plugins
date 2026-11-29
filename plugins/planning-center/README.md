@@ -2,8 +2,8 @@
 
 A driver that lets a Skillfully hub follow a plan kept in
 [Planning Center Services](https://www.planningcenter.com/services). It offers the hub's `plan` capability:
-the next occasion and when it starts, the item that is on now with its kind, key and length, the whole order
-as a list, and who is scheduled.
+the next occasion and when it starts, the item that is on now with its kind, key and length, what the plan
+says happens in it, a song's tempo and meter, the whole order as a list, and who is scheduled.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Planning Center, and uses its name
 only to say what it connects to. It talks to Planning Center through the API Planning Center publishes, with a
@@ -14,15 +14,23 @@ token from your own account, under the terms your account already has with them.
 
 ## What it reads
 
-| From Planning Center                | Becomes                                                  |
-| ----------------------------------- | -------------------------------------------------------- |
-| The service types this user can see | The choices for the Service type setting                 |
-| The next plan of the chosen type    | `plan/next/title`, `plan/next/starts`                    |
-| That plan's times                   | When it starts, and what the clock goes by               |
-| That plan's items, in order         | The order: each item's title, kind, key, length and part |
-| Who is scheduled for that plan      | `plan/people`: a name, a team, a position and a status   |
+| From Planning Center                | Becomes                                                     |
+| ----------------------------------- | ----------------------------------------------------------- |
+| The service types this user can see | The choices for the Service type setting                    |
+| The next plan of the chosen type    | `plan/next/title`, `plan/next/starts`                       |
+| That plan's times                   | When it starts, and what the clock goes by                  |
+| That plan's items, in order         | The order: each item's title, kind, key, length and part    |
+| Each item's description             | What happens in it, for the item on, the next, and each row |
+| A song's arrangement                | Its tempo in beats a minute, and its meter                  |
+| Who is scheduled for that plan      | `plan/people`: a name, a team, a position and a status      |
 
 The order is also offered whole, as the list `plan/items`, for a screen to show.
+
+A description is passed on as one run of words, up to 500 characters. Of an arrangement only its tempo and
+meter are read. If this Planning Center user may not see arrangements, the order is read without them.
+
+This version needs a hub whose `plan` definition has item details. An older hub says the plugin does not fit
+its definition and keeps running the version it had; update the hub first.
 
 **About people.** For each person scheduled it keeps five things: Planning Center's id for them, their name,
 the team, what they are down to do, and whether they have confirmed. The id is what lets the hub offer them as
