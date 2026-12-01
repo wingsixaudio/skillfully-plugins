@@ -1,4 +1,5 @@
-// A pretend WING: it answers OSC the way the board's documentation says the board does. The driver's tests
+// A pretend WING: it answers OSC the way the board's documentation says the board does, for its inputs, its
+// buses and its other sections. The driver's tests
 // talk to it in memory. Run by itself it answers on the network, so the driver can be tried with no board:
 //
 //   deno run --allow-net plugins/behringer-wing-osc/pretend_wing_test.ts
@@ -67,6 +68,33 @@ const AUX_INPUT = [
   ": tags=s",
 ];
 
+// What the document lists for a bus, a main and a matrix: the same strip an input has, without what comes
+// before the mix. Which settings each group holds is taken from the channel's, which is a guess.
+const OUTPUT = (to: string[]) => [
+  "in.set: inv=i0 trim=f0:-18:18 bal=f0:-9:9",
+  ": col=i1:1:12 name=s icon=i0:0:999 led=i0 busmono=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 mon=sA",
+  CHANNEL[7],
+  CHANNEL[8],
+  CHANNEL[9],
+  CHANNEL[10],
+  CHANNEL[11],
+  ...to,
+  "postins: on=i0 mode=sFX ins=sNONE w=f0:-12:12",
+  "dly: on=i0 mode=sMS dly=f0.1:0:500",
+  ": tags=s",
+];
+const BUS = OUTPUT([...mains, ...sends(numbered(8).map((n) => `MX${n}`))]);
+const MAIN = OUTPUT(sends(numbered(8).map((n) => `MX${n}`)));
+const MATRIX = OUTPUT(["dir: on=i0 lvl=f0:-144:10 inv=i0 in=sOFF tap=sPRE"]);
+const DCA = [": name=s col=i1:1:12 icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 mon=sA"];
+const MUTE_GROUP = [": name=s mute=i0"];
+// An effect has a model, and settings that depend on the model. The document shows them as plain names and
+// as numbers. An empty slot has only the first two.
+const EFFECT = [": mdl=sNONE fxmix=f100:0:100"];
+const PLATE = [
+  ": mdl=sPLATE fxmix=f100:0:100 pdel=f20:0:200 dcy=f1.5:0.2:10 size=f50:2:100 1=f0:-15:15 2=f0:-15:15",
+];
+
 function held(spec: string): Held {
   const kind = spec.startsWith("hz") ? "hz" : spec[0] as "s" | "i" | "f";
   const rest = spec.slice(kind.length);
@@ -116,6 +144,13 @@ export class PretendWing {
       this.tree.set(`/ch/${n}/in/set/$vph`, { kind: "i", value: 0, min: 0, max: 1 });
     }
     for (let n = 1; n <= 8; n++) build(`/aux/${n}`, AUX_INPUT);
+    for (let n = 1; n <= 16; n++) build(`/bus/${n}`, BUS);
+    for (let n = 1; n <= 4; n++) build(`/main/${n}`, MAIN);
+    for (let n = 1; n <= 8; n++) build(`/mtx/${n}`, MATRIX);
+    for (let n = 1; n <= 16; n++) build(`/dca/${n}`, DCA);
+    for (let n = 1; n <= 8; n++) build(`/mgrp/${n}`, MUTE_GROUP);
+    // The first four effect slots have a reverb in them. The rest are empty.
+    for (let n = 1; n <= 16; n++) build(`/fx/${n}`, n <= 4 ? PLATE : EFFECT);
   }
 
   /** How the board writes a value in text. A frequency from 1 kHz up has a k where its point would be. */
