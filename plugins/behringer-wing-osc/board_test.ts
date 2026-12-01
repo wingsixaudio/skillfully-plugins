@@ -9,7 +9,6 @@ import { assert, assertEquals, assertThrows, until } from "./testing_test.ts";
 import {
   GAIN,
   identityIn,
-  inputAt,
   LEVEL,
   ownAt,
   ownKey,
@@ -18,6 +17,8 @@ import {
   settingsIn,
   settingsOut,
   strip,
+  stripAt,
+  STRIPS,
   valueIn,
   valueShown,
   writable,
@@ -49,6 +50,8 @@ function joined(pace: Partial<Pace> = {}) {
 }
 
 const IN9 = "console/input/9";
+/** The ninth input, the third bus and the second effect, as the driver knows them. */
+const CH9 = stripAt("/ch/9")!, BUS3 = stripAt("/bus/3")!, FX2 = stripAt("/fx/2")!;
 /** The values the hub is promised: every one with a shared name except a preamp's, which not every input has. */
 const PROMISED = PLACES.filter((p) => !p.sometimes);
 const preampQuestion = (m: { address: string }) => /\/in\/set\/\$(g|vph)$/.test(m.address);
@@ -56,9 +59,16 @@ const LEVEL_9_1 = `${IN9}/bus/1/level`;
 const handover = (m: { args: { value: unknown }[] }) => m.args.length === 1 && m.args[0].value === "*";
 
 Deno.test("the values with shared names are the ones its manifest promises", () => {
-  const { inputs, buses, level, pan, mute, fader, sendOn, own, preamp } = manifest.capabilities.console;
-  assert(pan && mute && sendOn && own);
+  const { inputs, buses, level, pan, mute, fader, sendOn, own, preamp, bus, sections } =
+    manifest.capabilities.console;
+  assert(pan && mute && sendOn && own && sections);
   const promised: string[] = [];
+  // A bus itself has a name, a mute and a fader, and settings of its own.
+  assertEquals(bus, { name: true, mute: true, fader: LEVEL, own: true });
+  for (let b = 1; b <= buses; b++) {
+    promised.push(`console/bus/${b}/name`, `console/bus/${b}/mute`, `console/bus/${b}/fader`);
+  }
+  assertEquals(placeOf("console/bus/3/fader")!.address, "/bus/3/fdr");
   for (let i = 1; i <= inputs; i++) {
     promised.push(`console/input/${i}/name`, `console/input/${i}/mute`, `console/input/${i}/fader`);
     for (let b = 1; b <= buses; b++) {
@@ -76,9 +86,29 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   // Channels first, then the aux inputs.
   assertEquals([strip(1), strip(40), strip(41), strip(48)], ["/ch/1", "/ch/40", "/aux/1", "/aux/8"]);
   assertEquals(placeOf("console/input/41/bus/16/pan")!.address, "/aux/1/send/16/pan");
+  // What the board hands over whole: 48 inputs, 16 buses, and 4 mains, 8 matrices, 16 DCAs, 16 effects and
+  // 8 mute groups.
+  assertEquals(STRIPS.length, 48 + 16 + 4 + 8 + 16 + 16 + 8);
   assertEquals(
-    ["/ch/9", "/ch/9/eq/1g", "/aux/8/name", "/ch/41", "/aux/9", "/ch/9*", "/bus/1", "/ch/0"].map(inputAt),
-    [9, 9, 48, undefined, undefined, undefined, undefined, undefined],
+    ["/ch/9", "/ch/9/eq/1g", "/aux/8/name", "/bus/1", "/bus/16/fdr", "/fx/2/mdl", "/dca/16", "/mgrp/8/mute"]
+      .map((a) => stripAt(a)?.base),
+    [
+      IN9,
+      IN9,
+      "console/input/48",
+      "console/bus/1",
+      "console/bus/16",
+      "console/section/fx/2",
+      "console/section/dca/16",
+      "console/section/mgrp/8",
+    ],
+  );
+  // An address that is none of them, or one more than the board has, is nothing.
+  assertEquals(
+    ["/ch/41", "/aux/9", "/ch/9*", "/ch/0", "/bus/17", "/main/5", "/fx/17", "/cfg/1", "/?", "/bus"].map(
+      stripAt,
+    ),
+    Array(10).fill(undefined),
   );
 });
 
@@ -183,17 +213,17 @@ Deno.test("a whole input handed over is read name by name, each from where the l
 });
 
 Deno.test("the board's own settings are named by their group and the rest, and nothing with a shared name is", () => {
-  assertEquals(ownKey(9, "eq.1g"), `${IN9}/own/eq/1g`);
-  assertEquals(ownKey(9, "send.3.mode"), `${IN9}/own/send/3.mode`);
-  assertEquals(ownKey(9, "send.MX1.on"), `${IN9}/own/send/MX1.on`);
-  assertEquals(ownKey(9, "in.set.trim"), `${IN9}/own/in/set.trim`);
-  assertEquals(ownKey(9, "col"), `${IN9}/own/strip/col`);
+  assertEquals(ownKey(CH9, "eq.1g"), `${IN9}/own/eq/1g`);
+  assertEquals(ownKey(CH9, "send.3.mode"), `${IN9}/own/send/3.mode`);
+  assertEquals(ownKey(CH9, "send.MX1.on"), `${IN9}/own/send/MX1.on`);
+  assertEquals(ownKey(CH9, "in.set.trim"), `${IN9}/own/in/set.trim`);
+  assertEquals(ownKey(CH9, "col"), `${IN9}/own/strip/col`);
   for (const shared of ["name", "mute", "fdr", "send.1.lvl", "send.16.pan", "send.3.on"]) {
-    assertEquals(ownKey(9, shared), undefined, shared);
+    assertEquals(ownKey(CH9, shared), undefined, shared);
   }
   // A name with a $ is one of the board's passing values. It is read past, and never offered or written.
   assertEquals([...settingsIn("in.set.$g=10.0,trim=0.0")!.keys()], ["in.set.$g", "in.set.trim"]);
-  assertEquals([ownKey(9, "in.set.$g"), ownKey(9, "$solo"), ownKey(9, "eq.$solobd")], [
+  assertEquals([ownKey(CH9, "in.set.$g"), ownKey(CH9, "$solo"), ownKey(CH9, "eq.$solobd")], [
     undefined,
     undefined,
     undefined,
@@ -202,8 +232,34 @@ Deno.test("the board's own settings are named by their group and the rest, and n
   assertThrows(() => settingsOut([["in.set.$g", "10"]]));
   // And back again.
   for (const within of ["eq.1g", "send.3.mode", "send.MX1.on", "in.set.trim", "col", "tags"]) {
-    assertEquals(ownAt(ownKey(9, within)!), { input: 9, within });
+    assertEquals(ownAt(ownKey(CH9, within)!), { strip: CH9, within });
   }
+  // A bus's own settings are named the same way, under the bus. Its name, mute and fader have shared names.
+  assertEquals(ownKey(BUS3, "eq.1g"), "console/bus/3/own/eq/1g");
+  assertEquals(ownKey(BUS3, "busmono"), "console/bus/3/own/strip/busmono");
+  assertEquals([ownKey(BUS3, "name"), ownKey(BUS3, "mute"), ownKey(BUS3, "fdr")], [
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  // A send has a shared name on an input. On a bus it is one more of the board's own.
+  assertEquals(ownKey(BUS3, "send.MX1.lvl"), "console/bus/3/own/send/MX1.lvl");
+  // In another section everything is the board's own, straight under the section. What the board gives no
+  // group goes under the board's word for the section.
+  assertEquals(ownKey(FX2, "mdl"), "console/section/fx/2/fx/mdl");
+  assertEquals(ownKey(FX2, "1"), "console/section/fx/2/fx/1");
+  assertEquals(ownKey(stripAt("/dca/1")!, "fdr"), "console/section/dca/1/dca/fdr");
+  assertEquals(ownKey(stripAt("/main/1")!, "eq.1g"), "console/section/main/1/eq/1g");
+  assertEquals(ownKey(FX2, "$esrc"), undefined);
+  // A group the board named like that one could not be told from it on the way back, so it is not offered.
+  assertEquals(ownKey(FX2, "fx.mdl"), undefined);
+  for (const [at, within] of [[BUS3, "eq.1g"], [BUS3, "busmono"], [FX2, "mdl"], [FX2, "1"]] as const) {
+    assertEquals(ownAt(ownKey(at, within)!), { strip: at, within });
+  }
+  assertEquals(ownAt("console/bus/17/own/eq/1g"), undefined);
+  assertEquals(ownAt("console/section/fx/17/fx/mdl"), undefined);
+  assertEquals(ownAt("console/section/lamp/1/fx/mdl"), undefined);
+  assertEquals(ownAt("console/section/fx/2/fx"), undefined);
   assertEquals(ownAt("console/input/49/own/eq/1g"), undefined);
   assertEquals(ownAt("console/input/9/own/eq"), undefined);
   assertEquals(ownAt("console/input/9/own/eq/1g/x"), undefined);
@@ -225,7 +281,7 @@ Deno.test("the board's own settings are named by their group and the rest, and n
   assertThrows(() => settingsOut([["eq/1g", "1"]]));
 });
 
-Deno.test("it reads every input with one question each, and in Listen it only ever asks", async () => {
+Deno.test("it reads every input, bus and section with one question each, and in Listen it only ever asks", async () => {
   const { board, wing, told, health } = joined();
   board.move("/ch/9/name", "Lead Vox");
   board.move("/ch/9/mute", 1);
@@ -236,6 +292,11 @@ Deno.test("it reads every input with one question each, and in Listen it only ev
   board.move("/ch/9/eq/2g", -3.5);
   board.move("/aux/1/name", "Track L");
   board.move("/aux/8/send/16/lvl", 10);
+  board.move("/bus/3/name", "Sam ears");
+  board.move("/bus/3/fdr", -3);
+  board.move("/bus/3/eq/2g", 2.5);
+  board.move("/dca/1/mute", 1);
+  board.move("/fx/2/dcy", 2.2);
 
   await wing.start(5000);
   const v = wing.values();
@@ -261,8 +322,39 @@ Deno.test("it reads every input with one question each, and in Listen it only ev
     assert(!(`${IN9}/own/${twice}` in v), twice);
   }
   assert(!("console/input/41/own/gate/on" in v) && "console/input/41/own/dyn/depth" in v);
-  // Everything promised, each input's own settings, and a preamp's two for the 24 channels that have one.
-  assertEquals(Object.keys(v).length, PROMISED.length + 40 * (266 - 51) + 8 * (210 - 51) + 24 * 2);
+  // A bus itself: its name, mute and fader under their shared names, and the rest under the board's.
+  assertEquals([v["console/bus/3/name"], v["console/bus/3/fader"], v["console/bus/3/mute"]], [
+    "Sam ears",
+    -3,
+    false,
+  ]);
+  assertEquals([v["console/bus/3/own/eq/2g"], v["console/bus/3/own/send/MX1.lvl"]], ["2.5", "-oo"]);
+  assert(!("console/bus/3/own/strip/fdr" in v) && "console/bus/3/own/strip/busmono" in v);
+  // The board's other sections, each under the board's word for it. An effect has whatever its model has.
+  assertEquals(
+    [
+      v["console/section/fx/2/fx/mdl"],
+      v["console/section/fx/2/fx/dcy"],
+      v["console/section/fx/2/fx/1"],
+      v["console/section/fx/9/fx/mdl"],
+      v["console/section/fx/9/fx/dcy"],
+    ],
+    ["PLATE", "2.2", "0.0", "NONE", undefined],
+  );
+  assertEquals(
+    [
+      v["console/section/dca/1/dca/mute"],
+      v["console/section/dca/1/dca/fdr"],
+      v["console/section/mgrp/8/mgrp/mute"],
+      v["console/section/main/1/eq/on"],
+      v["console/section/mtx/8/dir/tap"],
+    ],
+    ["1", "-oo", "0", "0", "PRE"],
+  );
+  // Everything promised, everything else the board handed over, and a preamp's two for the 24 channels that
+  // have one. Of what it hands over, 51 settings of each input and 3 of each bus have shared names.
+  const handed = [...board.strips.values()].reduce((n, names) => n + names.length, 0);
+  assertEquals(Object.keys(v).length, PROMISED.length + handed - 48 * 51 - 16 * 3 + 24 * 2);
   assertEquals(health(), ["ok"]);
   assertEquals(told.events, [["console.connected", {
     model: "ngc-full",
@@ -270,13 +362,21 @@ Deno.test("it reads every input with one question each, and in Listen it only ev
     name: "Pretend",
   }]]);
 
-  // The whole board took 49 questions: who is there, and one for each input. The rest asked after preamps.
-  assertEquals(board.heard.filter(handover).length, 48);
-  assertEquals(board.heard.filter((m) => !preampQuestion(m) && m.address !== "/?").length, 48);
+  // The whole board took one question for who is there, and one for each input, bus and section. The rest
+  // asked after preamps.
+  assertEquals(board.heard.filter(handover).length, STRIPS.length);
+  assertEquals(board.heard.filter((m) => !preampQuestion(m) && m.address !== "/?").length, STRIPS.length);
 
   // Asked to set something, it sends nothing.
-  const refused = await wing.set({ [LEVEL_9_1]: 0, [`${IN9}/mute`]: false, [`${IN9}/own/eq/2g`]: "0" });
-  assertEquals(Object.values(refused.errors).map((e) => e.code), ["read_only", "read_only", "read_only"]);
+  const refused = await wing.set({
+    [LEVEL_9_1]: 0,
+    [`${IN9}/mute`]: false,
+    [`${IN9}/own/eq/2g`]: "0",
+    "console/bus/3/fader": 0,
+    "console/bus/3/own/eq/2g": "0",
+    "console/section/fx/2/fx/dcy": "5",
+  });
+  assertEquals(Object.values(refused.errors).map((e) => e.code), Array(6).fill("read_only"));
   assertEquals(refused.values, {});
   assertEquals(board.changes, []);
   assertEquals([board.at("/ch/9/send/1/lvl"), board.at("/ch/9/eq/2g")], [-6, -3.5]);
@@ -479,6 +579,87 @@ Deno.test("a preamp's gain and phantom power are read where an input has a pream
   wing.close();
 });
 
+Deno.test("a bus and an effect are set like an input: a shared value by its address, the rest in one message each", async () => {
+  const { board, wing, sent } = joined();
+  wing.setMode("act");
+  await wing.start(5000);
+  board.heard.length = 0;
+  const done = await wing.set({
+    "console/bus/3/fader": -6.004,
+    "console/bus/3/mute": true,
+    "console/bus/3/own/eq/2g": "2.54",
+    "console/bus/3/own/eq/on": "1",
+    "console/section/fx/2/fx/dcy": "3",
+    "console/section/fx/2/fx/mdl": "HALL",
+    "console/section/dca/1/dca/mute": "1",
+    "console/bus/3/name": "Mine",
+    "console/section/fx/2/fx/no-such": "1",
+    "console/section/fx/2/par/time": "1",
+    "console/section/lamp/1/lamp/on": "1",
+  });
+  // What the board holds is what is reported, written its way.
+  assertEquals(done.values, {
+    "console/bus/3/fader": -6,
+    "console/bus/3/mute": true,
+    "console/bus/3/own/eq/2g": "2.5",
+    "console/bus/3/own/eq/on": "1",
+    "console/section/fx/2/fx/dcy": "3.0",
+    "console/section/fx/2/fx/mdl": "HALL",
+    "console/section/dca/1/dca/mute": "1",
+  });
+  assertEquals(
+    Object.fromEntries(Object.entries(done.errors).map(([k, e]) => [k, e.code])),
+    {
+      "console/bus/3/name": "read_only",
+      "console/section/fx/2/fx/no-such": "unknown_key",
+      "console/section/fx/2/par/time": "unknown_key",
+      "console/section/lamp/1/lamp/on": "unknown_key",
+    },
+  );
+  assertEquals([board.at("/bus/3/fdr"), board.at("/bus/3/mute"), board.at("/bus/3/eq/2g")], [-6, 1, 2.54]);
+  assertEquals([board.at("/fx/2/dcy"), board.at("/fx/2/mdl"), board.at("/dca/1/mute")], [3, "HALL", 1]);
+  // One message for each of them that had settings of the board's own to take.
+  const written = board.changes.filter((m) => m.args[0].type === "s").map((
+    m,
+  ) => [m.address, m.args[0].value]);
+  assertEquals(written.sort(), [
+    ["/bus/3", "eq.2g=2.54,on=1"],
+    ["/dca/1", "mute=1"],
+    ["/fx/2", "dcy=3,mdl=HALL"],
+  ]);
+  assertEquals([sent("/bus/3/fdr"), sent("/bus/3/mute")], [2, 2], "each set, then asked what it holds");
+  wing.close();
+});
+
+Deno.test("a section the board does not hand over is left out, and nothing is said to be missing", async () => {
+  const { board, wing, told, health, sent } = joined({ answerMs: 3, beatMs: 10, readEvery: 1 });
+  // As a smaller board might: no mute groups, and no effects past the eighth.
+  board.ignores = (a) => a.startsWith("/mgrp/") || /^\/fx\/(9|1[0-6])$/.test(a);
+  await wing.start(20000);
+  const v = wing.values();
+  assert("console/section/fx/8/fx/mdl" in v && "console/section/dca/16/dca/fdr" in v);
+  assert(
+    !Object.keys(v).some((k) =>
+      k.startsWith("console/section/mgrp/") || k.startsWith("console/section/fx/9/")
+    ),
+  );
+  assertEquals(health(), ["ok"]);
+  assertEquals(told.events.filter((e) => e[0] === "console.unread"), []);
+  // It is not asked for again at every reading.
+  const asked = sent("/mgrp/1");
+  const readings = () => sent("/dca/1");
+  const then = readings();
+  await until("two more readings", () => readings() >= then + 2);
+  assertEquals(sent("/mgrp/1"), asked);
+  // A section that stops being handed over is gone from the hub, like a setting the board no longer has.
+  const before = told.replaced;
+  board.ignores = (a) => a.startsWith("/mgrp/") || a.startsWith("/fx/");
+  await until("the effects are gone", () => !("console/section/fx/8/fx/mdl" in wing.values()));
+  assert(told.replaced > before, "and the hub is told all the values again");
+  assertEquals(health(), ["ok"]);
+  wing.close();
+});
+
 Deno.test("a board that stops answering after a set is reported, not guessed at", async () => {
   const { board, wing } = joined({ answerMs: 5 });
   wing.setMode("act");
@@ -525,6 +706,20 @@ Deno.test("subscribed, a change is heard as it happens, and the subscription is 
   assertEquals(wing.values()[`${IN9}/own/eq/1g`], "4.0");
   assertEquals(sent("/ch/9"), asked + 1);
   assertEquals(sent("/ch/10"), 1, "and no other input");
+  // The same for a bus and for an effect: a value with a shared name is heard, and one of the board's own
+  // has that bus or that effect read again.
+  board.move("/bus/3/fdr", -9);
+  await until(
+    "the bus's fader is passed on",
+    () => told.changed.some((c) => c["console/bus/3/fader"] === -9),
+  );
+  assertEquals(sent("/bus/3"), 1, "it was told, it did not have to ask");
+  board.move("/fx/2/dcy", 4.5);
+  await until(
+    "the effect is read again",
+    () => told.changed.some((c) => c["console/section/fx/2/fx/dcy"] === "4.5"),
+  );
+  assertEquals([sent("/fx/2"), sent("/fx/3")], [2, 1]);
   await until("the subscription is renewed", () => sent("/*S") >= 3);
   // Subscribing is a question too: in Listen nothing that changes the board has been sent.
   assertEquals(board.changes, []);
@@ -607,13 +802,20 @@ Deno.test("a board that does not hand over inputs is still read, one value at a 
   board.ignores = (a, m) => handover(m) || a.endsWith("/pan");
   board.move("/ch/9/send/1/lvl", -6);
   board.move("/ch/9/mute", 1);
+  board.move("/bus/3/fdr", -3);
   await wing.start(20000);
   assertEquals(health(), [
     "degraded",
-    "The board does not hand over whole inputs. Names, mutes, faders and sends are read one at a time, and its own settings are not read.",
+    "The board does not hand over whole inputs. Names, mutes, faders and sends are read one at a time, and its own settings and other sections are not read.",
   ]);
   assertEquals([wing.values()[LEVEL_9_1], wing.values()[`${IN9}/mute`]], [-6, true]);
-  assertEquals(Object.keys(wing.values()).length, PROMISED.length + 24 * 2, "none of its own settings");
+  // A bus's name, mute and fader are read one at a time as well.
+  assertEquals(wing.values()["console/bus/3/fader"], -3);
+  assertEquals(
+    Object.keys(wing.values()).length,
+    PROMISED.length + 24 * 2,
+    "none of its own settings, and none of its other sections",
+  );
   const unread = told.events.filter((e) => e[0] === "console.unread");
   assertEquals(unread.length, 1);
   assertEquals([unread[0][1]!.handsOverInputs, unread[0][1]!.silent], [false, 768]);
@@ -627,7 +829,7 @@ Deno.test("a board that does not hand over inputs is still read, one value at a 
   assertEquals(sent("/ch/1/send/1/pan"), asked);
   // Eight inputs are asked at a time, each twice, before it is clear again that none will be handed over.
   const more = readings() - then + 1;
-  assert(board.heard.filter(handover).length <= handovers + more * 8 * 2, "a few inputs asked, not all 48");
+  assert(board.heard.filter(handover).length <= handovers + more * 8 * 2, "a few asked, not all of them");
   assertEquals(told.events.filter((e) => e[0] === "console.unread").length, 1);
   wing.close();
 });

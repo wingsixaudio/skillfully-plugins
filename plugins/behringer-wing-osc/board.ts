@@ -1,5 +1,5 @@
-// The conversation with the board: ask it to hand over each input, keep what it answers, notice when it
-// stops answering, and set a value only when the hub has been put in Act.
+// The conversation with the board: ask it to hand over each input, each bus and each of its other sections,
+// keep what it answers, notice when it stops answering, and set a value only when the hub has been put in Act.
 //
 // This file does not open a network connection. It is handed a way to send a datagram and is told when one
 // arrives, so the tests can put a pretend board on the other end with no network at all.
@@ -11,8 +11,6 @@ import {
   handOver,
   type Identity,
   identityIn,
-  inputAt,
-  INPUTS,
   ownAt,
   ownKey,
   type Place,
@@ -22,7 +20,9 @@ import {
   placesOf,
   settingsIn,
   settingsOut,
-  strip,
+  type Strip,
+  stripAt,
+  STRIPS,
   toSet,
   unread,
   valueIn,
@@ -128,14 +128,19 @@ export class Wing {
   /** Addresses the board has not answered since it was last found. They are not asked again until then. */
   readonly #silent = new Set<string>();
   readonly #odd = new Map<string, string>();
-  /** The board's own settings of each input, as it last handed them over. */
-  readonly #own = new Map<number, Set<string>>();
+  /** The board's own settings of each input, bus and section, by its address, as it last handed them over. */
+  readonly #own = new Map<string, Set<string>>();
   /** The board hands over whole inputs. False once it has shown that it does not, until it is next found. */
   #hands = true;
   /** Preamps the board said nothing about: inputs fed by something that has none. Asked again now and then. */
   readonly #without = new Set<string>();
+  /**
+   * Sections the board would not hand over. Nothing about a section is promised, so this is not something
+   * missing: it is a board that has none there, or says nothing about it. Asked again now and then.
+   */
+  readonly #absent = new Set<string>();
   #readings = 0;
-  #again = new Set<number>();
+  #again = new Set<string>();
   #againTimer: Timer | undefined;
   #fewer = false;
   #pending: Values = {};
@@ -168,13 +173,12 @@ export class Wing {
 
   /**
    * The one place a datagram leaves from. A question changes nothing: it is an address with nothing after
-   * it, or an input's address with the one word that asks for the input to be handed over. Anything else
-   * with an argument is a change, and in Listen it is not sent, whoever asked for it.
+   * it, or the address of an input, a bus or a section with the one word that asks for it to be handed
+   * over. Anything else with an argument is a change, and in Listen it is not sent, whoever asked for it.
    */
   #send(address: string, args: Arg[] = []): void {
-    const input = inputAt(address);
     const question = args.length === 0 ||
-      (args.length === 1 && args[0].value === HAND_OVER && input !== undefined && address === strip(input));
+      (args.length === 1 && args[0].value === HAND_OVER && stripAt(address)?.at === address);
     if (!question && !this.writes) throw new Error("In Listen, nothing that changes the board is sent.");
     this.#out(encode(address, args));
   }
@@ -184,16 +188,16 @@ export class Wing {
     if (this.#closed) return;
     const m = decode(packet);
     if (!m) return;
-    const input = inputAt(m.address);
+    const strip = stripAt(m.address);
     const place = placeAt(m.address);
-    if (input !== undefined && m.address === strip(input)) {
-      this.#takeInput(input, m.args);
+    if (strip && m.address === strip.at) {
+      this.#takeStrip(strip, m.args);
     } else if (place) {
       this.#take(place, valueIn(place, m.args), m.args.map((a) => a.type).join("") || "nothing");
-    } else if (input !== undefined) {
-      // One of the input's own settings changed. The board says so with a number. What is kept is the
-      // setting as the board writes it, so the input is read again.
-      this.#readAgain(input);
+    } else if (strip) {
+      // One of its own settings changed. The board says so with a number. What is kept is the setting as
+      // the board writes it, so the whole of it is read again.
+      this.#readAgain(strip.at);
     }
     const w = this.#waiting.get(m.address);
     if (w) {
@@ -221,18 +225,18 @@ export class Wing {
     this.#telling ??= setTimeout(() => this.#tell(), this.#pace.tellMs);
   }
 
-  /** Keep a whole input the board handed over. False when what it sent is not one. */
-  #takeInput(input: number, args: Arg[]): boolean {
-    const at = strip(input);
+  /** Keep a whole input, bus or section the board handed over. False when what it sent is not one. */
+  #takeStrip(strip: Strip, args: Arg[]): boolean {
+    const at = strip.at;
     const settings = args.length === 1 && args[0].type === "s" ? settingsIn(args[0].value) : null;
     if (!settings) {
-      this.#odd.set(at, "not an input handed over");
+      this.#odd.set(at, "not handed over whole");
       return false;
     }
     this.#odd.delete(at);
     const own = new Set<string>();
     for (const [within, shown] of settings) {
-      const key = ownKey(input, within);
+      const key = ownKey(strip, within);
       if (key) {
         // Passed on as the board wrote it. What it means is not this driver's to say.
         if (shown.length > LONGEST_OWN) continue;
@@ -243,31 +247,36 @@ export class Wing {
         if (place && !place.sometimes) this.#take(place, valueShown(place, shown), "handed over as text");
       }
     }
-    for (const p of placesOf(input)) {
+    for (const p of placesOf(at)) {
       if (!p.sometimes && !settings.has(p.within)) {
         this.#odd.set(p.address, "not in what the board handed over");
       }
     }
     // A setting it had and no longer has is gone from the hub too.
-    for (const key of this.#own.get(input) ?? []) {
-      if (own.has(key)) continue;
-      this.#held.delete(key);
-      delete this.#pending[key];
-      this.#fewer = true;
-    }
-    this.#own.set(input, own);
+    this.#forget(at, own);
+    this.#own.set(at, own);
     if (this.#fewer) this.#telling ??= setTimeout(() => this.#tell(), this.#pace.tellMs);
     return true;
   }
 
-  #readAgain(input: number): void {
-    if (!this.#hands) return;
-    this.#again.add(input);
+  /** Let go of what was held of the board's own for one address, apart from the keys in `but`. */
+  #forget(at: string, but = new Set<string>()): void {
+    for (const key of this.#own.get(at) ?? []) {
+      if (but.has(key)) continue;
+      this.#held.delete(key);
+      delete this.#pending[key];
+      this.#fewer = true;
+    }
+  }
+
+  #readAgain(at: string): void {
+    if (!this.#hands || this.#absent.has(at)) return;
+    this.#again.add(at);
     this.#againTimer ??= setTimeout(() => {
       this.#againTimer = undefined;
-      const inputs = [...this.#again];
+      const all = [...this.#again];
       this.#again.clear();
-      for (const i of inputs) this.ask(strip(i), handOver());
+      for (const a of all) this.ask(a, handOver());
     }, this.#pace.againMs);
   }
 
@@ -316,7 +325,7 @@ export class Wing {
     return args && identityIn(args);
   }
 
-  /** Read every input once. */
+  /** Read every input and bus once, and whatever other sections the board hands over. */
   async readAll(): Promise<Pass> {
     const pass: Pass = { asked: 0, answered: 0, silent: [], odd: [], gone: false };
     // Many unanswered addresses are ones this board does not have, and asking for them again on every
@@ -325,7 +334,7 @@ export class Wing {
     // A board that would not hand over an input last time is asked again each reading, for a few inputs.
     this.#hands = true;
     // An input can be given a different source. Every so often its preamp is looked for again.
-    if (this.#readings++ % LOOK_AGAIN === 0) this.#without.clear();
+    if (this.#readings++ % LOOK_AGAIN === 0) (this.#without.clear(), this.#absent.clear());
     let quiet = 0, notHanded = 0;
     const asked = async (address: string, args: Arg[] = []): Promise<boolean> => {
       if (pass.gone || this.#closed) return false;
@@ -344,21 +353,33 @@ export class Wing {
       }
       return false;
     };
-    const inputs = Array.from({ length: INPUTS }, (_, i) => i + 1);
-    await each(inputs, this.#pace.atOnce, async (input) => {
-      const at = strip(input);
+    // The inputs and the buses have values the hub is promised. They come first.
+    const promised = STRIPS.filter((s) => s.sort !== "section");
+    await each(promised, this.#pace.atOnce, async ({ at }) => {
       let handed = false;
       if (this.#hands) {
-        // One question for the whole input: every setting it has, as it would keep them in a snapshot.
+        // One question for the whole of it: every setting it has, as it would keep them in a snapshot.
         handed = (await asked(at, handOver())) && !this.#odd.has(at);
         if (handed) notHanded = 0;
         else if (++notHanded >= NOT_HANDED) this.#hands = false;
       }
       if (handed) return;
       // Not handed over: the values with shared names are asked for one at a time.
-      for (const place of placesOf(input)) {
+      for (const place of placesOf(at)) {
         if (!place.sometimes && !this.#silent.has(place.address)) await asked(place.address);
       }
+    });
+    // Then the board's other sections. Nothing about one is promised, so one the board says nothing for,
+    // or answers for in some other way, is left out and not counted as missing.
+    const sections = this.#hands ? STRIPS.filter((s) => s.sort === "section" && !this.#absent.has(s.at)) : [];
+    await each(sections, this.#pace.atOnce, async ({ at }) => {
+      if (pass.gone || this.#closed) return;
+      const handed = (await this.ask(at, handOver())) && !this.#odd.has(at);
+      if (handed) return;
+      this.#odd.delete(at);
+      this.#absent.add(at);
+      this.#forget(at);
+      this.#own.delete(at);
     });
     // Then the preamps, where an input has one. They come after every input has been read, because an
     // input with none costs a wait: silence here is an answer, not something missing.
@@ -374,7 +395,7 @@ export class Wing {
     if (pass.gone) this.#silent.clear();
     // An input that was read one value at a time is not also reported as not handed over.
     if (!this.#hands) {
-      for (const input of inputs) (this.#silent.delete(strip(input)), this.#odd.delete(strip(input)));
+      for (const { at } of promised) (this.#silent.delete(at), this.#odd.delete(at));
     }
     pass.silent = [...this.#silent];
     pass.odd = [...this.#odd].map(([address, why]) => `${address} (${why})`);
@@ -385,14 +406,14 @@ export class Wing {
   async set(sets: Sets): Promise<{ values: Sets; errors: Record<string, CommandError> }> {
     const out: { values: Sets; errors: Record<string, CommandError> } = { values: {}, errors: {} };
     const shared: [string, Value][] = [];
-    const own = new Map<number, { key: string; within: string; wanted: string }[]>();
+    const own = new Map<string, { key: string; within: string; wanted: string }[]>();
     for (const [key, wanted] of Object.entries(sets)) {
       if (placeOf(key)) {
         shared.push([key, wanted]);
         continue;
       }
       const at = ownAt(key);
-      if (!at || !this.#own.get(at.input)?.has(key)) {
+      if (!at || !this.#own.get(at.strip.at)?.has(key)) {
         out.errors[key] = {
           code: "unknown_key",
           message: `${key} is not a setting this board has handed over`,
@@ -406,7 +427,7 @@ export class Wing {
       } else if (!this.writes) {
         out.errors[key] = LISTEN;
       } else {
-        own.set(at.input, [...(own.get(at.input) ?? []), { key, within: at.within, wanted }]);
+        own.set(at.strip.at, [...(own.get(at.strip.at) ?? []), { key, within: at.within, wanted }]);
       }
     }
     await each(shared, this.#pace.atOnce, async ([key, wanted]) => {
@@ -414,13 +435,13 @@ export class Wing {
       if (typeof r === "object") out.errors[key] = r;
       else out.values[key] = r;
     });
-    await each([...own], this.#pace.atOnce, async ([input, items]) => {
-      const at = strip(input);
+    await each([...own], this.#pace.atOnce, async ([at, items]) => {
       // An answer already on its way would be from before the change. Let it land first.
       await this.#waiting.get(at)?.promise;
-      // All of an input's settings go in one message, in the form the board hands them over in.
+      // All the settings of one input, bus or section go in one message, in the form the board hands them
+      // over in.
       this.#send(at, [text(settingsOut(items.map((i) => [i.within, i.wanted])))]);
-      // Then the board is asked for the input again, and what it holds now is what is reported.
+      // Then the board is asked for it again, and what it holds now is what is reported.
       let handed = (await this.ask(at, handOver())) && !this.#odd.has(at);
       if (handed && items.some((i) => this.#held.get(i.key) !== i.wanted)) {
         // It may write a value its own way, or this may be a late answer from before. Once more settles it.
@@ -510,6 +531,7 @@ export class Wing {
         this.identity = who;
         this.#silent.clear();
         this.#without.clear();
+        this.#absent.clear();
         this.#readings = 0;
         this.#readOnce = false;
         this.#hears.event("console.connected", { model: who.model, firmware: who.firmware, name: who.name });
@@ -554,7 +576,7 @@ export class Wing {
     if (!this.#hands) {
       return this.#say(
         "degraded",
-        "The board does not hand over whole inputs. Names, mutes, faders and sends are read one at a time, and its own settings are not read.",
+        "The board does not hand over whole inputs. Names, mutes, faders and sends are read one at a time, and its own settings and other sections are not read.",
       );
     }
     if (!missing) return this.#say("ok");

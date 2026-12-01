@@ -1,10 +1,10 @@
 // What a WING is, as far as this driver reads it: where the values the hub has shared names for live on the
-// board, how the board hands over a whole input at once, and how it writes its answers. Addresses and formats
+// board, how the board hands over a whole input, bus or other section at once, and how it writes its answers. Addresses and formats
 // are from Patrick-Gilles Maillot's "WING Remote Protocols" (firmware 3.0.5). Value names on the hub's side
 // come from the platform's capabilities/console.json.
 //
-// A setting the hub has a shared name for is a row of SHARED. Every other setting of an input is passed on
-// under the board's own name, and nothing in this file names one.
+// A setting the hub has a shared name for is a row of SHARED. Every other setting is passed on under the
+// board's own name, and nothing in this file names one.
 
 import { type Arg, decimal, text, whole } from "./osc.ts";
 import type { Value, Values } from "./sdk.ts";
@@ -15,11 +15,25 @@ export const PORT = 2223;
 /** 40 channels and 8 aux inputs are the hub's inputs 1 to 48, in that order. Buses are 1 to 16. */
 export const CHANNELS = 40, AUX = 8, INPUTS = CHANNELS + AUX, BUSES = 16;
 
+/**
+ * What else the board hands over whole, by the board's own word for each sort and how many it has: mains,
+ * matrices, DCAs, effects and mute groups. The hub is told of these under the board's names and nothing else.
+ */
+export const SECTIONS: [sort: string, count: number][] = [
+  ["main", 4],
+  ["mtx", 8],
+  ["dca", 16],
+  ["fx", 16],
+  ["mgrp", 8],
+];
+
 /** A level in dB. The board writes its lowest level as -oo and holds it as -144. */
 export const LEVEL = { min: -144, max: 10 };
 
 interface Shared {
-  /** The end of the hub's key, after console/input/<n>/. */
+  /** What it is a setting of. */
+  on: "input" | "bus";
+  /** The end of the hub's key, after console/input/<n>/ or console/bus/<n>/. */
   key: string;
   /** The setting's name on the board, from the input down, with dots: as the board writes it in a handover. */
   at: string;
@@ -42,10 +56,15 @@ interface Shared {
 export const GAIN = { min: -3, max: 45.5 };
 
 const SHARED: Shared[] = [
-  { key: "name", at: "name", kind: "text", unread: "" },
-  { key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
-  { key: "fader", at: "fdr", kind: "number", writable: true, ...LEVEL, unread: LEVEL.min },
+  { on: "input", key: "name", at: "name", kind: "text", unread: "" },
+  { on: "input", key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
+  { on: "input", key: "fader", at: "fdr", kind: "number", writable: true, ...LEVEL, unread: LEVEL.min },
+  // A bus itself has a name, a mute and a fader, written the same way an input's are.
+  { on: "bus", key: "name", at: "name", kind: "text", unread: "" },
+  { on: "bus", key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
+  { on: "bus", key: "fader", at: "fdr", kind: "number", writable: true, ...LEVEL, unread: LEVEL.min },
   {
+    on: "input",
     key: "bus/{bus}/level",
     at: "send.{bus}.lvl",
     kind: "number",
@@ -55,6 +74,7 @@ const SHARED: Shared[] = [
     unread: LEVEL.min,
   },
   {
+    on: "input",
     key: "bus/{bus}/pan",
     at: "send.{bus}.pan",
     kind: "number",
@@ -64,9 +84,19 @@ const SHARED: Shared[] = [
     max: 100,
     unread: 0,
   },
-  { key: "bus/{bus}/on", at: "send.{bus}.on", kind: "boolean", perBus: true, writable: true, unread: false }, // The preamp that feeds the input, where one does. The board keeps these apart from the input's own
+  {
+    on: "input",
+    key: "bus/{bus}/on",
+    at: "send.{bus}.on",
+    kind: "boolean",
+    perBus: true,
+    writable: true,
+    unread: false,
+  },
+  // The preamp that feeds the input, where one does. The board keeps these apart from the input's own
   // settings: they are not in what it hands over, and nothing sets them unless it is asked to by name.
   {
+    on: "input",
     key: "preamp/gain",
     at: "in.set.$g",
     kind: "number",
@@ -76,6 +106,7 @@ const SHARED: Shared[] = [
     sometimes: true,
   },
   {
+    on: "input",
     key: "preamp/phantom",
     at: "in.set.$vph",
     kind: "boolean",
@@ -85,12 +116,25 @@ const SHARED: Shared[] = [
   },
 ];
 
+/**
+ * Something the board hands over whole: one of the hub's inputs, a bus, or another section of the board.
+ */
+export interface Strip {
+  /** Its own address on the board: /ch/9, /bus/3, /fx/2 */
+  at: string;
+  sort: "input" | "bus" | "section";
+  /** The start of the hub's names for what is in it: console/input/9, console/bus/3, console/section/fx/2 */
+  base: string;
+  /** The group its settings go in when the board gives them none. */
+  loose: string;
+}
+
 /** One value with a shared name: its name on the hub and where it lives on the board. */
 export interface Place {
   key: string;
-  /** Which of the hub's inputs it belongs to. */
-  input: number;
-  /** Its name within its input, as the board writes it in a handover: send.3.lvl */
+  /** The address of the input or bus it belongs to: /ch/9 */
+  strip: string;
+  /** Its name within that, as the board writes it in a handover: send.3.lvl */
   within: string;
   /** Its own OSC address: /ch/9/send/3/lvl */
   address: string;
@@ -107,26 +151,54 @@ export function strip(input: number): string {
   return input <= CHANNELS ? `/ch/${input}` : `/aux/${input - CHANNELS}`;
 }
 
-/** Which of the hub's inputs an address on the board is, or is part of. */
-export function inputAt(address: string): number | undefined {
-  const m = /^\/(ch|aux)\/([1-9][0-9]?)(\/|$)/.exec(address);
-  if (!m) return undefined;
-  const n = Number(m[2]);
-  if (m[1] === "ch") return n <= CHANNELS ? n : undefined;
-  return n <= AUX ? CHANNELS + n : undefined;
+/** The group that settings directly on an input or a bus go in, since the board gives them none. */
+export const LOOSE = "strip";
+
+/** Everything the board hands over whole: the inputs, then the buses, then its other sections. */
+export const STRIPS: Strip[] = [
+  ...Array.from({ length: INPUTS }, (_, i): Strip => ({
+    at: strip(i + 1),
+    sort: "input",
+    base: `console/input/${i + 1}`,
+    loose: LOOSE,
+  })),
+  ...Array.from({ length: BUSES }, (_, i): Strip => ({
+    at: `/bus/${i + 1}`,
+    sort: "bus",
+    base: `console/bus/${i + 1}`,
+    loose: LOOSE,
+  })),
+  // A section's loose settings go under the board's word for what it is: fx/3/fx/mdl, dca/1/dca/fdr.
+  ...SECTIONS.flatMap(([sort, count]) =>
+    Array.from({ length: count }, (_, i): Strip => ({
+      at: `/${sort}/${i + 1}`,
+      sort: "section",
+      base: `console/section/${sort}/${i + 1}`,
+      loose: sort,
+    }))
+  ),
+];
+const BY_AT = new Map(STRIPS.map((s) => [s.at, s]));
+const BY_BASE = new Map(STRIPS.map((s) => [s.base, s]));
+
+/** Which input, bus or section an address on the board is, or is part of. */
+export function stripAt(address: string): Strip | undefined {
+  const m = /^(\/[a-z]+\/[1-9][0-9]?)(\/|$)/.exec(address);
+  return m ? BY_AT.get(m[1]) : undefined;
 }
 
-/** Every value with a shared name, one input at a time. */
+/** Every value with a shared name, one input or bus at a time. */
 export const PLACES: Place[] = [];
-for (let input = 1; input <= INPUTS; input++) {
+for (const s of STRIPS) {
   for (const f of SHARED) {
+    if (f.on !== s.sort) continue;
     for (let bus = 1; bus <= (f.perBus ? BUSES : 1); bus++) {
       const within = f.at.replace("{bus}", String(bus));
       PLACES.push({
-        key: `console/input/${input}/${f.key.replace("{bus}", String(bus))}`,
-        input,
+        key: `${s.base}/${f.key.replace("{bus}", String(bus))}`,
+        strip: s.at,
         within,
-        address: `${strip(input)}/${within.replaceAll(".", "/")}`,
+        address: `${s.at}/${within.replaceAll(".", "/")}`,
         kind: f.kind,
         writable: !!f.writable,
         ...(f.min === undefined ? {} : { min: f.min }),
@@ -144,16 +216,18 @@ export const unread = (): Values =>
 
 const BY_KEY = new Map(PLACES.map((p) => [p.key, p]));
 const BY_ADDRESS = new Map(PLACES.map((p) => [p.address, p]));
-const WITHIN = new Map(
-  SHARED.flatMap((f) =>
-    Array.from({ length: f.perBus ? BUSES : 1 }, (_, i) => [f.at.replace("{bus}", String(i + 1)), f] as const)
-  ),
-);
+/** The names within an input, and within a bus, that the hub has shared names for. */
+const WITHIN: Record<string, Set<string>> = { input: new Set(), bus: new Set(), section: new Set() };
+for (const f of SHARED) {
+  for (let bus = 1; bus <= (f.perBus ? BUSES : 1); bus++) {
+    WITHIN[f.on].add(f.at.replace("{bus}", String(bus)));
+  }
+}
 
 export const placeOf = (key: string): Place | undefined => BY_KEY.get(key);
 export const placeAt = (address: string): Place | undefined => BY_ADDRESS.get(address);
-/** The shared values of one input. */
-export const placesOf = (input: number): Place[] => PLACES.filter((p) => p.input === input);
+/** The shared values of one input or bus, by its address. */
+export const placesOf = (at: string): Place[] => PLACES.filter((p) => p.strip === at);
 
 /** Two decimals: enough for anything the board shows, and it drops the noise of a 32-bit decimal. */
 const tidy = (n: number) => Math.round(n * 100) / 100;
@@ -199,11 +273,11 @@ export function toSet(value: number | boolean): Arg[] {
   return typeof value === "boolean" ? [whole(value ? 1 : 0)] : [decimal(tidy(value))];
 }
 
-// --- A whole input at once ---
+// --- A whole input, bus or section at once ---
 
 /**
- * Sent to an input's address, this one word asks the board to hand over every setting of that input that it
- * would keep in a snapshot. It is a question: it changes nothing.
+ * Sent to the address of an input, a bus or another section, this one word asks the board to hand over every
+ * setting of it that the board would keep in a snapshot. It is a question: it changes nothing.
  */
 export const HAND_OVER = "*";
 export const handOver = (): Arg[] => [text(HAND_OVER)];
@@ -285,26 +359,29 @@ export function settingsOut(settings: [name: string, value: string][]): string {
   return items.join(",");
 }
 
-/** The group that settings directly on an input go in, since the board gives them none. */
-export const LOOSE = "strip";
-
 /**
  * A setting of the board's own, as the hub names it: its first part is its group and the rest its name, so
- * eq.1g is own/eq/1g and send.3.mode is own/send/3.mode. Undefined for one the hub has a shared name for.
+ * an input's eq.1g is own/eq/1g and its send.3.mode is own/send/3.mode. A bus's are named the same way. In
+ * another section every setting is the board's own, and goes straight under the section: fx/3/fx/mdl.
+ * Undefined for one the hub has a shared name for.
  */
-export function ownKey(input: number, within: string): string | undefined {
+export function ownKey(strip: Strip, within: string): string | undefined {
   // A name with a $ in it is one of the board's passing or read-only values. The hub has no name for those.
-  if (WITHIN.has(within) || within.includes("$")) return undefined;
+  if (WITHIN[strip.sort].has(within) || within.includes("$")) return undefined;
   const dot = within.indexOf(".");
-  const [group, setting] = dot < 0 ? [LOOSE, within] : [within.slice(0, dot), within.slice(dot + 1)];
-  return `console/input/${input}/own/${group}/${setting}`;
+  const [group, setting] = dot < 0 ? [strip.loose, within] : [within.slice(0, dot), within.slice(dot + 1)];
+  // A group the board names the same as the one loose settings go in could not be told from it on the way back.
+  if (dot >= 0 && group === strip.loose) return undefined;
+  return `${strip.base}/${strip.sort === "section" ? "" : "own/"}${group}/${setting}`;
 }
 
-/** The other way: which input and which of the board's settings one of the hub's own/ keys is. */
-export function ownAt(key: string): { input: number; within: string } | undefined {
-  const m = /^console\/input\/([1-9][0-9]?)\/own\/([A-Za-z0-9_]+)\/([A-Za-z0-9_.]+)$/.exec(key);
-  if (!m || Number(m[1]) > INPUTS) return undefined;
-  return { input: Number(m[1]), within: m[2] === LOOSE ? m[3] : `${m[2]}.${m[3]}` };
+/** The other way: which input, bus or section, and which of the board's settings, one of the hub's keys is. */
+export function ownAt(key: string): { strip: Strip; within: string } | undefined {
+  const m = /^(console\/(?:input|bus)\/[1-9][0-9]?)\/own\/([A-Za-z0-9_]+)\/([A-Za-z0-9_.]+)$/.exec(key) ??
+    /^(console\/section\/[a-z]+\/[1-9][0-9]?)\/([A-Za-z0-9_]+)\/([A-Za-z0-9_.]+)$/.exec(key);
+  const strip = m && BY_BASE.get(m[1]);
+  if (!m || !strip) return undefined;
+  return { strip, within: m[2] === strip.loose ? m[3] : `${m[2]}.${m[3]}` };
 }
 
 /** Who answered. The board's serial number is in its answer too and is not kept. */

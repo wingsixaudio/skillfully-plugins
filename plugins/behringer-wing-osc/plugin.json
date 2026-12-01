@@ -2,8 +2,8 @@
   "kind": "driver",
   "id": "behringer-wing-osc",
   "name": "Skillfully Behringer WING Integration",
-  "description": "Talks to a Behringer WING directly over OSC. Reads every input whole: its name, mute, fader and sends, every other setting the board keeps for it under the board's own names, and its preamp's gain and phantom power. Sets them once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
-  "version": "0.2.0",
+  "description": "Talks to a Behringer WING directly over OSC. Reads every input whole: its name, mute, fader and sends, every other setting the board keeps for it under the board's own names, and its preamp's gain and phantom power. Reads every bus the same way, and the mains, matrices, DCAs, effects and mute groups under the board's own names. Sets them once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
+  "version": "0.3.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
@@ -28,7 +28,17 @@
         "min": -3,
         "max": 45.5,
         "phantom": true
-      }
+      },
+      "bus": {
+        "name": true,
+        "mute": true,
+        "fader": {
+          "min": -144,
+          "max": 10
+        },
+        "own": true
+      },
+      "sections": true
     }
   },
   "permissions": {
