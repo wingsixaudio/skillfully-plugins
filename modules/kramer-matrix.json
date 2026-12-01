@@ -5,7 +5,7 @@
   "description": "Module to control a Kramer Matrix",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-kramer-matrix",
-    "commit": "d1bdf53f73e9c0dbe553a380dcf021bc1c0a6ffa"
+    "commit": "ba3dcc1632f1a31d35f3cca4ea6356b3a5e47396"
   },
   "network": [],
   "tested": "starts",
