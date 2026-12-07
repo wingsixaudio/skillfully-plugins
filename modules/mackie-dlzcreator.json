@@ -5,7 +5,7 @@
   "description": "Control Mackie DLZ Creator and DLZ Creator XS digital mixers",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-mackie-dlzcreator",
-    "commit": "920efe742ea1d0988d5622f40d62a93b052e9c3c"
+    "commit": "57d042a235dfe6168cc4165895ffb4fa078e8dff"
   },
   "network": [],
   "tested": "starts",
