@@ -5,7 +5,7 @@
   "description": "Control captionkit.io transcription and translation via their API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-captionkit-api",
-    "commit": "44f051ae0880d9d13b28531aff1b500a4ac2fa10"
+    "commit": "ccfc5de8d36687047529f0e7b8d496acdbc53cf2"
   },
   "network": [],
   "tested": "starts",
