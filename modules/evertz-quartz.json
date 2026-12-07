@@ -5,7 +5,7 @@
   "description": "Module to control Evertz routers using Quartz protocol",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-evertz-quartz",
-    "commit": "2a703c69a4afa0f1b95b526f19825eccef0df6f5"
+    "commit": "2ce32f97d273142b310b297d891bfc844fb30b17"
   },
   "network": [],
   "tested": "starts",
