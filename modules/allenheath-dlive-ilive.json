@@ -5,7 +5,7 @@
   "description": "Allen & Heath dLive & iLive module for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-allenheath-dlive-ilive",
-    "commit": "7cadacb31902e93dbfd2de76f40094b0218269fa"
+    "commit": "aead16d08aed0967052f047a310e9f20ce0b296a"
   },
   "network": [],
   "tested": "starts",
