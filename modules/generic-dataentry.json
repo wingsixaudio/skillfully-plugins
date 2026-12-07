@@ -5,7 +5,7 @@
   "description": "Enter and present userdata",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-dataentry",
-    "commit": "36f5e321c8be85abc85a31963723371e3569f5c9"
+    "commit": "425d230c5ec90bc1e7733dd9c076381aa23d3dc7"
   },
   "network": [],
   "tested": "starts",
