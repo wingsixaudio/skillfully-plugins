@@ -5,7 +5,7 @@
   "description": "Stagetimer.io module for Companion v3",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-stagetimerio-api",
-    "commit": "13c938c1628254d6206c05329cf9ad0c641bc624"
+    "commit": "2759f094308e806915f9a5c2be4ab95b20ef4fba"
   },
   "network": [],
   "tested": "starts",
