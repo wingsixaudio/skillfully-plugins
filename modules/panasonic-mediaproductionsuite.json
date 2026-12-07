@@ -5,7 +5,7 @@
   "description": "Control Panasonic Media Production Suite including Auto Framing, Auto Tracking, Video Mixer, and License APIs",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-panasonic-mediaproductionsuite",
-    "commit": "846a6c3d17493337c17cf9ff4bb7f00286bd57a3"
+    "commit": "5b7568c7799c1d34327dd276a26909dca863a5a7"
   },
   "network": [],
   "tested": "starts",
