@@ -1,7 +1,10 @@
 // What an X32 is, as far as this driver reads it: where the values the hub has shared names for live on the
-// board, and how the board writes each one. Addresses and formats are from Patrick-Gilles Maillot's
-// "Unofficial X32/M32 OSC Remote Protocol". Value names on the hub's side come from the platform's
+// board, and how the board writes each one. Value names on the hub's side come from the platform's
 // capabilities/console.json.
+//
+// Every address here, what kind of value it holds and how many steps it has were checked against
+// Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol" (version 4.09-03, December 2026) and the
+// command tables he publishes with his X32 tools (github.com/pmaillot/X32-Behringer).
 //
 // A value the hub has a shared name for is a row of SHARED. Nothing else of the board is named in this file.
 
@@ -142,7 +145,7 @@ const tidy = (n: number) => Math.round(n * 10) / 10 + 0;
 
 /**
  * A fader's position, 0 to 1, as the level in dB it stands for. The board's fader is four straight lines
- * end to end, steep at the bottom and gentle at the top. From Maillot's document.
+ * end to end, steep at the bottom and gentle at the top. The four lines are from the appendix of Maillot's document.
  */
 export function dbAt(position: number): number {
   const f = Math.min(1, Math.max(0, position));

@@ -89,11 +89,11 @@ This driver looks at the model it is told and leaves anything that is not an X32
 
 ## What has and has not been tried
 
-It has been run against a pretend board that answers the way the board's documentation describes: by its own
-tests, and by the hub's conformance test over a real network connection on one computer. **It has not been run
-against a real X32.** Where the documentation does not say what the board does, the pretend board guesses, and
-says so in its code: what the board does when one more program asks to hear changes than it can tell, and
-whether it tells a program about a change that program made.
+It has been run against a pretend board: by its own tests, and by the hub's conformance test over a real
+network connection on one computer. **It has not been run against a real X32.** The pretend board answers the
+way Patrick-Gilles Maillot's document says the board does, and the way the stand-in for the board that he
+publishes does. Where those do not settle what a real board does, the pretend board guesses, and says so in
+its code: what the board does when one more program asks to hear changes than it can tell.
 
 The first reading of a real board, in Listen, is what will show whether every address answers.
 
@@ -107,6 +107,12 @@ Then give the device the address of the computer that is running on.
 
 ## Where the addresses come from
 
-Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol". The document is not part of this
-repository. `x32.ts` holds the values that have shared names, one row each, and the shape of the board's
-fader. It names no other setting.
+Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol", version 4.09-03 of December 2026, and the
+command tables he publishes with his X32 tools at
+[github.com/pmaillot/X32-Behringer](https://github.com/pmaillot/X32-Behringer). Every address this driver
+uses, what kind of value it holds, the number of steps a fader, a send and a pan have, the shape of the fader,
+the answer to "who is there", and how the board tells up to four programs of changes for ten seconds at a time
+were checked against both. Neither the document nor any of his code is part of this repository.
+
+`x32.ts` holds the values that have shared names, one row each, and the shape of the board's fader. It names
+no other setting.
