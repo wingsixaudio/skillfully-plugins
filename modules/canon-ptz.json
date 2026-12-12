@@ -5,7 +5,7 @@
   "description": "Companion module for Canon PTZ Cameras using the XC Protocol",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-canon-ptz",
-    "commit": "3351ec2df790ee1d8808132bff310baa7e199466"
+    "commit": "7941c63be4a078eafaad921c8681164c84f43423"
   },
   "network": [],
   "tested": "starts",
