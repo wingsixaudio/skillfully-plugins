@@ -47,6 +47,7 @@ import {
   toSet,
   unread,
   valueIn,
+  WHO,
   writable,
 } from "./x32.ts";
 
@@ -114,8 +115,6 @@ const NOT_UNDERSTOOD: CommandError = {
 
 /** Sent with nothing after it, this asks the board to tell us of changes for the next ten seconds. */
 export const HEAR = "/xremote";
-/** Sent with nothing after it, this asks the board who it is. */
-export const WHO = "/xinfo";
 
 /** After this many questions in a row with no answer, the board is asked whether it is still there. */
 const QUIET_RUN = 16;

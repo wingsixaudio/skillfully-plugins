@@ -217,6 +217,9 @@ export function range(place: Place): { min: number; max: number } | undefined {
   return undefined;
 }
 
+/** The question a board answers with who it is. It has nothing after it, so it changes nothing. */
+export const WHO = "/xinfo";
+
 /** Who answered. */
 export interface Identity {
   name: string;
