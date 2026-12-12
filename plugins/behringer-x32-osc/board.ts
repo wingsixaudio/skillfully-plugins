@@ -34,6 +34,11 @@ import {
   meterRequest,
   METERS,
   metersIn,
+  near,
+  otherHalf,
+  pairAt,
+  pairId,
+  PAIRS,
   phantomAt,
   phantomIn,
   phantomKey,
@@ -44,6 +49,7 @@ import {
   range,
   TAKE,
   take,
+  tiedIn,
   toSet,
   unread,
   valueIn,
@@ -158,6 +164,8 @@ export class X32 {
   /** What the board has not answered since it was last found. It is not asked again until then. */
   readonly #silent = new Set<string>();
   readonly #odd = new Map<string, string>();
+  /** The pairs of strips the board says are tied as stereo pairs, as it last said. */
+  readonly #tied = new Set<string>();
   /** Which preamp feeds each input that has one, as the board last said. */
   readonly #fed = new Map<number, number>();
   /** Groups to read again because the board said something in them changed. */
@@ -238,6 +246,14 @@ export class X32 {
 
   /** Something that is not a value with a shared name: a preamp, what feeds an input, or one of its own settings. */
   #other(address: string, args: Arg[], answer: boolean): void {
+    const pair = pairAt(address);
+    if (pair) {
+      // Two strips tied or untied, read at the start or changed at the board since.
+      const tied = tiedIn(args);
+      if (tied === true) this.#tied.add(pairId(pair.of, pair.first));
+      else if (tied === false) this.#tied.delete(pairId(pair.of, pair.first));
+      return;
+    }
     const preamp = preampAt(address);
     if (preamp) {
       const v = preamp.what === "gain" ? gainIn(args) : phantomIn(args);
@@ -411,16 +427,46 @@ export class X32 {
     await each(GROUPS, this.#pace.atOnce, (g) => asked(g.node, () => this.#group(g)));
     const inputs = Array.from({ length: FED }, (_, i) => i + 1);
     await each(inputs, this.#pace.atOnce, (input) => asked(fedAt(input), () => this.#preamp(input)));
+    // Which strips the board has tied as stereo pairs. A board that does not say has none, as far as this goes.
+    await each(PAIRS, this.#pace.atOnce, (pair) => asked(pair.address, () => this.ask(pair.address)));
     if (pass.gone) this.#silent.clear();
     pass.silent = [...this.#silent];
     pass.odd = [...this.#odd].map(([address, why]) => `${address} (${why})`);
     return pass;
   }
 
-  /** Set values on the board, and answer with what it then says each one is. */
+  /**
+   * The same value on the other strip, when the board has the two tied as a stereo pair. Only for the values
+   * with shared names: a group of the board's own settings and a preamp are each set whole and by themselves.
+   */
+  #tiedTo(key: string): string | undefined {
+    if (groupOf(key) || !placeOf(key)) return undefined;
+    const other = otherHalf(key);
+    return other && this.#tied.has(other.pair) ? other.key : undefined;
+  }
+
+  /**
+   * Set values on the board, and answer with what it then says each one is.
+   *
+   * Two strips the board has tied as a stereo pair are one thing to it: set one fader and it moves the other.
+   * Asked to set the same value on both, sending both would be two hands on one fader, each a hair off the
+   * other. So one is set, and the other is looked at. If the board has already moved it to what was wanted,
+   * nothing more is sent. If it has not, because the board does not move that value with its pair, it is
+   * set as any value is. Nothing here assumes which values a pair shares.
+   */
   async set(sets: Sets): Promise<{ values: Sets; errors: Record<string, CommandError> }> {
     const out: { values: Sets; errors: Record<string, CommandError> } = { values: {}, errors: {} };
-    await each(Object.entries(sets), this.#pace.atOnce, async ([key, wanted]) => {
+    const second = new Set<string>();
+    for (const key of Object.keys(sets)) {
+      const other = second.has(key) ? undefined : this.#tiedTo(key);
+      if (other !== undefined && other in sets) second.add(other);
+    }
+    const done = (key: string, r: Value | CommandError) => {
+      if (typeof r === "object") out.errors[key] = r;
+      else out.values[key] = r;
+    };
+    const first = Object.entries(sets).filter(([key]) => !second.has(key));
+    await each(first, this.#pace.atOnce, async ([key, wanted]) => {
       const group = groupOf(key);
       const preamp = /^console\/input\/(\d+)\/preamp\/(gain|phantom)$/.exec(key);
       const r = group
@@ -428,13 +474,22 @@ export class X32 {
         : preamp
         ? await this.#setPreamp(key, Number(preamp[1]), preamp[2] as "gain" | "phantom", wanted)
         : await this.#setOne(key, wanted);
-      if (typeof r === "object") out.errors[key] = r;
-      else out.values[key] = r;
+      done(key, r);
+      // Set by itself, one of a tied pair may have moved the other. The board need not say so to the one
+      // who set it, so it is asked, and the hub hears of the other like any change at the board.
+      const other = typeof r === "object" ? undefined : this.#tiedTo(key);
+      if (other !== undefined && !(other in sets)) await this.ask(placeOf(other)!.address);
     });
+    await each(
+      Object.entries(sets).filter(([key]) => second.has(key)),
+      this.#pace.atOnce,
+      async ([key, wanted]) => done(key, await this.#setSecond(key, wanted)),
+    );
     return out;
   }
 
-  async #setOne(key: string, wanted: Value): Promise<number | boolean | CommandError> {
+  /** Why a value cannot be set to this, or where on the board it is. Nothing is sent to find out. */
+  #settable(key: string, wanted: Value): Place | CommandError {
     const place = placeOf(key);
     if (!place) return { code: "unknown_key", message: `${key} does not exist on this board` };
     if (!place.writable) return { code: "read_only", message: "This cannot be set from here." };
@@ -446,7 +501,30 @@ export class X32 {
     } else if (wanted < within.min || wanted > within.max) {
       return { code: "out_of_range", message: `This goes from ${within.min} to ${within.max}.` };
     }
-    if (!this.writes) return LISTEN;
+    return this.writes ? place : LISTEN;
+  }
+
+  /**
+   * The second of a tied pair, after the first has been set. It is looked at first. Where the board has
+   * moved it with the first, to within a step of what was wanted, that is the answer and nothing is sent.
+   */
+  async #setSecond(key: string, wanted: Value): Promise<number | boolean | CommandError> {
+    const place = this.#settable(key, wanted);
+    if (!("address" in place)) return place;
+    const args = await this.ask(place.address);
+    const held = args &&
+      this.#take(place, valueIn(place, args), args.map((a) => a.type).join("") || "nothing");
+    if (
+      (typeof held === "number" || typeof held === "boolean") && near(place, held, wanted as number | boolean)
+    ) {
+      return held;
+    }
+    return this.#setOne(key, wanted);
+  }
+
+  async #setOne(key: string, wanted: Value): Promise<number | boolean | CommandError> {
+    const place = this.#settable(key, wanted);
+    if (!("address" in place)) return place;
     // An answer already on its way would be to the old value. Let it land first.
     await this.#waiting.get(place.address)?.promise;
     this.#send(place.address, toSet(place, wanted as number | boolean));
