@@ -11,11 +11,13 @@
 // publishes (github.com/pmaillot/X32-Behringer), not against a board. Where those do not settle what a real
 // board does, this file says so at the place it guesses.
 
-import { type Arg, decimal, decode, encode, type Message, text, whole } from "./osc.ts";
+import { type Arg, block, decimal, decode, encode, type Message, text, whole } from "./osc.ts";
 
 type Held =
   | { kind: "s"; value: string }
   | { kind: "i"; value: number }
+  /** A whole number that is not a switch, such as which preamp feeds an input. The board decides it. */
+  | { kind: "n"; value: number }
   /** A position from 0 to 1, kept in a fixed number of steps. */
   | { kind: "f"; value: number; steps: number };
 
@@ -43,6 +45,14 @@ export class PretendX32 {
   now: () => number = () => Date.now();
   /** Who is being told of changes, by who they are, and until when. */
   readonly #hearers = new Map<string, { reply: (packet: Uint8Array) => void; until: number }>();
+  /** Who is being sent the meters, and until when. */
+  readonly #metered = new Map<string, { reply: (packet: Uint8Array) => void; until: number }>();
+  /** Each group of settings it keeps, by name, as the line it hands over. */
+  readonly groups = new Map<string, string>();
+  /** How it writes a line it is given, where that is not as it was given. */
+  writes: (group: string, line: string) => string = (_, line) => line;
+  /** What its 70 meters read, each as a fraction of full scale. */
+  readonly levels = new Float32Array(70);
 
   constructor() {
     const strip = (at: string, sends: boolean) => {
@@ -62,11 +72,56 @@ export class PretendX32 {
     for (let n = 1; n <= 8; n++) strip(`/auxin/${two(n)}`, true);
     for (let n = 1; n <= 8; n++) strip(`/fxrtn/${two(n)}`, true);
     for (let n = 1; n <= 16; n++) strip(`/bus/${two(n)}`, false);
+
+    // The groups of settings each strip has, and the line each starts as. The lines are the document's own
+    // examples and what Maillot's stand-in for the board starts with.
+    const band = "PEQ 124.7 +0.00 2.0";
+    const eq = (bands: number): [string, string][] => [
+      ["eq", "OFF"],
+      ...Array.from({ length: bands }, (_, i): [string, string] => [`eq/${i + 1}`, band]),
+    ];
+    const dyn: [string, string][] = [
+      ["dyn", "OFF COMP RMS LOG -20.0 3.0 1 0.00 10 0.00 151 POST 0 100 OFF"],
+      ["dyn/filter", "OFF 3.0 990.9"],
+      ["insert", "OFF POST OFF"],
+    ];
+    const kept = (at: string, groups: [string, string][]) => {
+      for (const [name, line] of groups) this.groups.set(`${at}/${name}`, line);
+    };
+    for (let n = 1; n <= 32; n++) {
+      kept(`ch/${two(n)}`, [
+        ["delay", "OFF 0.3"],
+        ["preamp", "+0.0 OFF OFF 24 120"],
+        ["gate", "OFF GATE -80.0 60.0 0 0.02 100 0"],
+        ["gate/filter", "OFF 3.0 990.9"],
+        ...dyn,
+        ...eq(4),
+        ["grp", "%00000000 %000000"],
+        ["automix", "OFF -12.0"],
+      ]);
+    }
+    for (let n = 1; n <= 8; n++) {
+      kept(`auxin/${two(n)}`, [["preamp", "+0.0 OFF"], ...eq(4), ["grp", "%00000000 %000000"]]);
+      kept(`fxrtn/${two(n)}`, [...eq(4), ["grp", "%00000000 %000000"]]);
+    }
+    for (let n = 1; n <= 16; n++) kept(`bus/${two(n)}`, [...dyn, ...eq(6), ["grp", "%00000000 %000000"]]);
+
+    // The 32 sockets on the board itself each have a preamp, and each channel starts out fed by its own.
+    // An aux input is fed by something that has none. The other 96 preamps are on stage boxes.
+    for (let n = 0; n < 128; n++) {
+      this.tree.set(`/headamp/${String(n).padStart(3, "0")}/gain`, { kind: "f", value: 0, steps: 145 });
+      this.tree.set(`/headamp/${String(n).padStart(3, "0")}/phantom`, { kind: "i", value: 0 });
+    }
+    for (let n = 0; n < 40; n++) this.tree.set(`/-ha/${two(n)}/index`, { kind: "n", value: n < 32 ? n : -1 });
   }
 
   /** How the board writes a value: its address and the one value. An answer and a change look the same. */
   #said(address: string, h: Held): Uint8Array {
-    const one: Arg = h.kind === "s" ? text(h.value) : h.kind === "i" ? whole(h.value) : decimal(h.value);
+    const one: Arg = h.kind === "s"
+      ? text(h.value)
+      : h.kind === "i" || h.kind === "n"
+      ? whole(h.value)
+      : decimal(h.value);
     return encode(address, [one]);
   }
 
@@ -77,7 +132,9 @@ export class PretendX32 {
       h.value = arg.value.slice(0, 12);
       return true;
     }
-    if (arg.type === "s" || !Number.isFinite(arg.value)) return false;
+    if (arg.type === "s" || arg.type === "b" || !Number.isFinite(arg.value)) return false;
+    // Which preamp feeds an input is decided by how the board is patched. It cannot be set this way.
+    if (h.kind === "n") return false;
     if (h.kind === "i") {
       h.value = arg.value >= 0.5 ? 1 : 0;
       return true;
@@ -127,12 +184,76 @@ export class PretendX32 {
       this.#hearers.set(from, { reply, until: this.now() + HEARING_MS });
       return;
     }
+    const named = m.args.length === 1 && m.args[0].type === "s" ? m.args[0].value : undefined;
+    if (m.address === "/node") {
+      // Hand over a group: its name with a slash in front, its line, and the end of a line, under an
+      // address that has no slash. A group it does not have gets no answer.
+      const line = named === undefined ? undefined : this.groups.get(named);
+      if (line === undefined) return;
+      return reply(encode("node", [text(`/${named} ${line}\n`)], true));
+    }
+    if (m.address === "/") {
+      // Take a group back: its name, with or without a slash in front, a space, and its line. The board
+      // echoes what it was sent, and tells the other programs.
+      if (named === undefined) return;
+      const said = named.startsWith("/") ? named.slice(1) : named;
+      const space = said.indexOf(" ");
+      const group = space < 0 ? said : said.slice(0, space);
+      if (!this.groups.has(group) || space < 0) return;
+      this.groups.set(group, this.writes(group, said.slice(space + 1)));
+      reply(packet);
+      return this.#tellGroup(group, from);
+    }
+    if (m.address === "/meters") {
+      // Only the one set of meters this driver reads. The board has seventeen.
+      if (named !== "/meters/0") return;
+      this.#metered.set(from, { reply, until: this.now() + HEARING_MS });
+      return;
+    }
     const h = this.tree.get(m.address);
     // The board says nothing about an address it does not have.
     if (!h) return;
     if (!m.args.length) return reply(this.#said(m.address, h));
     // A set. The board does not answer one. It tells the other programs that are hearing changes.
     if (this.#put(h, m.args[0])) this.#tell(m.address, h, from);
+  }
+
+  /**
+   * A group changed. The board does not hand the group over to those hearing changes. It tells them of one
+   * setting in it, at that setting's own address, as a number. Which setting is not this file's to know, so
+   * it is called "x" here: the driver only looks at which group the address is in.
+   */
+  #tellGroup(group: string, but?: string): void {
+    this.#tell(`/${group}/x`, { kind: "f", value: 0.5, steps: 2 }, but);
+  }
+
+  /** Someone changes a group of settings at the board itself. */
+  moveGroup(group: string, line: string): void {
+    if (!this.groups.has(group)) throw new Error(`the pretend board has no ${group}`);
+    this.groups.set(group, line);
+    this.#tellGroup(group);
+  }
+
+  /** Someone patches an input to another source: a preamp by its number, or -1 for something with none. */
+  patch(input: number, preamp: number): void {
+    const address = `/-ha/${two(input - 1)}/index`;
+    const h = this.tree.get(address);
+    if (!h) throw new Error(`the pretend board has no ${address}`);
+    h.value = preamp;
+    this.#tell(address, h);
+  }
+
+  /** Send the meters once to everyone who asked for them: how many, then each, least significant byte first. */
+  meter(): void {
+    if (this.off) return;
+    const bytes = new Uint8Array(4 + this.levels.length * 4);
+    const view = new DataView(bytes.buffer);
+    view.setInt32(0, this.levels.length, true);
+    this.levels.forEach((level, i) => view.setFloat32(4 + i * 4, level, true));
+    for (const [who, wants] of this.#metered) {
+      if (this.now() >= wants.until) this.#metered.delete(who);
+      else wants.reply(encode("/meters/0", [block(bytes)]));
+    }
   }
 
   /** Someone changes a value at the board itself. Everyone hearing changes is told. */
@@ -151,9 +272,12 @@ export class PretendX32 {
     return h.value;
   }
 
-  /** Every message it was sent that could have changed something: one with a value after its address. */
+  /**
+   * Every message it was sent that could have changed something: one with something after its address,
+   * apart from the two requests the board takes as questions, for a group to be handed over and for meters.
+   */
   get changes(): Message[] {
-    return this.heard.filter((m) => m.args.length > 0);
+    return this.heard.filter((m) => m.args.length > 0 && m.address !== "/node" && m.address !== "/meters");
   }
 }
 
@@ -170,6 +294,11 @@ if (import.meta.main) {
   board.move("/auxin/01/config/name", "Track L");
   board.move("/bus/01/config/name", "Ears 1");
   board.move("/bus/01/mix/fader", 0.75);
+  board.moveGroup("ch/09/eq/1", "PEQ 250.0 -3.50 2.0");
+  board.move("/headamp/008/gain", 0.5);
+  // A little signal on the first few inputs and the first bus, so a meter has something to show.
+  for (const [i, level] of [[0, 0.5], [1, 0.25], [8, 0.7], [48, 0.5]]) board.levels[i] = level;
+  setInterval(() => board.meter(), 50);
   const socket = createSocket("udp4");
   socket.on("message", (packet: Uint8Array, from: { address: string; port: number }) => {
     board.handle(

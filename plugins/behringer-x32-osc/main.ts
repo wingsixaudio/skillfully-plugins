@@ -26,7 +26,15 @@ const form: SettingsField[] = [
     kind: "toggle",
     default: true,
     help:
-      "The board tells a few programs at a time about each change, and this is one of them. Turn it off if another program that is connected to the board stops following it. Off, every value is read again once a minute.",
+      "The board tells up to four programs at a time about each change, and this is one of them. Turn it off if another program that is connected to the board stops following it. Off, every value is read again once a minute.",
+  },
+  {
+    id: "meters",
+    label: "Read the meters",
+    kind: "toggle",
+    default: true,
+    help:
+      "How loud each input and bus is right now, twenty times a second. Turn it off on a slow or crowded network.",
   },
 ];
 
@@ -54,6 +62,8 @@ const link = runPlugin(manifest, {
       },
       {
         changed: (values) => link.changed(values),
+        replaced: () => link.replaced(),
+        meters: (values) => link.meters(values),
         health: (status, reason) => link.health(status, reason),
         event: (name, data) => link.event(name, data),
       },
@@ -61,6 +71,7 @@ const link = runPlugin(manifest, {
     x32 = board;
     board.setMode(mode);
     board.subscribe = settings.subscribe !== false;
+    board.metering = settings.meters !== false;
     udp.on("message", (packet: Uint8Array) => board.receive(new Uint8Array(packet)));
     // The board answers to the port a question came from, so one has to be open before anything is asked.
     // Opening one that the hub has not allowed would end this program, so it is asked about first. The hub

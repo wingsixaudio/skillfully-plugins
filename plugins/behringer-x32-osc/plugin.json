@@ -2,8 +2,8 @@
   "kind": "driver",
   "id": "behringer-x32-osc",
   "name": "Skillfully Behringer X32 Integration",
-  "description": "Talks to a Behringer X32 or Midas M32 directly over OSC. Reads every input's name, mute, fader and sends, and every bus's name, mute and fader. Sets them once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
-  "version": "0.1.1",
+  "description": "Talks to a Behringer X32 or Midas M32 directly over OSC. Reads every input's name, mute, fader and sends, every bus's name, mute and fader, the gain and phantom power of the preamp that feeds each input, each group of settings the board keeps for an input or a bus (its EQ, gate, dynamics and the rest) as the board writes it, and the meters of every input and bus. Sets them once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
+  "version": "0.2.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
@@ -23,12 +23,27 @@
         "max": 10
       },
       "sendOn": true,
+      "own": true,
+      "preamp": {
+        "min": -12,
+        "max": 60,
+        "phantom": true
+      },
+      "meter": {
+        "min": -90,
+        "max": 18
+      },
       "bus": {
         "name": true,
         "mute": true,
         "fader": {
           "min": -90,
           "max": 10
+        },
+        "own": true,
+        "meter": {
+          "min": -90,
+          "max": 18
         }
       }
     }
@@ -47,6 +62,9 @@
         "type": "string"
       },
       "subscribe": {
+        "type": "boolean"
+      },
+      "meters": {
         "type": "boolean"
       }
     }

@@ -2,7 +2,7 @@
 
 import manifest from "./plugin.json" with { type: "json" };
 import { HEAR, type Pace, WHO, X32 } from "./board.ts";
-import { decimal, encode, text, whole } from "./osc.ts";
+import { block, decimal, encode, text, whole } from "./osc.ts";
 import { HEARING_MS, PretendX32 } from "./pretend_x32_test.ts";
 import type { HealthStatus, Values } from "./sdk.ts";
 import { assert, assertEquals, until } from "./testing_test.ts";
@@ -10,8 +10,17 @@ import {
   ADDRESSES,
   dbAt,
   expected,
+  GAIN,
+  gainOut,
+  groupAround,
+  groupAt,
+  groupOf,
+  GROUPS,
+  handedIn,
   identityIn,
   LEVEL,
+  METER,
+  metersIn,
   pairOf,
   placeOf,
   PLACES,
@@ -20,6 +29,7 @@ import {
   strip,
   toSet,
   valueIn,
+  writable,
 } from "./x32.ts";
 
 /** A driver and a pretend board, joined the way a network joins them: nothing arrives in the same breath. */
@@ -27,6 +37,8 @@ function joined(pace: Partial<Pace> = {}, mode: "listen" | "act" = "listen") {
   const board = new PretendX32();
   const told = {
     changed: [] as Values[],
+    replaced: 0,
+    meters: [] as Record<string, number>[],
     health: [] as [HealthStatus, string?][],
     events: [] as [string, Record<string, unknown>?][],
   };
@@ -37,6 +49,8 @@ function joined(pace: Partial<Pace> = {}, mode: "listen" | "act" = "listen") {
       ),
     {
       changed: (v) => told.changed.push(v),
+      replaced: () => told.replaced++,
+      meters: (v) => told.meters.push(v),
       health: (s, r) => told.health.push(r === undefined ? [s] : [s, r]),
       event: (n, d) => told.events.push(d === undefined ? [n] : [n, d]),
     },
@@ -52,9 +66,12 @@ const IN9 = "console/input/9";
 const LEVEL_9_1 = `${IN9}/bus/1/level`;
 
 Deno.test("the values with shared names are the ones its manifest promises", () => {
-  const { inputs, buses, level, pan, mute, fader, sendOn, bus } = manifest.capabilities.console;
-  assert(pan && mute && sendOn);
-  assertEquals(bus, { name: true, mute: true, fader: LEVEL });
+  const { inputs, buses, level, pan, mute, fader, sendOn, bus, own, preamp, meter } =
+    manifest.capabilities.console;
+  assert(pan && mute && sendOn && own);
+  assertEquals(bus, { name: true, mute: true, fader: LEVEL, own: true, meter: METER });
+  // A preamp is offered where the board says an input has one, so it is not among what is promised.
+  assertEquals([preamp, meter], [{ ...GAIN, phantom: true }, METER]);
   assertEquals([level, fader], [LEVEL, LEVEL]);
   const promised: string[] = [];
   for (let b = 1; b <= buses; b++) {
@@ -193,7 +210,8 @@ Deno.test("in Listen the whole board is read, and nothing that could change it i
     ],
     ["Lead Vox", true, 0, -10, true, -50, -50, "Verb R", "Ears 1", 10, -90],
   );
-  assertEquals(Object.keys(v).length, PLACES.length);
+  // Every value with a shared name, every group of the board's own, and a preamp's two for each channel.
+  assertEquals(Object.keys(v).length, PLACES.length + GROUPS.length + 32 * 2);
   // Who is there, then one question for each address.
   for (const a of ADDRESSES) assertEquals(sent(a), 1, a);
   assertEquals(board.changes, [], "every message was an address with nothing after it");
@@ -364,7 +382,7 @@ Deno.test("a board that is not there is reported, and found again when it comes 
   await until("it is lost again", () => health()![0] === "down");
   assertEquals(told.events.map(([name]) => name), ["console.connected", "console.disconnected"]);
   // What was last read is kept.
-  assertEquals(Object.keys(x32.values()).length, PLACES.length);
+  assertEquals(Object.keys(x32.values()).length, PLACES.length + GROUPS.length + 32 * 2);
   x32.close();
 });
 
@@ -375,5 +393,331 @@ Deno.test("something else that answers at that address is not taken for the boar
   assertEquals(health()![0], "down");
   assertEquals(sent("/ch/01/mix/fader"), 0, "nothing was asked of it but who it is");
   assertEquals(sent(HEAR), 0);
+  x32.close();
+});
+
+// --- The board's own settings, a group at a time ---
+
+const EQ1 = `${IN9}/own/eq/1`, GATE = `${IN9}/own/gate/settings`;
+
+Deno.test("each strip's groups of settings are named as the board nests them", () => {
+  // 14 for a channel, 7 for an aux input, 6 for an effect return, 11 for a bus.
+  assertEquals(GROUPS.length, 32 * 14 + 8 * 7 + 8 * 6 + 16 * 11);
+  assertEquals(
+    [EQ1, GATE, `${IN9}/own/gate/filter`, `${IN9}/own/eq/settings`, "console/bus/3/own/eq/6"].map((k) =>
+      groupOf(k)?.node
+    ),
+    ["ch/09/eq/1", "ch/09/gate", "ch/09/gate/filter", "ch/09/eq", "bus/03/eq/6"],
+  );
+  assertEquals(groupAt("auxin/01/preamp")?.key, "console/input/33/own/preamp/settings");
+  assertEquals(groupAt("fxrtn/08/grp")?.key, "console/input/48/own/grp/settings");
+  // The groups that hold a value with a shared name are not offered a second time as the board's own.
+  assertEquals(
+    [
+      "ch/09/mix",
+      "ch/09/mix/01",
+      "ch/09/config",
+      "bus/03/mix",
+      "auxin/01/gate",
+      "fxrtn/01/preamp",
+      "ch/33/eq",
+    ]
+      .map(groupAt),
+    Array(7).fill(undefined),
+  );
+  assertEquals(new Set(GROUPS.map((g) => g.key)).size, GROUPS.length);
+  // One setting's own address is part of its group.
+  assertEquals(groupAround("/ch/09/eq/1/g")?.key, EQ1);
+  assertEquals(groupAround("/ch/09/gate/filter/f")?.key, `${IN9}/own/gate/filter`);
+  assertEquals(groupAround("/ch/09/gate/thr")?.key, GATE);
+  assertEquals([groupAround("/ch/09/mix/fader"), groupAround("/"), groupAround("/xinfo")], [
+    undefined,
+    undefined,
+    undefined,
+  ]);
+});
+
+Deno.test("a group handed over is its name and its line, and anything else is not one", () => {
+  assertEquals(handedIn([text("/ch/09/eq/1 PEQ 124.7 +0.00 2.0\n")]), {
+    group: groupAt("ch/09/eq/1")!,
+    line: "PEQ 124.7 +0.00 2.0",
+  });
+  assertEquals(handedIn([text("/ch/09/eq OFF\n")])!.line, "OFF");
+  assertEquals(handedIn([text("/ch/09/eq\n")])!.line, "");
+  assertEquals(handedIn([text('/ch/09/config "Lead" 1 YE 9\n')]), undefined, "not a group it offers");
+  assertEquals(handedIn([text("ch/09/eq OFF\n")]), undefined, "no slash in front");
+  assertEquals(handedIn([text("/ch/09/eq OFF\nmore")]), undefined, "a second line");
+  assertEquals(handedIn([text("/ch/09/eq " + "x".repeat(201))]), undefined);
+  assertEquals(handedIn([whole(1)]), undefined);
+  assertEquals(handedIn([]), undefined);
+  // Only the board's own way of writing a line is sent back to it.
+  assert(writable("PEQ 124.7 +0.00 2.0") && writable("%00000000 %000000") && writable("OFF"));
+  for (const no of ["", " OFF", "OFF ", "a\nch/01/eq ON", 'x "y"', "a,b", "a=b", "é", "x".repeat(161)]) {
+    assert(!writable(no), JSON.stringify(no));
+  }
+});
+
+Deno.test("in Listen each group is read as the board writes it, with questions only", async () => {
+  const { board, x32, health } = joined();
+  board.moveGroup("ch/09/eq/1", "PEQ 250.0 -3.50 2.0");
+  await x32.start(3000);
+  assertEquals(health(), ["ok"]);
+  const v = x32.values();
+  assertEquals([v[EQ1], v[GATE], v["console/bus/3/own/dyn/filter"], v["console/input/48/own/eq/settings"]], [
+    "PEQ 250.0 -3.50 2.0",
+    "OFF GATE -80.0 60.0 0 0.02 100 0",
+    "OFF 3.0 990.9",
+    "OFF",
+  ]);
+  // The only messages with anything after their address are for a group to be handed over and for meters.
+  const withMore = board.heard.filter((m) => m.args.length > 0);
+  assertEquals([...new Set(withMore.map((m) => m.address))].sort(), ["/meters", "/node"]);
+  assertEquals(withMore.filter((m) => m.address === "/node").length, GROUPS.length);
+  assertEquals(board.changes, []);
+  // Asked to set one, it refuses and sends nothing.
+  const out = await x32.set({ [EQ1]: "PEQ 250.0 +0.00 2.0" });
+  assertEquals(out, {
+    values: {},
+    errors: { [EQ1]: { code: "read_only", message: "This device is in Listen. Nothing was sent." } },
+  });
+  assertEquals(board.groups.get("ch/09/eq/1"), "PEQ 250.0 -3.50 2.0");
+  x32.close();
+});
+
+Deno.test("in Listen nothing but the two requests it knows may carry anything", async () => {
+  const { board, x32 } = joined();
+  await x32.start(3000);
+  const before = board.heard.length;
+  const refused = (address: string, args: Parameters<typeof x32.ask>[1]) => {
+    let threw = false;
+    try {
+      void x32.ask(address, args);
+    } catch {
+      threw = true;
+    }
+    assert(threw, `${address} ${JSON.stringify(args)} was sent in Listen`);
+  };
+  // A group taken back, a group it does not offer, another set of meters, more than one thing, a value.
+  refused("/", [text("ch/09/eq/1 PEQ 250.0 +0.00 2.0")]);
+  refused("/node", [text("ch/09/config")]);
+  refused("/node", [text("ch/09/eq/1 PEQ 250.0 +0.00 2.0")]);
+  refused("/node", [text("ch/09/eq/1"), whole(1)]);
+  refused("/meters", [text("/meters/1")]);
+  refused("/meters", [text("/meters/0"), whole(1)]);
+  refused("/ch/09/mix/fader", [decimal(0.5)]);
+  refused("/load", [text("scene"), whole(1)]);
+  await new Promise((r) => setTimeout(r, 10));
+  assertEquals(board.heard.slice(before).filter((m) => m.args.length > 0 && m.address !== "/meters"), []);
+  // What was refused is not left waiting for an answer: the next question is asked as usual.
+  assert(await x32.ask("/ch/09/mix/fader"));
+  x32.close();
+});
+
+Deno.test("in Act a group goes back as one line, and what the board then holds is reported", async () => {
+  const { board, x32 } = joined({}, "act");
+  await x32.start(3000);
+  // The board writes a number its own way.
+  board.writes = (_, line) => line.replace("+3 ", "+3.00 ");
+  const out = await x32.set({ [EQ1]: "PEQ 250.0 +3 2.0", [GATE]: "ON GATE -40.0 60.0 0 0.02 100 0" });
+  assertEquals(out, {
+    values: { [EQ1]: "PEQ 250.0 +3.00 2.0", [GATE]: "ON GATE -40.0 60.0 0 0.02 100 0" },
+    errors: {},
+  });
+  assertEquals(board.changes.map((m) => [m.address, m.args[0].value]), [
+    ["/", "ch/09/eq/1 PEQ 250.0 +3 2.0"],
+    ["/", "ch/09/gate ON GATE -40.0 60.0 0 0.02 100 0"],
+  ]);
+  assertEquals(x32.values()[EQ1], "PEQ 250.0 +3.00 2.0");
+  // What is not a line the board would write, or not a group it handed over, is refused and not sent.
+  const no = await x32.set({
+    [EQ1]: "PEQ 250.0\nch/01/mix ON",
+    [GATE]: 4,
+    "console/input/9/own/mix/settings": "ON",
+    "console/input/41/own/gate/settings": "OFF",
+    "console/input/9/own/eq/5": band(),
+  });
+  assertEquals(Object.fromEntries(Object.entries(no.errors).map(([k, e]) => [k, e.code])), {
+    [EQ1]: "invalid",
+    [GATE]: "invalid",
+    "console/input/9/own/mix/settings": "unknown_key",
+    "console/input/41/own/gate/settings": "unknown_key",
+    "console/input/9/own/eq/5": "unknown_key",
+  });
+  assertEquals(board.changes.length, 2);
+  x32.close();
+});
+const band = () => "PEQ 124.7 +0.00 2.0";
+
+Deno.test("a group changed at the board is read again and passed on as the board writes it", async () => {
+  const { board, x32, told, sent } = joined();
+  await x32.start(3000);
+  told.changed.length = 0;
+  const before = sent("/node");
+  board.moveGroup("ch/09/eq/1", "PEQ 250.0 -6.00 2.0");
+  board.moveGroup("ch/09/eq/1", "PEQ 250.0 -7.25 2.0");
+  await until("the group is passed on", () => told.changed.length > 0);
+  assertEquals(told.changed, [{ [EQ1]: "PEQ 250.0 -7.25 2.0" }]);
+  assertEquals(sent("/node") - before, 1, "two changes close together are one reading");
+  assertEquals(told.replaced, 0);
+  x32.close();
+});
+
+// --- Preamps ---
+
+Deno.test("a preamp's gain is read and sent in half dB steps", () => {
+  assertEquals(gainOut(-12), { args: [decimal(0)], expected: -12 });
+  assertEquals(gainOut(60).expected, 60);
+  assertEquals(gainOut(24).expected, 24);
+  assertEquals(gainOut(24.2).expected, 24);
+  assertEquals(gainOut(24.3).expected, 24.5);
+});
+
+Deno.test("each input has the preamp that feeds it, and one fed by something else has none", async () => {
+  const { board, x32, health } = joined();
+  board.move("/headamp/008/gain", 0.5);
+  board.move("/headamp/008/phantom", 1);
+  await x32.start(3000);
+  assertEquals(health(), ["ok"]);
+  const v = x32.values();
+  assertEquals([v[`${IN9}/preamp/gain`], v[`${IN9}/preamp/phantom`], v["console/input/1/preamp/gain"]], [
+    24,
+    true,
+    -12,
+  ]);
+  // An aux input and an effect return have no preamp, and that is not something missing.
+  for (const none of [33, 40, 41, 48]) assert(!(`console/input/${none}/preamp/gain` in v));
+  // Only the preamps that feed something are asked about: 32 of the board's 128.
+  assertEquals(board.heard.filter((m) => m.address.startsWith("/headamp/")).length, 32 * 2);
+  assertEquals(board.changes, []);
+  const out = await x32.set({ [`${IN9}/preamp/gain`]: 30 });
+  assertEquals(out.errors[`${IN9}/preamp/gain`].code, "read_only");
+  x32.close();
+});
+
+Deno.test("in Act a preamp is set by name, and every input it feeds hears of it", async () => {
+  const { board, x32, told } = joined({}, "act");
+  // Inputs 9 and 10 are fed by the same socket.
+  board.patch(10, 8);
+  await x32.start(3000);
+  told.changed.length = 0;
+  const out = await x32.set({ [`${IN9}/preamp/gain`]: 30.2, [`${IN9}/preamp/phantom`]: true });
+  assertEquals(out, { values: { [`${IN9}/preamp/gain`]: 30, [`${IN9}/preamp/phantom`]: true }, errors: {} });
+  assertEquals(board.changes.map((m) => m.address).sort(), ["/headamp/008/gain", "/headamp/008/phantom"]);
+  await until("the changes are passed on", () => told.changed.length > 0);
+  assertEquals(Object.assign({}, ...told.changed), {
+    [`${IN9}/preamp/gain`]: 30,
+    [`${IN9}/preamp/phantom`]: true,
+    "console/input/10/preamp/gain": 30,
+    "console/input/10/preamp/phantom": true,
+  });
+  // Outside its range, of the wrong kind, and for an input with no preamp: refused, nothing sent.
+  const no = await x32.set({
+    [`${IN9}/preamp/gain`]: 61,
+    [`${IN9}/preamp/phantom`]: 1,
+    "console/input/33/preamp/gain": 10,
+    "console/input/49/preamp/gain": 10,
+  });
+  assertEquals(Object.values(no.errors).map((e) => e.code), [
+    "out_of_range",
+    "invalid",
+    "unknown_key",
+    "unknown_key",
+  ]);
+  assertEquals(board.changes.length, 2);
+  x32.close();
+});
+
+Deno.test("an input patched to something with no preamp stops having one", async () => {
+  const { board, x32, told, sent } = joined();
+  await x32.start(3000);
+  assert(`${IN9}/preamp/gain` in x32.values());
+  const asked = sent("/-ha/08/index");
+  board.patch(9, -1);
+  await until("the hub is told every value again, without it", () => told.replaced > 0);
+  assert(!(`${IN9}/preamp/gain` in x32.values()) && !(`${IN9}/preamp/phantom` in x32.values()));
+  // The board said what feeds it now. That is taken as said, and not asked for again and again.
+  await new Promise((r) => setTimeout(r, 20));
+  assertEquals(sent("/-ha/08/index"), asked);
+  // Patched back to another socket, it has that one's.
+  board.move("/headamp/020/gain", 1);
+  board.patch(9, 20);
+  await until("it has the new preamp's gain", () => x32.values()[`${IN9}/preamp/gain`] === 60);
+  x32.close();
+});
+
+// --- Meters ---
+
+/** The block of bytes the board sends its meters in: how many, then each, least significant byte first. */
+function meterBlock(levels: number[], count = levels.length): Uint8Array {
+  const bytes = new Uint8Array(4 + levels.length * 4);
+  const view = new DataView(bytes.buffer);
+  view.setInt32(0, count, true);
+  levels.forEach((level, i) => view.setFloat32(4 + i * 4, level, true));
+  return bytes;
+}
+
+Deno.test("a meter is read as dB below full scale, in the order the board sends them", () => {
+  const levels = Array(70).fill(0);
+  [levels[0], levels[1], levels[8], levels[47], levels[48], levels[63], levels[64]] = [
+    1,
+    0.5,
+    8,
+    0.1,
+    0.001,
+    20,
+    1,
+  ];
+  const read = metersIn([block(meterBlock(levels))])!;
+  assertEquals(Object.keys(read).length, 48 + 16, "the six matrices are not among this driver's meters");
+  assertEquals(
+    [
+      read["console/input/1/meter"],
+      read["console/input/2/meter"],
+      read[`${IN9}/meter`],
+      read["console/input/48/meter"],
+      read["console/bus/1/meter"],
+      read["console/bus/16/meter"],
+      read["console/input/3/meter"],
+    ],
+    // Full scale, half of it, the top of the board's headroom, a tenth, a thousandth, more than there can
+    // be, and nothing at all.
+    [0, -6, 18, -20, -60, 18, -90],
+  );
+  assertEquals([METER.min, METER.max], [-90, 18]);
+  // Anything that is not such a block is not read.
+  assertEquals(metersIn([block(meterBlock(levels.slice(0, 60)))]), undefined, "fewer than it has meters");
+  assertEquals(metersIn([block(meterBlock(levels.slice(0, 64), 70))]), undefined, "says more than it holds");
+  assertEquals(metersIn([block(meterBlock([...levels.slice(0, 5), NaN, ...levels.slice(6)]))]), undefined);
+  assertEquals(metersIn([block(new Uint8Array(2))]), undefined);
+  assertEquals(metersIn([decimal(1)]), undefined);
+  assertEquals(metersIn([]), undefined);
+});
+
+Deno.test("the meters are asked for with a question, passed on as they come, and kept nowhere", async () => {
+  const { board, x32, told, sent } = joined();
+  await x32.start(3000);
+  assert(sent("/meters") >= 1, "it asked for them, in Listen");
+  board.levels[8] = 0.5;
+  board.levels[48] = 1;
+  board.meter();
+  await until("the meters are passed on", () => told.meters.length > 0);
+  assertEquals([told.meters[0][`${IN9}/meter`], told.meters[0]["console/bus/1/meter"]], [-6, 0]);
+  assertEquals(Object.keys(told.meters[0]).length, 64);
+  assert(!Object.keys(x32.values()).some((k) => k.endsWith("/meter")), "a meter is not among the values");
+  // Asking again on every beat keeps them coming.
+  const before = sent("/meters");
+  await until("it asks again", () => sent("/meters") > before);
+  assertEquals(board.changes, []);
+  x32.close();
+});
+
+Deno.test("with the meters switched off they are not asked for, and any that come are not passed on", async () => {
+  const { board, x32, told, sent } = joined();
+  x32.metering = false;
+  await x32.start(3000);
+  x32.receive(encode("/meters/0", [block(meterBlock(Array(70).fill(0.5)))]));
+  board.meter();
+  await new Promise((r) => setTimeout(r, 60));
+  assertEquals([sent("/meters"), told.meters.length], [0, 0]);
   x32.close();
 });
