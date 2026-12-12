@@ -1,5 +1,5 @@
-// A pretend X32: it answers OSC the way the board's documentation says the board does, for its inputs and
-// its buses. The driver's tests talk to it in memory. Run by itself it answers on the network, so the driver
+// A pretend X32: it answers OSC the way the stand-in for the board that Patrick-Gilles Maillot publishes
+// does (github.com/pmaillot/X32-Behringer), for its inputs and its buses. The driver's tests talk to it in memory. Run by itself it answers on the network, so the driver
 // can be tried with no board:
 //
 //   deno run --allow-net plugins/behringer-x32-osc/pretend_x32_test.ts
@@ -7,8 +7,9 @@
 // then give the device the address of the computer this runs on. The file is named _test so that it is left
 // out of the package a hub installs.
 //
-// It is written from Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol", not from a board.
-// Where the document does not say what the board does, this file says so at the place it guesses.
+// It is written from his command tables and from how his stand-in behaves, not from a board and not from his
+// "Unofficial X32/M32 OSC Remote Protocol" document. Where those do not settle what a real board does, this
+// file says so at the place it guesses.
 
 import { type Arg, decimal, decode, encode, type Message, text, whole } from "./osc.ts";
 
@@ -20,7 +21,7 @@ type Held =
 
 /** The board stops telling a program about changes this long after it last asked to be told. */
 export const HEARING_MS = 10_000;
-/** How many programs it tells at once. The stand-in for the board by the document's author keeps four. */
+/** How many programs it tells at once. Maillot's stand-in for the board keeps four. */
 export const HEARERS = 4;
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -88,8 +89,8 @@ export class PretendX32 {
   }
 
   /**
-   * Tell everyone who asked to be told, apart from `but`. Whether the board tells a program about a change
-   * that program made is taken here as no. The driver asks what the board holds after a set either way.
+   * Tell everyone who asked to be told, apart from `but`: Maillot's stand-in tells the other programs and
+   * not the one that made the change. The driver asks what the board holds after a set either way.
    */
   #tell(address: string, h: Held, but?: string): void {
     if (this.off) return;
@@ -119,7 +120,7 @@ export class PretendX32 {
       );
     }
     if (m.address === "/xremote") {
-      // What the board does when one more program asks than it can tell is not in the document. This one
+      // What a real board does when one more program asks than it can tell is not known here. This one
       // stops telling whoever asked longest ago.
       this.#hearers.delete(from);
       if (this.#hearers.size >= HEARERS) this.#hearers.delete(this.#hearers.keys().next().value!);
