@@ -51,6 +51,11 @@ export class PretendX32 {
   readonly groups = new Map<string, string>();
   /** How it writes a line it is given, where that is not as it was given. */
   writes: (group: string, line: string) => string = (_, line) => line;
+  /**
+   * Does it tell the one who set a value that the other strip of a tied pair moved with it? What a real board
+   * does is not known here, so a driver has to be right either way.
+   */
+  tellsOfTheOther = false;
   /** What its 70 meters read, each as a fraction of full scale. */
   readonly levels = new Float32Array(70);
 
@@ -72,6 +77,12 @@ export class PretendX32 {
     for (let n = 1; n <= 8; n++) strip(`/auxin/${two(n)}`, true);
     for (let n = 1; n <= 8; n++) strip(`/fxrtn/${two(n)}`, true);
     for (let n = 1; n <= 16; n++) strip(`/bus/${two(n)}`, false);
+    // Whether each pair of neighbours is tied as a stereo pair. None is, to begin with.
+    for (const [kind, count] of [["ch", 32], ["aux", 8], ["fx", 8], ["bus", 16]] as const) {
+      for (let n = 1; n < count; n += 2) {
+        this.tree.set(`/config/${kind}link/${n}-${n + 1}`, { kind: "i", value: 0 });
+      }
+    }
 
     // The groups of settings each strip has, and the line each starts as. The lines are the document's own
     // examples and what Maillot's stand-in for the board starts with.
@@ -215,7 +226,27 @@ export class PretendX32 {
     if (!h) return;
     if (!m.args.length) return reply(this.#said(m.address, h));
     // A set. The board does not answer one. It tells the other programs that are hearing changes.
-    if (this.#put(h, m.args[0])) this.#tell(m.address, h, from);
+    if (this.#put(h, m.args[0])) {
+      this.#tell(m.address, h, from);
+      this.#together(m.address, h, this.tellsOfTheOther ? undefined : from);
+    }
+  }
+
+  /**
+   * Tied as a stereo pair, two strips share their fader, their mute, and what they send to each bus. Where
+   * each sits between left and right, and what each is called, stay their own.
+   */
+  #together(address: string, h: Held, but?: string): void {
+    const m = /^\/(ch|auxin|fxrtn|bus)\/(\d\d)\/mix\/(fader|on|\d\d\/level|\d\d\/on)$/.exec(address);
+    if (!m) return;
+    const n = Number(m[2]), first = n - (n + 1) % 2;
+    const kind = { ch: "ch", auxin: "aux", fxrtn: "fx", bus: "bus" }[m[1]];
+    if (this.tree.get(`/config/${kind}link/${first}-${first + 1}`)?.value !== 1) return;
+    const beside = `/${m[1]}/${two(n === first ? n + 1 : n - 1)}/mix/${m[3]}`;
+    const other = this.tree.get(beside);
+    if (!other || other.value === h.value) return;
+    other.value = h.value;
+    this.#tell(beside, other, but);
   }
 
   /**
@@ -263,6 +294,7 @@ export class PretendX32 {
     const arg = typeof value === "string" ? text(value) : h.kind === "i" ? whole(value) : decimal(value);
     if (!this.#put(h, arg)) throw new Error(`${address} cannot be ${value}`);
     this.#tell(address, h);
+    this.#together(address, h);
   }
 
   /** What a value is now. */

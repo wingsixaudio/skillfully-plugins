@@ -210,6 +210,68 @@ export function expected(place: Place, value: number | boolean): Value {
   return place.kind === "level" ? dbAt(position) : Math.round(position * 200 - 100);
 }
 
+/**
+ * Does the board hold what was wanted, to within one of its own steps? Two requests made a moment apart for
+ * the same place on a fader's way somewhere differ by less than that.
+ */
+export function near(place: Place, held: Value, wanted: number | boolean): boolean {
+  const want = expected(place, wanted);
+  if (typeof want !== "number" || typeof held !== "number") return held === want;
+  const step = 1.5 / (place.steps - 1);
+  return place.kind === "level"
+    ? Math.abs(positionAt(held) - positionAt(want)) <= step
+    : Math.abs(held - want) <= 200 * step;
+}
+
+/**
+ * Two neighbouring strips can be tied on the board as a stereo pair: an odd one and the one after it. Tied,
+ * the board itself moves some of what the two have together: a fader, a mute, more or less by its own
+ * settings. Where it says whether a pair is tied is here. What it then moves together is not assumed
+ * anywhere in this driver: it is found by looking at the other strip after one has been set (board.ts).
+ */
+export interface Pair {
+  /** Where the board says whether these two are tied: /config/auxlink/1-2 */
+  address: string;
+  of: "input" | "bus";
+  /** The odd one of the two, counted as the hub counts inputs and buses. */
+  first: number;
+}
+const odd = (count: number) => Array.from({ length: count / 2 }, (_, i) => 2 * i + 1);
+export const PAIRS: Pair[] = [
+  ...odd(CHANNELS).map((n) => ({ address: `/config/chlink/${n}-${n + 1}`, of: "input" as const, first: n })),
+  ...odd(AUX).map((n) => ({
+    address: `/config/auxlink/${n}-${n + 1}`,
+    of: "input" as const,
+    first: CHANNELS + n,
+  })),
+  ...odd(RETURNS).map((n) => ({
+    address: `/config/fxlink/${n}-${n + 1}`,
+    of: "input" as const,
+    first: CHANNELS + AUX + n,
+  })),
+  ...odd(BUSES).map((n) => ({ address: `/config/buslink/${n}-${n + 1}`, of: "bus" as const, first: n })),
+];
+const PAIR_BY_ADDRESS = new Map(PAIRS.map((p) => [p.address, p]));
+export const pairAt = (address: string): Pair | undefined => PAIR_BY_ADDRESS.get(address);
+/** What names a pair inside this driver: which kind of strip, and the odd one's number. */
+export const pairId = (of: "input" | "bus", first: number): string => `${of} ${first}`;
+/** Whether the board says a pair is tied. Undefined when the answer is not one this driver understands. */
+export function tiedIn(args: Arg[]): boolean | undefined {
+  const n = args.length === 1 ? number(args[0]) : undefined;
+  return n === 0 || n === 1 ? n === 1 : undefined;
+}
+/**
+ * The same value on the other strip of a pair: an input's fader and the fader of the input beside it. With
+ * the pair it belongs to. Undefined for a name that is not a value of an input or a bus.
+ */
+export function otherHalf(key: string): { key: string; pair: string } | undefined {
+  const m = /^console\/(input|bus)\/(\d+)(\/.+)$/.exec(key);
+  if (!m) return undefined;
+  const n = Number(m[2]), first = n - (n + 1) % 2;
+  const other = `console/${m[1]}/${n === first ? n + 1 : n - 1}${m[3]}`;
+  return placeOf(other) ? { key: other, pair: pairId(m[1] as "input" | "bus", first) } : undefined;
+}
+
 /** The range a value can be set within, where it is a number. */
 export function range(place: Place): { min: number; max: number } | undefined {
   if (place.kind === "level") return LEVEL;

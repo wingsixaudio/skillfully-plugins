@@ -135,6 +135,25 @@ Only once the device is put in Act.
   phantom power: they are not in any group this driver passes on.
 - A name is never set.
 
+### Two strips tied as a stereo pair
+
+The board can tie two neighbouring strips together: channels 1 and 2, aux inputs 1 and 2, buses 3 and 4. Tied,
+it moves some of what the two have together by itself. Set one fader and the other follows.
+
+Nobody using the hub has to know which strips are tied. The driver reads that from the board
+(`/config/chlink`, `/config/auxlink`, `/config/fxlink`, `/config/buslink`) and hears when it changes.
+
+- Asked to set the same value on both strips of a tied pair, it sets **one** and looks at the other. If the
+  board has moved the other to within one of its own steps of what was wanted, nothing more is sent. Both are
+  reported as the board holds them.
+- If the board has not moved it, because that value is not one the pair shares, it is set like any other.
+  Which values a pair shares is the board's own setting, and the driver does not assume it: it looks.
+- Asked to set one strip of a tied pair by itself, it then asks the board for the other, so the hub hears of
+  both whether or not the board says so unasked.
+
+Before this, a rule that faded both strips of a tied pair sent two streams of moves to what the board treats
+as one fader. On a board with motor faders the two looked like they were fighting, because they were.
+
 ## What it does not read yet
 
 - The mains, matrices, DCAs, effects and mute groups.
@@ -187,15 +206,18 @@ This driver looks at the model it is told and leaves anything that is not an X32
 It has been run against a pretend board: by its own tests, and by the hub's conformance test over a real
 network connection on one computer. It has also been run, on one computer, against the stand-in for the board
 that Patrick-Gilles Maillot publishes: the conformance test, and a reading and setting of groups, preamps and
-meters. **It has not been run against a real X32.** The pretend board answers the way his document says the
-board does, and the way his stand-in does. Where those do not settle what a real board does, the pretend board
-guesses, and says so in its code: what the board does when one more program asks to hear changes than it can
-tell.
+meters. The pretend board answers the way his document says the board does, and the way his stand-in does.
+Where those do not settle what a real board does, the pretend board guesses, and says so in its code: what the
+board does when one more program asks to hear changes than it can tell, and whether it tells the one who set a
+value that the other strip of a tied pair moved with it. The driver is tested both ways.
+
+**It has been run against one real board**, an X32 Compact on firmware 4.09. In Listen the whole board was
+read and every address answered. Its meters are read and move. In Act, a rule has faded faders on it, which is
+where two tied strips were first seen to fight. Not yet tried on a real board: setting a group of its own
+settings, setting a preamp, and this version's handling of tied pairs.
 
 His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
 real board's meters read and what it says when an input is patched to another source are still to be seen.
-
-The first reading of a real board, in Listen, is what will show whether every address answers.
 
 To try it without a board:
 

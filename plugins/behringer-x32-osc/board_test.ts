@@ -21,7 +21,11 @@ import {
   LEVEL,
   METER,
   metersIn,
+  near,
+  otherHalf,
+  pairAt,
   pairOf,
+  PAIRS,
   placeOf,
   PLACES,
   placesAt,
@@ -721,4 +725,140 @@ Deno.test("with the meters switched off they are not asked for, and any that com
   await new Promise((r) => setTimeout(r, 60));
   assertEquals([sent("/meters"), told.meters.length], [0, 0]);
   x32.close();
+});
+
+const AUX1 = "console/input/33", AUX2 = "console/input/34";
+
+Deno.test("strips the board has tied as a pair are set as one: one is sent, and the other is only looked at", async () => {
+  // Whether or not the board tells the one who set a value that the other strip moved with it.
+  for (const tells of [false, true]) {
+    const { board, x32, told } = joined({}, "act");
+    board.tellsOfTheOther = tells;
+    board.move("/config/auxlink/1-2", 1);
+    await x32.start(2000);
+    board.heard.length = 0;
+    // Both faders, a hair apart, as two fades started together ask for them. And both mutes.
+    const out = await x32.set({
+      [`${AUX1}/fader`]: -20,
+      [`${AUX2}/fader`]: -20.02,
+      [`${AUX1}/mute`]: true,
+      [`${AUX2}/mute`]: true,
+      [`${AUX1}/bus/3/level`]: -10,
+      [`${AUX2}/bus/3/level`]: -10,
+    });
+    assertEquals(out.errors, {});
+    const fader = out.values[`${AUX1}/fader`] as number;
+    assert(Math.abs(fader + 20) < 0.1, String(fader));
+    // Both are answered for, each with what the board holds, which is the same thing.
+    assertEquals(out.values, {
+      [`${AUX1}/fader`]: fader,
+      [`${AUX2}/fader`]: fader,
+      [`${AUX1}/mute`]: true,
+      [`${AUX2}/mute`]: true,
+      [`${AUX1}/bus/3/level`]: -10,
+      [`${AUX2}/bus/3/level`]: -10,
+    });
+    // One message for each thing the pair shares, to one strip of it. Nothing is sent to the other.
+    assertEquals(
+      board.changes.map((m) => m.address).sort(),
+      ["/auxin/01/mix/03/level", "/auxin/01/mix/fader", "/auxin/01/mix/on"],
+      `tells ${tells}`,
+    );
+    assertEquals([board.at("/auxin/02/mix/on"), x32.values()[`${AUX2}/fader`]], [0, fader]);
+
+    // One of the pair set by itself: the hub hears of the other too, told by the board or not.
+    told.changed.length = 0;
+    assertEquals((await x32.set({ [`${AUX2}/fader`]: -40 })).errors, {});
+    await until("the other half is passed on", () => told.changed.some((c) => `${AUX1}/fader` in c));
+    const both = x32.values();
+    assert(
+      Math.abs((both[`${AUX1}/fader`] as number) + 40) < 0.2 &&
+        both[`${AUX1}/fader`] === both[`${AUX2}/fader`],
+    );
+    x32.close();
+  }
+});
+
+Deno.test("what a tied pair does not share is still set on each, and strips that are not tied are left alone", async () => {
+  const { board, x32 } = joined({}, "act");
+  board.move("/config/auxlink/1-2", 1);
+  await x32.start(2000);
+  board.heard.length = 0;
+  const out = await x32.set({
+    // Where each sits between left and right is its own, tied or not: the board does not move it, so it is sent.
+    [`${AUX1}/bus/1/pan`]: -100,
+    [`${AUX2}/bus/1/pan`]: 100,
+    // Different levels asked of a tied pair cannot both hold. Each is sent in turn and the board has the last.
+    [`${AUX1}/fader`]: -10,
+    [`${AUX2}/fader`]: -30,
+    // 35 and 36 are neighbours and not tied.
+    "console/input/35/fader": -5,
+    "console/input/36/fader": -5,
+  });
+  assertEquals(out.errors, {});
+  assertEquals(board.changes.map((m) => m.address).sort(), [
+    "/auxin/01/mix/01/pan",
+    "/auxin/01/mix/fader",
+    "/auxin/02/mix/01/pan",
+    "/auxin/02/mix/fader",
+    "/auxin/03/mix/fader",
+    "/auxin/04/mix/fader",
+  ]);
+  assertEquals([out.values[`${AUX1}/bus/1/pan`], out.values[`${AUX2}/bus/1/pan`]], [-100, 100]);
+  assert(Math.abs((out.values[`${AUX2}/fader`] as number) + 30) < 0.2, String(out.values[`${AUX2}/fader`]));
+
+  // Untied at the board, the two are two again: the driver hears of it and sends both.
+  board.move("/config/auxlink/1-2", 0);
+  await new Promise((r) => setTimeout(r, 20));
+  board.heard.length = 0;
+  await x32.set({ [`${AUX1}/fader`]: -15, [`${AUX2}/fader`]: -15 });
+  assertEquals(board.changes.map((m) => m.address).sort(), ["/auxin/01/mix/fader", "/auxin/02/mix/fader"]);
+  x32.close();
+});
+
+Deno.test("in Listen a tied pair is refused like any value, and nothing is sent", async () => {
+  const { board, x32 } = joined();
+  board.move("/config/buslink/3-4", 1);
+  await x32.start(2000);
+  const out = await x32.set({
+    "console/bus/3/fader": -6,
+    "console/bus/4/fader": -6,
+    "console/bus/4/mute": "yes",
+  });
+  assertEquals(
+    [
+      out.errors["console/bus/3/fader"].code,
+      out.errors["console/bus/4/fader"].code,
+      out.errors["console/bus/4/mute"].code,
+    ],
+    ["read_only", "read_only", "invalid"],
+  );
+  assertEquals(board.changes, []);
+  x32.close();
+});
+
+Deno.test("where the board says which strips are tied, and the same value on the other strip of a pair", () => {
+  assertEquals(PAIRS.length, 16 + 4 + 4 + 8);
+  assertEquals(
+    [pairAt("/config/chlink/31-32"), pairAt("/config/auxlink/1-2"), pairAt("/config/fxlink/7-8")],
+    [
+      { address: "/config/chlink/31-32", of: "input", first: 31 },
+      { address: "/config/auxlink/1-2", of: "input", first: 33 },
+      { address: "/config/fxlink/7-8", of: "input", first: 47 },
+    ],
+  );
+  assertEquals(pairAt("/config/buslink/15-16"), { address: "/config/buslink/15-16", of: "bus", first: 15 });
+  assertEquals(pairAt("/config/chlink/2-3"), undefined);
+  assertEquals(otherHalf("console/input/34/fader"), { key: "console/input/33/fader", pair: "input 33" });
+  assertEquals(otherHalf("console/input/33/bus/16/level"), {
+    key: "console/input/34/bus/16/level",
+    pair: "input 33",
+  });
+  assertEquals(otherHalf("console/bus/7/mute"), { key: "console/bus/8/mute", pair: "bus 7" });
+  assertEquals([otherHalf("console/input/33/meter"), otherHalf("nothing/at/all")], [undefined, undefined]);
+  // Within a step of what was wanted is what was wanted. Further off is not.
+  const fader = placeOf("console/input/33/fader")!;
+  assert(near(fader, expected(fader, -20), -20.02) && !near(fader, expected(fader, -20), -21));
+  const mute = placeOf("console/input/33/mute")!;
+  assert(near(mute, true, true) && !near(mute, false, true));
 });
