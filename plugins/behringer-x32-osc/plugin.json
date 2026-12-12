@@ -1,0 +1,54 @@
+{
+  "kind": "driver",
+  "id": "behringer-x32-osc",
+  "name": "Skillfully Behringer X32 Integration",
+  "description": "Talks to a Behringer X32 or Midas M32 directly over OSC. Reads every input's name, mute, fader and sends, and every bus's name, mute and fader. Sets them once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "contract": "1",
+  "runtime": "deno",
+  "entry": "main.ts",
+  "capabilities": {
+    "console": {
+      "inputs": 48,
+      "buses": 16,
+      "level": {
+        "min": -90,
+        "max": 10
+      },
+      "pan": true,
+      "mute": true,
+      "fader": {
+        "min": -90,
+        "max": 10
+      },
+      "sendOn": true,
+      "bus": {
+        "name": true,
+        "mute": true,
+        "fader": {
+          "min": -90,
+          "max": 10
+        }
+      }
+    }
+  },
+  "permissions": {
+    "network": [
+      "{host}:10023",
+      "listen"
+    ]
+  },
+  "settings": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "host": {
+        "type": "string"
+      },
+      "subscribe": {
+        "type": "boolean"
+      }
+    }
+  }
+}
