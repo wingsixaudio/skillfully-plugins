@@ -6,9 +6,10 @@
 // Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol" (version 4.09-03, December 2026) and the
 // command tables he publishes with his X32 tools (github.com/pmaillot/X32-Behringer).
 //
-// A value the hub has a shared name for is a row of SHARED. Nothing else of the board is named in this file.
+// A value the hub has a shared name for is a row of SHARED. Beyond those, this file names the groups of
+// settings the board keeps for a strip, since the board does not list them itself, and nothing inside a group.
 
-import { type Arg, decimal, whole } from "./osc.ts";
+import { type Arg, decimal, text, whole } from "./osc.ts";
 import type { Value, Values } from "./sdk.ts";
 
 /** The board listens for OSC on this UDP port and answers to wherever the question came from. */
@@ -169,7 +170,7 @@ const stepped = (position: number, steps: number) => Math.round(position * (step
 
 /** A number the board sent, whichever way it wrote it. A whole number and a decimal are both numbers. */
 const number = (a: Arg | undefined): number | undefined =>
-  a && a.type !== "s" && Number.isFinite(a.value) ? a.value : undefined;
+  a && (a.type === "i" || a.type === "f") && Number.isFinite(a.value) ? a.value : undefined;
 
 /**
  * What the board said one value is. Its answer to a question, and what it tells a program that is hearing
@@ -232,4 +233,183 @@ export function identityIn(args: Arg[]): Identity | undefined {
   if (args.length !== 4 || !args.every((a) => a.type === "s")) return undefined;
   const [, name, model, firmware] = args.map((a) => String(a.value).trim().slice(0, 64));
   return /^(X32|M32)/.test(model) ? { name, model, firmware } : undefined;
+}
+
+// --- The board's own settings, a group at a time ---
+
+/**
+ * The groups of settings the board keeps for each kind of strip, apart from the ones that hold a value with a
+ * shared name. The board hands a group over as one line of text and takes it back the same way. This driver
+ * does not say what is in a line.
+ */
+const eq = (bands: number) => ["eq", ...Array.from({ length: bands }, (_, i) => `eq/${i + 1}`)];
+const GROUPS_OF: [starts: string, groups: string[]][] = [
+  ["/ch/", [
+    "delay",
+    "preamp",
+    "gate",
+    "gate/filter",
+    "dyn",
+    "dyn/filter",
+    "insert",
+    ...eq(4),
+    "grp",
+    "automix",
+  ]],
+  ["/auxin/", ["preamp", ...eq(4), "grp"]],
+  ["/fxrtn/", [...eq(4), "grp"]],
+  ["/bus/", ["dyn", "dyn/filter", "insert", ...eq(6), "grp"]],
+];
+
+/** One group of one strip's own settings: its name on the hub and what the board calls it. */
+export interface Group {
+  key: string;
+  /** What the board is asked for, with no slash in front: ch/09/eq/1 */
+  node: string;
+}
+
+/**
+ * On the hub a group is own/<group>/<part>, as the board nests them: eq/1 is own/eq/1 and gate/filter is
+ * own/gate/filter. The settings a group holds itself, beside its parts, are own/<group>/settings.
+ */
+export const GROUPS: Group[] = strips.flatMap((s) =>
+  (GROUPS_OF.find(([starts]) => s.at.startsWith(starts))?.[1] ?? []).map((g) => ({
+    key: `${s.base}/own/${g.includes("/") ? g : `${g}/settings`}`,
+    node: `${s.at.slice(1)}/${g}`,
+  }))
+);
+const GROUP_BY_KEY = new Map(GROUPS.map((g) => [g.key, g]));
+const GROUP_BY_NODE = new Map(GROUPS.map((g) => [g.node, g]));
+export const groupOf = (key: string): Group | undefined => GROUP_BY_KEY.get(key);
+export const groupAt = (node: string): Group | undefined => GROUP_BY_NODE.get(node);
+/** The group a single setting's own address is part of: /ch/09/eq/1/g is part of ch/09/eq/1. */
+export const groupAround = (address: string): Group | undefined =>
+  GROUP_BY_NODE.get(address.slice(1, address.lastIndexOf("/")));
+
+/** Sent to this address with a group's name, the board hands the group over. It is a question. */
+export const HAND_OVER = "/node";
+/** Sent to this address, a group's name and its line are taken by the board. It is a change. */
+export const TAKE = "/";
+/** The board answers a hand-over under this address, which has no slash. */
+export const HANDED = "node";
+export const handOver = (g: Group): Arg[] => [text(g.node)];
+export const take = (g: Group, line: string): Arg[] => [text(`${g.node} ${line}`)];
+
+/** The longest line passed on. The board's longest is a little over sixty characters. */
+const LONGEST_LINE = 200;
+
+/**
+ * What the board handed over: which group, and its line as the board wrote it. Its answer is the group's
+ * name with a slash in front, a space, the line, and the end of a line. Undefined for anything else.
+ */
+export function handedIn(args: Arg[]): { group: Group; line: string } | undefined {
+  if (args.length !== 1 || args[0].type !== "s") return undefined;
+  const said = args[0].value.replace(/\n$/, "");
+  const space = said.indexOf(" ");
+  const group = said.startsWith("/")
+    ? GROUP_BY_NODE.get(said.slice(1, space < 0 ? undefined : space))
+    : undefined;
+  const line = space < 0 ? "" : said.slice(space + 1);
+  // Plain printable text and nothing else. A line is shown to people and may be sent back to the board.
+  return group && line.length <= LONGEST_LINE && /^[\x20-\x7e]*$/.test(line) ? { group, line } : undefined;
+}
+
+/**
+ * A line this driver will send to the board: the letters, digits and signs the board writes its own lines
+ * with, and nothing that could end the line early or start another.
+ */
+export const writable = (line: string): boolean =>
+  /^[A-Za-z0-9 +.%-]{1,160}$/.test(line) && line === line.trim();
+
+// --- Preamps ---
+
+/**
+ * A preamp belongs to a socket, not to an input, and the board says which preamp feeds each of its first 40
+ * inputs: the channels and the aux inputs. An effect return has none.
+ */
+export const FED = CHANNELS + AUX;
+export const PREAMPS = 128;
+/** Gain in dB, in steps of half a dB. */
+export const GAIN = { min: -12, max: 60 };
+const GAIN_STEPS = 145;
+
+/** Where the board says which preamp feeds an input. The answer is its number, or -1 for none. */
+export const fedAt = (input: number): string => `/-ha/${two(input - 1)}/index`;
+const three = (n: number) => String(n).padStart(3, "0");
+export const gainAt = (preamp: number): string => `/headamp/${three(preamp)}/gain`;
+export const phantomAt = (preamp: number): string => `/headamp/${three(preamp)}/phantom`;
+export const gainKey = (input: number): string => `console/input/${input}/preamp/gain`;
+export const phantomKey = (input: number): string => `console/input/${input}/preamp/phantom`;
+
+/** Which input an address that says what feeds it is about. */
+export function fedInput(address: string): number | undefined {
+  const m = /^\/-ha\/(\d\d)\/index$/.exec(address);
+  const input = m ? Number(m[1]) + 1 : 0;
+  return input >= 1 && input <= FED ? input : undefined;
+}
+/** Which preamp, and which of its two settings, an address is. */
+export function preampAt(address: string): { preamp: number; what: "gain" | "phantom" } | undefined {
+  const m = /^\/headamp\/(\d\d\d)\/(gain|phantom)$/.exec(address);
+  return m && Number(m[1]) < PREAMPS ? { preamp: Number(m[1]), what: m[2] as "gain" | "phantom" } : undefined;
+}
+/** The preamp an answer names, or undefined for none and for anything that is not an answer. */
+export function fedIn(args: Arg[]): number | undefined {
+  const n = args.length === 1 ? number(args[0]) : undefined;
+  return n !== undefined && Number.isInteger(n) && n >= 0 && n < PREAMPS ? n : undefined;
+}
+const half = (n: number) => Math.round(n * 2) / 2 + 0;
+export function gainIn(args: Arg[]): number | undefined {
+  const n = args.length === 1 ? number(args[0]) : undefined;
+  return n === undefined || n < 0 || n > 1 ? undefined : half(GAIN.min + n * (GAIN.max - GAIN.min));
+}
+export function phantomIn(args: Arg[]): boolean | undefined {
+  const n = args.length === 1 ? number(args[0]) : undefined;
+  return n === 0 || n === 1 ? n === 1 : undefined;
+}
+/** What to send to set a preamp's gain, and what the board should then say it is. */
+export function gainOut(db: number): { args: Arg[]; expected: number } {
+  const position = (Math.min(GAIN.max, Math.max(GAIN.min, db)) - GAIN.min) / (GAIN.max - GAIN.min);
+  const held = stepped(Math.fround(position), GAIN_STEPS);
+  return { args: [decimal(position)], expected: half(GAIN.min + held * (GAIN.max - GAIN.min)) };
+}
+
+// --- Meters ---
+
+/** One request the board answers twenty times a second for ten seconds, with every meter this driver has. */
+export const METERS = "/meters";
+export const METER_SET = "/meters/0";
+export const meterRequest = (): Arg[] => [text(METER_SET)];
+/**
+ * A meter in dB below full scale. The board has headroom above it, up to 8 times full scale, which is 18 dB.
+ * Nothing at all is the bottom of the range.
+ */
+export const METER = { min: -90, max: 18 };
+
+/** The board's readings in the order it sends them: 32 channels, 8 aux inputs, 8 effect returns, 16 buses. */
+const METER_KEYS: string[] = [
+  ...Array.from({ length: INPUTS }, (_, i) => `console/input/${i + 1}/meter`),
+  ...Array.from({ length: BUSES }, (_, i) => `console/bus/${i + 1}/meter`),
+];
+
+/**
+ * What the meters read, from the block of bytes the board sends: how many readings, then each as a decimal,
+ * all with their least significant byte first. A reading is how loud the signal is as a fraction of full
+ * scale. Undefined for anything that is not such a block or holds fewer readings than this driver has meters.
+ */
+export function metersIn(args: Arg[]): Record<string, number> | undefined {
+  if (args.length !== 1 || args[0].type !== "b") return undefined;
+  const bytes = args[0].value;
+  if (bytes.length < 4) return undefined;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const count = view.getInt32(0, true);
+  if (count < METER_KEYS.length || count > 1024 || 4 + count * 4 > bytes.length) return undefined;
+  const out: Record<string, number> = {};
+  for (let i = 0; i < METER_KEYS.length; i++) {
+    const level = view.getFloat32(4 + i * 4, true);
+    // Not a number at all is nothing this driver can show.
+    if (Number.isNaN(level)) return undefined;
+    const db = level > 0 ? 20 * Math.log10(level) : METER.min;
+    out[METER_KEYS[i]] = Math.round(Math.min(METER.max, Math.max(METER.min, db)) * 10) / 10 + 0;
+  }
+  return out;
 }

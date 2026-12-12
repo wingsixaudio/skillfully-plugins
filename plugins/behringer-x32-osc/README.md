@@ -1,15 +1,18 @@
 # Skillfully Behringer X32 Integration
 
 A driver that lets a Skillfully hub talk to a Behringer X32 or a Midas M32 directly, over OSC. It offers the
-hub's `console` capability: every input's name, mute, fader and sends, and every bus's name, mute and fader.
+hub's `console` capability: every input's name, mute, fader and sends, every bus's name, mute and fader, the
+preamp that feeds each input, each group of settings the board keeps for an input or a bus, and the meters.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Behringer, Midas or Music Tribe,
 and uses their names only to say what it connects to.
 
-**In Listen it only asks.** A question to the board is an address with nothing after it. It changes nothing.
-There is one place in the code a message leaves from (`#send` in `board.ts`), and while the device is in
-Listen it refuses to send anything with a value after its address, whoever asked. The hub does not send a
-command to a device in Listen either. This is the same rule held a second time, at the board.
+**In Listen it only asks.** A question to the board is an address with nothing after it. Two requests have to
+say what they are asking for: `/node` with the name of one group of settings this driver knows, which asks the
+board to hand that group over, and `/meters` with the one set of meters this driver reads. None of these
+changes anything. There is one place in the code a message leaves from (`#send` in `board.ts`), and while the
+device is in Listen it refuses to send anything else, whoever asked. The hub does not send a command to a
+device in Listen either. This is the same rule held a second time, at the board.
 
 ## What it reads
 
@@ -36,19 +39,87 @@ command to a device in Listen either. This is the same rule held a second time, 
   between the two once they are linked as a stereo bus. Both buses of a pair show the same pan here, and
   setting either sets both. It moves in steps of 2.
 
-Reading the whole board is about 2,100 questions: who is there, then one for each value.
+Reading the whole board is about 2,900 questions: who is there, one for each value above, one for each group
+of the board's own settings, and up to three for each input's preamp.
+
+## The board's own settings
+
+The board keeps the rest of what an input or a bus is set to in groups, and hands a group over as one line of
+text. Each group is passed on as that line, exactly as the board wrote it:
+
+| On the board        | On the hub                            | For example                        |
+| ------------------- | ------------------------------------- | ---------------------------------- |
+| `ch/09/eq/1`        | `console/input/9/own/eq/1`            | `PEQ 124.7 +0.00 2.0`              |
+| `ch/09/eq`          | `console/input/9/own/eq/settings`     | `ON`                               |
+| `ch/09/gate`        | `console/input/9/own/gate/settings`   | `OFF GATE -80.0 60.0 0 0.02 100 0` |
+| `ch/09/gate/filter` | `console/input/9/own/gate/filter`     | `OFF 3.0 990.9`                    |
+| `ch/09/preamp`      | `console/input/9/own/preamp/settings` | `+0.0 OFF OFF 24 120`              |
+| `bus/03/dyn/filter` | `console/bus/3/own/dyn/filter`        | `OFF 3.0 990.9`                    |
+
+- **Which groups.** A channel has its delay, preamp settings (trim, polarity and low cut), gate and its
+  filter, dynamics and its filter, insert, EQ and its four bands, DCA and mute groups, and automix. An aux
+  input has its preamp settings, EQ and groups. An effect return has its EQ and groups. A bus has its dynamics
+  and filter, insert, EQ and its six bands, and groups.
+- **What a line means is the board's.** This driver does not say what is in a line and keeps no list of
+  settings. A group's settings are in the order the board writes them.
+- **Not offered a second time.** The groups that hold a name, mute, fader or send are not passed on as the
+  board's own, because those values have shared names above.
+- **The same lines as the board's files.** A scene, a snippet and a channel preset saved from the board hold
+  these same lines.
+- **Kept up to date.** When the board says one setting in a group changed, the group is read again.
+
+## The preamp
+
+Preamp gain and phantom power belong to a socket, not to an input, and the board says which preamp feeds each
+channel and each aux input.
+
+| On the board                | On the hub                             |
+| --------------------------- | -------------------------------------- |
+| `/-ha/<n>/index`            | which preamp feeds input `<n>`         |
+| `/headamp/<preamp>/gain`    | `console/input/<n>/preamp/gain`, in dB |
+| `/headamp/<preamp>/phantom` | `console/input/<n>/preamp/phantom`     |
+
+- They are offered **where the board says an input has a preamp**. One fed by something else, such as the USB
+  card, shows no gain and no phantom power, and that is not counted as anything missing. An effect return
+  never has one.
+- **A preamp can feed more than one input.** Setting its gain changes it for every input it feeds, and each of
+  them is told. The hub's definition of a board says of both that setting them needs care, and why.
+- Gain goes from -12 to 60 dB in steps of half a dB. Asked for 30.2, the board holds 30.
+- An input that is patched to another source at the board is looked at again, and has that source's preamp, or
+  none.
+
+## The meters
+
+How loud every input and every bus is right now, before the fader and the mute, 20 times a second:
+`console/input/<n>/meter` and `console/bus/<n>/meter`, in dB below full scale.
+
+- One request brings all of them. It lasts ten seconds, so this driver asks again every five.
+- The board has headroom above full scale, so a meter can read up to 18. Nothing at all is -90.
+- The hub passes the newest readings on to screens that are showing them and keeps none of it.
+- **Read the meters** in the device's settings turns them off, for a slow or crowded network.
 
 ## What it sets
 
-Only once the device is put in Act. A value is sent to its own address. The board is then asked what it holds,
-and that is what is reported. A name is never set.
+Only once the device is put in Act.
+
+- A value with a shared name, or a preamp's gain or phantom power, is sent to its own address. The board is
+  then asked what it holds, and that is what is reported.
+- A group of the board's own settings goes back as **one line**, in the form the board hands it over in. The
+  group is then read again and reported as the board now writes it. Asked for a frequency of `250.0`, a board
+  whose nearest step is 248.9 reports `248.9`.
+- Only a group the board has handed over can be set, and only with a line made of letters, digits, spaces and
+  the signs `+ - . %`, up to 160 characters, so a line cannot carry a second one inside it.
+- A preamp is set only by name, one value at a time. Writing a group back never reaches a preamp's gain or
+  phantom power: they are not in any group this driver passes on.
+- A name is never set.
 
 ## What it does not read yet
 
-- Preamp gain and phantom power.
-- The board's own settings of an input or a bus, such as its EQ and compressor.
 - The mains, matrices, DCAs, effects and mute groups.
-- Meters.
+- Whether a send is taken before or after the fader, and the other settings kept in the same groups as a fader
+  or a send.
+- Gate and compressor gain reduction, and the board's spectrum analyzer.
+- Routing, and the board's own configuration.
 
 ## Setting it up
 
@@ -90,10 +161,15 @@ This driver looks at the model it is told and leaves anything that is not an X32
 ## What has and has not been tried
 
 It has been run against a pretend board: by its own tests, and by the hub's conformance test over a real
-network connection on one computer. **It has not been run against a real X32.** The pretend board answers the
-way Patrick-Gilles Maillot's document says the board does, and the way the stand-in for the board that he
-publishes does. Where those do not settle what a real board does, the pretend board guesses, and says so in
-its code: what the board does when one more program asks to hear changes than it can tell.
+network connection on one computer. It has also been run, on one computer, against the stand-in for the board
+that Patrick-Gilles Maillot publishes: the conformance test, and a reading and setting of groups, preamps and
+meters. **It has not been run against a real X32.** The pretend board answers the way his document says the
+board does, and the way his stand-in does. Where those do not settle what a real board does, the pretend board
+guesses, and says so in its code: what the board does when one more program asks to hear changes than it can
+tell.
+
+His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
+real board's meters read and what it says when an input is patched to another source are still to be seen.
 
 The first reading of a real board, in Listen, is what will show whether every address answers.
 
@@ -110,9 +186,10 @@ Then give the device the address of the computer that is running on.
 Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol", version 4.09-03 of December 2026, and the
 command tables he publishes with his X32 tools at
 [github.com/pmaillot/X32-Behringer](https://github.com/pmaillot/X32-Behringer). Every address this driver
-uses, what kind of value it holds, the number of steps a fader, a send and a pan have, the shape of the fader,
-the answer to "who is there", and how the board tells up to four programs of changes for ten seconds at a time
-were checked against both. Neither the document nor any of his code is part of this repository.
+uses, what kind of value it holds, the number of steps a fader, a send, a pan and a preamp's gain have, the
+shape of the fader, the answer to "who is there", how the board tells up to four programs of changes for ten
+seconds at a time, how a group is handed over and written back, and how the meters arrive were checked against
+both. Neither the document nor any of his code is part of this repository.
 
-`x32.ts` holds the values that have shared names, one row each, and the shape of the board's fader. It names
-no other setting.
+`x32.ts` holds the values that have shared names, one row each, the names of the groups, where a preamp is
+kept, and the shape of the board's fader. It names no setting inside a group.

@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertThrows } from "./testing_test.ts";
-import { decimal, decode, encode, text, whole } from "./osc.ts";
+import { block, decimal, decode, encode, text, whole } from "./osc.ts";
 
 const bytes = (...n: number[]) => new Uint8Array(n);
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
@@ -51,7 +51,7 @@ Deno.test("a datagram that is not a whole message is not read", () => {
     "type tags start with a comma",
   );
   assertEquals(
-    decode(bytes(...ascii("/a"), 0, 0, ...ascii(",b"), 0, 0, 0, 0, 0, 0)),
+    decode(bytes(...ascii("/a"), 0, 0, ...ascii(",T"), 0, 0)),
     null,
     "a kind it does not read",
   );
@@ -65,4 +65,29 @@ Deno.test("only what can be said is sent", () => {
   assertThrows(() => encode("/a", [decimal(Infinity)]));
   assertThrows(() => encode("/a", [whole(1.5)]));
   assertThrows(() => encode("/a", [whole(2 ** 31)]));
+});
+
+Deno.test("a block of bytes is its length, the bytes, and zeros up to four", () => {
+  const five = bytes(1, 2, 3, 4, 5);
+  const sent = encode("/m", [block(five)]);
+  assertEquals(sent, bytes(...ascii("/m"), 0, 0, ...ascii(",b"), 0, 0, 0, 0, 0, 5, 1, 2, 3, 4, 5, 0, 0, 0));
+  assertEquals(decode(sent), { address: "/m", args: [block(five)] });
+  // What follows a block is still read.
+  assertEquals(decode(encode("/m", [block(five), whole(7)]))!.args[1], whole(7));
+  // A length that runs past the end of the datagram, or is less than nothing, is not believed.
+  const lying = encode("/m", [block(five)]);
+  lying[11] = 200;
+  assertEquals(decode(lying), null);
+  lying[8] = 0xff;
+  assertEquals(decode(lying), null);
+  assertEquals(decode(sent.slice(0, 10)), null);
+});
+
+Deno.test("an address with no slash is read only where it is expected", () => {
+  const answer = encode("node", [text("/ch/01/eq OFF\n")], true);
+  assertEquals(decode(answer), null);
+  assertEquals(decode(answer, ["node"]), { address: "node", args: [text("/ch/01/eq OFF\n")] });
+  assertEquals(decode(answer, ["other"]), null);
+  assertThrows(() => encode("node", []));
+  assertThrows(() => encode("no de", [], true));
 });
