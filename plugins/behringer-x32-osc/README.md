@@ -42,6 +42,28 @@ device in Listen either. This is the same rule held a second time, at the board.
 Reading the whole board is about 2,900 questions: who is there, one for each value above, one for each group
 of the board's own settings, and up to three for each input's preamp.
 
+## Finding the board
+
+A board does not have to be found by reading its address off its screen. Once this driver is allowed to look,
+it asks everyone on the local network who is a board, and each one that answers is offered where the address
+is typed, by its name, model and firmware.
+
+- **It is one question, the same one the board's own apps find it with.** `/xinfo`, with nothing after it,
+  sent to every device on the network at once. It changes nothing on any of them. It is the only thing this
+  driver ever sends to more than one device.
+- **Looking is its own permission.** The manifest asks for `255.255.255.255:10023`, which the hub shows as a
+  broadcast to the local network, with a note that every device receives it. A superuser allows it on the
+  device's page or does not. Without it nothing is looked for, and the address is typed.
+- **A person picks.** A board that answers is offered. Nothing fills the address in by itself, and what the
+  driver may reach is still decided by the address a person chose and a superuser allowed.
+- **What a board says of itself is only shown.** Anything on a network can answer. A board is listed by where
+  its answer came from, which is where it can be reached, and not by the address it claims. Its name, model
+  and firmware are cut to plain text. Only the X32 and M32 family is listed.
+- **When.** At every start, once. With no address filled in, again every ten seconds, so a board that is
+  switched on later turns up.
+- A board on another network, or behind a router that does not pass broadcasts on, is not found. Its address
+  can still be typed.
+
 ## The board's own settings
 
 The board keeps the rest of what an input or a bus is set to in groups, and hands a group over as one line of
@@ -125,10 +147,12 @@ Only once the device is put in Act.
 
 1. Put the board and the hub's computer on the same network. A cable is better than Wi-Fi: OSC messages are
    not sent again by the network if one is lost. This driver asks again itself, once.
-2. On the board, press **Setup** and open **Network** to see its IP address.
-3. On the hub, open the device's page and type that address under **Board address**.
-4. Allow its two network requests: the board's address on port 10023, and listening for incoming connections.
-   The second is the port the board sends its answers to.
+2. On the hub, open the device's page and allow listening for incoming connections and broadcasting to the
+   local network. The device then looks for the board.
+3. Open the device's settings and choose the board it found under **Board address**. Or type the address: on
+   the board, press **Setup** and open **Network** to see it.
+4. Allow the request for the board's address on port 10023. Listening is for the port the board sends its
+   answers to.
 5. Leave it in Listen until what it shows matches the board.
 
 ## Hearing changes as they happen

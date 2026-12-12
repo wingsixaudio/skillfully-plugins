@@ -1,7 +1,7 @@
 // The driver against a pretend board, in memory. No network is used, so these run with no permissions.
 
 import manifest from "./plugin.json" with { type: "json" };
-import { HEAR, type Pace, WHO, X32 } from "./board.ts";
+import { HEAR, type Pace, X32 } from "./board.ts";
 import { block, decimal, encode, text, whole } from "./osc.ts";
 import { HEARING_MS, PretendX32 } from "./pretend_x32_test.ts";
 import type { HealthStatus, Values } from "./sdk.ts";
@@ -29,6 +29,7 @@ import {
   strip,
   toSet,
   valueIn,
+  WHO,
   writable,
 } from "./x32.ts";
 
