@@ -69,6 +69,16 @@ board, is put in the group `strip`.
 
 That includes the filter, gate, EQ and dynamics, the insert points, and which source feeds the input.
 
+## Names, and what feeds an input
+
+A name can be set: an input's, a bus's, a main's, a matrix's, a DCA's and a mute group's. The board keeps 16
+characters, so a longer name is cut before it is sent, and what the board then holds is what is reported.
+
+What feeds each input is worked out from what the board hands over with it, the group of its source and which
+one of them, and passed on as `console/input/<n>/source`: `LCL 3`, `A 12`, or `OFF`. When an input is switched
+to its alternate source, it is the alternate. A source is read and not set here. The group and number
+themselves are still among the board's own settings, `own/in/conn.grp` and `own/in/conn.in`.
+
 ## What the driver says about the board's own settings
 
 The board's own settings reach the hub as the board names them, and a name such as `eq/1g` says little. So the

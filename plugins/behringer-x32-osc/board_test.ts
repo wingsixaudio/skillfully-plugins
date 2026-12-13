@@ -87,6 +87,7 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     width: true,
     to: onward,
     groups: true,
+    rename: true,
   });
   assertEquals(bus, {
     name: true,
@@ -97,6 +98,7 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     linked: true,
     to: onward,
     groups: true,
+    rename: true,
   });
   // An input's send is taken at any of six places. What goes to a main has no place of its own.
   assertEquals(
@@ -112,6 +114,8 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   }
   for (let i = 1; i <= inputs; i++) {
     promised.push(`console/input/${i}/name`, `console/input/${i}/mute`, `console/input/${i}/fader`);
+    // What feeds a channel and an aux input is asked of the board. An effect return's is known.
+    if (i <= 40) promised.push(`console/input/${i}/source`);
     for (let b = 1; b <= buses; b++) {
       for (const v of ["level", "pan", "on", "tap"]) promised.push(`console/input/${i}/bus/${b}/${v}`);
     }
@@ -181,10 +185,10 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     ),
     Array(6).fill(undefined),
   );
-  // A name is read and never set. Everything else can be set.
+  // What feeds a channel or an aux input is read and never set. Everything else can be set, a name too.
   assertEquals(
-    PLACES.filter((p) => !p.writable).map((p) => p.kind),
-    Array(inputs + buses + 2 + 6 + 8).fill("name"),
+    PLACES.filter((p) => !p.writable).map((p) => p.key.split("/").pop()),
+    Array(32 + 8).fill("source"),
   );
   // Every address this driver asks about is one the pretend board has, and each is asked about once.
   const board = new PretendX32();
@@ -368,7 +372,8 @@ Deno.test("what cannot be set is refused before anything is sent", async () => {
     [LEVEL_9_1]: 11,
     [`${IN9}/fader`]: "loud",
     [`${IN9}/mute`]: 1,
-    [`${IN9}/name`]: "Bass",
+    [`${IN9}/name`]: 9,
+    [`${IN9}/source`]: "In 01",
     [`${IN9}/bus/1/pan`]: -101,
     "console/input/49/fader": 0,
     "console/input/9/own/eq/1g": "3",
@@ -380,7 +385,8 @@ Deno.test("what cannot be set is refused before anything is sent", async () => {
       [LEVEL_9_1]: "out_of_range",
       [`${IN9}/fader`]: "invalid",
       [`${IN9}/mute`]: "invalid",
-      [`${IN9}/name`]: "read_only",
+      [`${IN9}/name`]: "invalid",
+      [`${IN9}/source`]: "read_only",
       [`${IN9}/bus/1/pan`]: "out_of_range",
       "console/input/49/fader": "unknown_key",
       "console/input/9/own/eq/1g": "unknown_key",
@@ -1088,7 +1094,7 @@ Deno.test("in Act a main, a matrix and a DCA are set, and what the board then ho
   board.heard.length = 0;
   const no = await x32.set({
     [`${SEC}/main/st/fader`]: 11,
-    [`${SEC}/main/st/name`]: "Left Right",
+    [`${SEC}/main/st/name`]: "Left\nRight",
     [`${SEC}/dca/2/mute`]: 1,
     [`${SEC}/dca/9/fader`]: 0,
     [`${SEC}/mtx/7/mute`]: true,
@@ -1100,7 +1106,7 @@ Deno.test("in Act a main, a matrix and a DCA are set, and what the board then ho
   assertEquals(no.values, {});
   assertEquals(Object.fromEntries(Object.entries(no.errors).map(([k, e]) => [k, e.code])), {
     [`${SEC}/main/st/fader`]: "out_of_range",
-    [`${SEC}/main/st/name`]: "read_only",
+    [`${SEC}/main/st/name`]: "invalid",
     [`${SEC}/dca/2/mute`]: "invalid",
     [`${SEC}/dca/9/fader`]: "unknown_key",
     [`${SEC}/mtx/7/mute`]: "unknown_key",

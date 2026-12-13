@@ -519,7 +519,15 @@ export class X32 {
     if (!place) return { code: "unknown_key", message: `${key} does not exist on this board` };
     if (!place.writable) return { code: "read_only", message: "This cannot be set from here." };
     const within = range(place);
-    if (place.kind === "tap") {
+    if (place.kind === "name") {
+      // Plain printable text. The board writes its names with nothing else.
+      if (typeof wanted !== "string" || !/^[\x20-\x7e]{0,64}$/.test(wanted)) {
+        return {
+          code: "invalid",
+          message: "A name is plain text: letters, digits, spaces and common signs.",
+        };
+      }
+    } else if (place.kind === "tap") {
       if (typeof wanted !== "string" || !place.words!.includes(wanted)) {
         return { code: "invalid", message: `This is one of: ${place.words!.join(", ")}.` };
       }

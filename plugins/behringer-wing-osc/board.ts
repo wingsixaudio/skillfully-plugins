@@ -16,6 +16,7 @@ import {
   identityIn,
   KIND,
   MEMBER,
+  NAME_MOST,
   ownAt,
   ownKey,
   type Place,
@@ -26,6 +27,7 @@ import {
   settingsIn,
   settingsOut,
   sortOf,
+  sourceIn,
   type Strip,
   stripAt,
   STRIPS,
@@ -267,6 +269,9 @@ export class Wing {
       own.add(`${strip.base}/kind`);
       this.#keep(`${strip.base}/kind`, KIND[sortOf(strip)]);
     }
+    // What feeds an input, from the group and number of its source.
+    const fed = strip.sort === "input" ? sourceIn(settings) : undefined;
+    if (fed !== undefined) this.#keep(`${strip.base}/source`, fed);
     // Which control groups it is in, from its tags.
     const tags = grouped(strip) ? settings.get("tags") : undefined;
     if (tags !== undefined) {
@@ -507,6 +512,14 @@ export class Wing {
           message: `This is one of: ${place.words.map(([, hub]) => hub).join(", ")}.`,
         };
       }
+    } else if (place.kind === "text") {
+      // A name: plain printable text. The board keeps so much of it, and it is cut to that before it is sent.
+      if (typeof wanted !== "string" || !/^[\x20-\x7e]{0,64}$/.test(wanted)) {
+        return {
+          code: "invalid",
+          message: "A name is plain text: letters, digits, spaces and common signs.",
+        };
+      }
     } else if (place.kind === "boolean") {
       if (typeof wanted !== "boolean") return { code: "invalid", message: "This must be true or false." };
     } else if (typeof wanted !== "number" || !Number.isFinite(wanted)) {
@@ -519,11 +532,16 @@ export class Wing {
     if (!this.writes) return LISTEN;
     // An answer already on its way would be to the old value. Let it land first.
     await this.#waiting.get(place.address)?.promise;
-    const sent = place.words ? wordToSet(place, wanted as string)! : toSet(wanted as number | boolean);
+    const name = place.kind === "text" && !place.words ? String(wanted).slice(0, NAME_MOST) : undefined;
+    const sent = place.words
+      ? wordToSet(place, wanted as string)!
+      : name !== undefined
+      ? [text(name)]
+      : toSet(wanted as number | boolean);
     this.#send(place.address, sent);
     // The board does not answer a set. Ask what it holds now, and report that.
     let back = await this.#read(place);
-    if (typeof back !== "object" && back !== (typeof wanted === "number" ? sent[0].value : wanted)) {
+    if (typeof back !== "object" && back !== (typeof wanted === "number" ? sent[0].value : name ?? wanted)) {
       // It may have rounded the value, or this may be a late answer from before the set. Asking once
       // more settles which.
       const again = await this.#read(place);
@@ -536,7 +554,7 @@ export class Wing {
     const args = await this.ask(place.address);
     if (!args) return { code: "timeout", message: "The board did not say what it is set to now." };
     const v = this.#take(place, valueIn(place, args), args.map((a) => a.type).join("") || "nothing");
-    if (v === undefined || (typeof v === "string" && !place.words)) {
+    if (v === undefined) {
       return { code: "internal", message: "The board answered in a way this driver does not understand." };
     }
     return v as number | boolean | string;

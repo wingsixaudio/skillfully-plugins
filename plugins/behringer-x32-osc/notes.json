@@ -1,6 +1,18 @@
 {
   "notes": [
     {
+      "key": "console/*/*/name",
+      "description": "The board keeps 12 characters of a name. A longer one is cut."
+    },
+    {
+      "key": "console/section/*/*/name",
+      "description": "The board keeps 12 characters of a name. A longer one is cut."
+    },
+    {
+      "key": "console/input/*/source",
+      "description": "What the board says feeds this input. In 01 to In 32 are its 32 input slots, which its routing fills from its own sockets, a stage box or a card, so In 17 is not always socket 17. An aux input is fed by an aux socket or the USB player, and an effect return by one side of an effect. Change it at the board."
+    },
+    {
       "key": "console/input/*/bus/*/tap",
       "description": "The board keeps this once for each pair of buses, 1 with 2, 3 with 4 and so on: setting it for one bus of a pair sets it for the other. Here input is the board's IN/LC, taken after the channel's low cut, and with group the input goes to the bus as it would to a subgroup."
     },

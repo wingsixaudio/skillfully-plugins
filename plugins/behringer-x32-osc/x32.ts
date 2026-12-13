@@ -78,7 +78,37 @@ interface Shared {
   words?: string[];
   /** For a bit: {n} counts the bits, the first being 1. */
   bits?: boolean;
+  /** Read and never set, whatever kind it is. */
+  readOnly?: boolean;
 }
+
+/** A name on the board is at most this long. A longer one is cut before it is sent. */
+export const NAME_MOST = 12;
+
+/**
+ * What can feed a channel or an aux input, in the order the board numbers them: nothing, one of its 32
+ * input slots, an aux socket, the USB player, an effect, or a bus.
+ */
+const padded = (n: number) => String(n).padStart(2, "0");
+export const SOURCES = [
+  "OFF",
+  ...Array.from({ length: 32 }, (_, i) => `In ${padded(i + 1)}`),
+  ...Array.from({ length: 6 }, (_, i) => `Aux ${i + 1}`),
+  "USB L",
+  "USB R",
+  ...["1L", "1R", "2L", "2R", "3L", "3R", "4L", "4R"].map((fx) => `Fx ${fx}`),
+  ...Array.from({ length: 16 }, (_, i) => `Bus ${padded(i + 1)}`),
+];
+/** What feeds a channel or an aux input: one of the board's numbered sources, read and not set. */
+const fedBy = (under: string): Shared => ({
+  of: "input",
+  under,
+  key: "source",
+  at: "config/source",
+  kind: "tap",
+  words: SOURCES,
+  readOnly: true,
+});
 
 /** Which DCAs and which mute groups a strip is in: one bit each of two numbers the board keeps for it. */
 const groups = (of: Of, under?: string): Shared[] => [
@@ -100,6 +130,8 @@ const toMatrices = (of: Of, under?: string): Shared[] => [
 
 const SHARED: Shared[] = [
   { of: "input", key: "name", at: "config/name", kind: "name" },
+  fedBy("/ch/"),
+  fedBy("/auxin/"),
   { of: "input", key: "mute", at: "mix/on", kind: "mute" },
   { of: "input", key: "fader", at: "mix/fader", kind: "level", steps: 1024 },
   { of: "input", key: "bus/{bus}/level", at: "mix/{bus}/level", kind: "level", perBus: true, steps: 161 },
@@ -217,10 +249,9 @@ for (const s of strips) {
         key: `${s.base}/${f.key.replace("{bus}", String(n)).replace("{n}", String(n))}`,
         address: within ? `${s.at}/${within}` : s.at,
         kind: f.kind,
-        // A name is never set.
-        writable: f.kind !== "name",
+        writable: !f.readOnly,
         steps: f.steps ?? 2,
-        unread: f.kind === "tap" && f.words === TAPS_ON ? "post" : UNREAD[f.kind],
+        unread: f.words === SOURCES ? "" : UNREAD[f.kind],
         ...(f.words ? { words: f.words } : {}),
         ...(f.bits ? { bit: n - 1 } : {}),
       });
@@ -235,6 +266,13 @@ for (const s of strips) {
  */
 export const KNOWN: Values = {
   ...Object.fromEntries(MAINS.map((which) => [`console/section/main/${which}/kind`, "main"])),
+  // An effect return is fed by one side of one of the first four effects, and by nothing else.
+  ...Object.fromEntries(
+    Array.from({ length: RETURNS }, (_, i) => [
+      `console/input/${CHANNELS + AUX + i + 1}/source`,
+      `Fx ${Math.floor(i / 2) + 1}${i % 2 ? "R" : "L"}`,
+    ]),
+  ),
   "console/section/main/st/width": "stereo",
   "console/section/main/m/width": "mono",
   ...Object.fromEntries(
@@ -331,6 +369,7 @@ export function valueIn(place: Place, args: Arg[]): Value | undefined {
  * sent, made from what the board has just said the others are (see maskWith).
  */
 export function toSet(place: Place, value: number | boolean | string): Arg[] {
+  if (place.kind === "name") return [text(String(value).slice(0, NAME_MOST))];
   if (place.kind === "tap") return [whole(place.words!.indexOf(String(value)))];
   if (place.kind === "on") return [whole(value ? 1 : 0)];
   if (place.kind === "mute") return [whole(value ? 0 : 1)];
@@ -343,6 +382,7 @@ export function toSet(place: Place, value: number | boolean | string): Arg[] {
  * anything else is either a late answer from before the set, or a board that would not take it.
  */
 export function expected(place: Place, value: number | boolean | string): Value {
+  if (place.kind === "name") return String(value).slice(0, NAME_MOST);
   if (place.kind === "tap") return String(value);
   if (place.kind === "on" || place.kind === "mute" || place.kind === "bit") return value === true;
   // The position goes to the board as a 32-bit decimal, and that is what the board rounds to a step.

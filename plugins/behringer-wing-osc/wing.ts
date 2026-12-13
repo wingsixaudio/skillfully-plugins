@@ -97,11 +97,11 @@ interface Shared {
 export const GAIN = { min: -3, max: 45.5 };
 
 const SHARED: Shared[] = [
-  { on: "input", key: "name", at: "name", kind: "text", unread: "" },
+  { on: "input", key: "name", at: "name", kind: "text", writable: true, unread: "" },
   { on: "input", key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
   { on: "input", key: "fader", at: "fdr", kind: "number", writable: true, ...LEVEL, unread: LEVEL.min },
   // A bus itself has a name, a mute and a fader, written the same way an input's are.
-  { on: "bus", key: "name", at: "name", kind: "text", unread: "" },
+  { on: "bus", key: "name", at: "name", kind: "text", writable: true, unread: "" },
   { on: "bus", key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
   { on: "bus", key: "fader", at: "fdr", kind: "number", writable: true, ...LEVEL, unread: LEVEL.min },
   {
@@ -215,7 +215,7 @@ function feeds(
 function strips(sorts: string[], fader: boolean): Shared[] {
   const one = { on: "section" as const, sorts, loose: true };
   return [
-    { ...one, key: "name", at: "name", kind: "text", unread: "" },
+    { ...one, key: "name", at: "name", kind: "text", writable: true, unread: "" },
     { ...one, key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
     ...(fader
       ? [{
@@ -349,8 +349,28 @@ for (const s of STRIPS) {
 }
 
 /** What the hub is told about every value it is promised, before the board has answered for it. */
-export const unread = (): Values =>
-  Object.fromEntries(PLACES.filter((p) => !p.sometimes && !p.loose).map((p) => [p.key, p.unread]));
+export const unread = (): Values => ({
+  ...Object.fromEntries(PLACES.filter((p) => !p.sometimes && !p.loose).map((p) => [p.key, p.unread])),
+  // What feeds each input is not known until the board hands the input over.
+  ...Object.fromEntries(Array.from({ length: INPUTS }, (_, i) => [`console/input/${i + 1}/source`, ""])),
+});
+
+/** A name on the board is at most this long. A longer one is cut before it is sent. */
+export const NAME_MOST = 16;
+
+/**
+ * What feeds an input, from what the board hands over with it: the group of sockets or streams its source
+ * is in and which one of them, as the board writes both, such as LCL 3. An input can have a second source
+ * to fall back on, and a switch for which of the two is in use. Undefined when the board did not say.
+ */
+export function sourceIn(settings: Map<string, string>): string | undefined {
+  const alt = settings.get("in.set.altsrc") === "1";
+  const group = settings.get(alt ? "in.conn.altgrp" : "in.conn.grp");
+  const which = settings.get(alt ? "in.conn.altin" : "in.conn.in");
+  if (group === undefined || which === undefined) return undefined;
+  const shown = group === "OFF" ? "OFF" : `${group} ${which}`;
+  return /^[\x20-\x7e]{1,24}$/.test(shown) ? shown : undefined;
+}
 
 const BY_KEY = new Map(PLACES.map((p) => [p.key, p]));
 const BY_ADDRESS = new Map(PLACES.map((p) => [p.address, p]));
