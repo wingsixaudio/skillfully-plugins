@@ -1,0 +1,11 @@
+{
+  "kind": "skill",
+  "id": "find-missing-sound",
+  "name": "Find missing sound",
+  "description": "Teaches an agent to work out why something cannot be heard, by following it through a soundboard a step at a time, without touching anything.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "contract": "1",
+  "entry": "SKILL.md",
+  "uses": { "console": "read" }
+}
