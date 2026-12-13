@@ -8,6 +8,7 @@ import { createSocket, type Socket } from "node:dgram";
 import { connect, type Socket as Line } from "node:net";
 import manifest from "./plugin.json" with { type: "json" };
 import { Wing } from "./board.ts";
+import { ASK_PORT, EVERYONE, EVERYONE_AT, type Found, line, Looking, question } from "./look.ts";
 import { Meters, NATIVE_PORT } from "./meters.ts";
 import { type CommandOutcome, runPlugin, type SettingsField } from "./sdk.ts";
 import { PORT, unread } from "./wing.ts";
@@ -16,13 +17,19 @@ import { PORT, unread } from "./wing.ts";
 const FIRST_READING_MS = 2000;
 /** How long after the board's own connection is lost, or could not be made, it is tried again. */
 const REDIAL_MS = 5000;
+/** How often a board is looked for while this driver has not been told where one is. */
+const LOOK_EVERY_MS = 10_000;
 
-const form: SettingsField[] = [
+/** The settings, with the boards that answered on this network offered where the address is typed. */
+const formWith = (found: Found[]): SettingsField[] => [
   {
     id: "host",
     label: "Board address",
     kind: "text",
-    help: "The board's IP address, from its network settings. For example 192.168.1.50.",
+    ...(found.length ? { choices: found.map((f) => ({ id: f.address, label: line(f) })) } : {}),
+    help: found.length
+      ? "Choose a board that answered on this network, or type its IP address, from its network settings."
+      : "The board's IP address, from its network settings. For example 192.168.1.50.",
   },
   {
     id: "subscribe",
@@ -44,6 +51,44 @@ const form: SettingsField[] = [
 
 let socket: Socket | undefined;
 let wing: Wing | undefined;
+let looker: Socket | undefined;
+let looking: ReturnType<typeof setInterval> | undefined;
+
+/**
+ * Ask everyone on the network who is a board, and offer whoever answers where the address is typed. With
+ * no address yet, it goes on asking now and then, so a board that is switched on later turns up.
+ *
+ * Looking is asked for in the manifest, and a superuser may not have allowed it. Then nothing is looked
+ * for and the address is typed, as before.
+ */
+async function look(hasAddress: boolean, found: (boards: Found[]) => void): Promise<void> {
+  const [answers, everyone] = await Promise.all([
+    Deno.permissions.query({ name: "net", host: "0.0.0.0:0" }),
+    Deno.permissions.query({ name: "net", host: EVERYONE_AT }),
+  ]);
+  if (answers.state !== "granted" || everyone.state !== "granted") return;
+  const heard = new Looking();
+  const udp = createSocket("udp4");
+  looker = udp;
+  udp.on("error", () => {});
+  udp.on("message", (datagram: Uint8Array, from: { address: string }) => {
+    if (heard.hear(new Uint8Array(datagram), from.address)) found(heard.list());
+  });
+  await new Promise<void>((ready) => udp.bind(0, ready));
+  try {
+    udp.setBroadcast(true);
+  } catch {
+    // This computer will not send to everyone. The address is typed.
+    return;
+  }
+  const ask = () => {
+    try {
+      udp.send(question(), ASK_PORT, EVERYONE);
+    } catch { /* not sent is the same as nobody answering */ }
+  };
+  ask();
+  if (!hasAddress) looking = setInterval(ask, LOOK_EVERY_MS);
+}
 /** Ends the reading of meters: both of its connections, and any wait to try again. */
 let stopMeters: (() => void) | undefined;
 
@@ -104,8 +149,21 @@ const refusal = (message: string): CommandOutcome["errors"][string] => ({
 
 const link = runPlugin(manifest, {
   async start(settings, mode) {
-    link.settings(form);
+    link.settings(formWith([]));
     const host = String(settings.host ?? "").trim();
+    look(!!host, (boards) => {
+      link.settings(formWith(boards));
+      if (!host) {
+        link.health(
+          "down",
+          boards.length === 1
+            ? `Settings incomplete. Found ${line(boards[0])} at ${
+              boards[0].address
+            }: choose it in this device's settings.`
+            : "Settings incomplete. Boards were found on this network: choose one in this device's settings.",
+        );
+      }
+    }).catch(() => {});
     if (!host) return link.health("down", "Settings incomplete. Type the board's address.");
 
     const udp = createSocket("udp4");
@@ -156,6 +214,8 @@ const link = runPlugin(manifest, {
   mode: (mode) => wing?.setMode(mode),
 
   stop() {
+    clearInterval(looking);
+    looker?.close();
     stopMeters?.();
     wing?.close();
     socket?.close();

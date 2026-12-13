@@ -387,4 +387,18 @@ if (import.meta.main) {
     line.on("close", end);
     line.on("error", end);
   }).listen(own, () => console.log(`It sends meters to whoever asks on TCP port ${own}.`));
+
+  // Asked who it is on that port, it says, as the document describes: to whoever asked, with the same
+  // name, model and firmware it gives over OSC.
+  const who = createSocket("udp4");
+  who.on("message", (asked: Uint8Array, from: { address: string; port: number }) => {
+    if (new TextDecoder().decode(asked) === "WING?") {
+      who.send(
+        new TextEncoder().encode("WING,192.0.2.10,Pretend,ngc-full,PRETEND,3.0.5"),
+        from.port,
+        from.address,
+      );
+    }
+  });
+  who.bind(own, () => console.log(`It says who it is to whoever asks on UDP port ${own}.`));
 }
