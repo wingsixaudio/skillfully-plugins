@@ -71,9 +71,10 @@ const IN9 = "console/input/9";
 const LEVEL_9_1 = `${IN9}/bus/1/level`;
 
 Deno.test("the values with shared names are the ones its manifest promises", () => {
-  const { inputs, buses, level, pan, mute, fader, sendOn, bus, own, preamp, meter } =
+  const { inputs, buses, level, pan, mute, fader, sendOn, bus, own, preamp, meter, sections, section } =
     manifest.capabilities.console;
-  assert(pan && mute && sendOn && own);
+  assert(pan && mute && sendOn && own && sections);
+  assertEquals(section, { name: true, mute: true, fader: LEVEL });
   assertEquals(bus, { name: true, mute: true, fader: LEVEL, own: true, meter: METER });
   // A preamp is offered where the board says an input has one, so it is not among what is promised.
   assertEquals([preamp, meter], [{ ...GAIN, phantom: true }, METER]);
@@ -88,7 +89,16 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
       for (const v of ["level", "pan", "on"]) promised.push(`console/input/${i}/bus/${b}/${v}`);
     }
   }
-  assertEquals(PLACES.map((p) => p.key).sort(), promised.sort());
+  // Its mains, matrices and DCAs are sections, under the names the board has for them. The hub is promised
+  // none of them by name, and is told of each.
+  const sectioned: string[] = [];
+  for (const  of of["main/st", "main/m", "mtx/1", "mtx/6", "dca/1", "dca/8"]) {
+    sectioned.push(`console/section/${of}/name`, `console/section/${of}/mute`, `console/section/${of}/fader`);
+  }
+  const held = PLACES.map((p) => p.key);
+  assertEquals(held.filter((k) => !k.startsWith("console/section/")).sort(), promised.sort());
+  assertEquals(held.filter((k) => k.startsWith("console/section/")).length, (2 + 6 + 8) * 3);
+  assertEquals(sectioned.filter((k) => !held.includes(k)), []);
   // Channels first, then the aux inputs, then the effect returns. The board counts with two digits.
   assertEquals([strip(1), strip(32), strip(33), strip(40), strip(41), strip(48)], [
     "/ch/01",
@@ -104,8 +114,41 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   assertEquals(placeOf(`${IN9}/bus/16/level`)!.address, "/ch/09/mix/16/level");
   assertEquals(placeOf("console/input/48/bus/3/on")!.address, "/fxrtn/08/mix/03/on");
   assertEquals(placeOf("console/bus/3/fader")!.address, "/bus/03/mix/fader");
+  // A main and a matrix keep theirs where a bus does. A DCA is counted with one digit, and keeps its mute
+  // and fader one step higher.
+  assertEquals(
+    [
+      "main/st/fader",
+      "main/m/mute",
+      "main/st/name",
+      "mtx/6/fader",
+      "mtx/2/mute",
+      "dca/8/fader",
+      "dca/1/mute",
+      "dca/3/name",
+    ].map((k) => placeOf(`console/section/${k}`)!.address),
+    [
+      "/main/st/mix/fader",
+      "/main/m/mix/on",
+      "/main/st/config/name",
+      "/mtx/06/mix/fader",
+      "/mtx/02/mix/on",
+      "/dca/8/fader",
+      "/dca/1/on",
+      "/dca/3/config/name",
+    ],
+  );
+  assertEquals(
+    ["mtx/7/fader", "dca/9/fader", "dca/0/fader", "main/lr/fader", "fx/1/fader", "main/st/pan"].map((k) =>
+      placeOf(`console/section/${k}`)
+    ),
+    Array(6).fill(undefined),
+  );
   // A name is read and never set. Everything else can be set.
-  assertEquals(PLACES.filter((p) => !p.writable).map((p) => p.kind), Array(inputs + buses).fill("name"));
+  assertEquals(
+    PLACES.filter((p) => !p.writable).map((p) => p.kind),
+    Array(inputs + buses + 2 + 6 + 8).fill("name"),
+  );
   // Every address this driver asks about is one the pretend board has, and each is asked about once.
   const board = new PretendX32();
   assertEquals(ADDRESSES.filter((a) => !board.tree.has(a)), []);
@@ -406,8 +449,22 @@ Deno.test("something else that answers at that address is not taken for the boar
 const EQ1 = `${IN9}/own/eq/1`, GATE = `${IN9}/own/gate/settings`;
 
 Deno.test("each strip's groups of settings are named as the board nests them", () => {
-  // 14 for a channel, 7 for an aux input, 6 for an effect return, 11 for a bus.
-  assertEquals(GROUPS.length, 32 * 14 + 8 * 7 + 8 * 6 + 16 * 11);
+  // 14 for a channel, 7 for an aux input, 6 for an effect return, 11 for a bus, 10 for a main or a matrix.
+  assertEquals(GROUPS.length, 32 * 14 + 8 * 7 + 8 * 6 + 16 * 11 + (2 + 6) * 10);
+  // A section has no "own" in its name: everything it has besides its name, mute and fader is the board's.
+  assertEquals(
+    [
+      "console/section/main/st/eq/1",
+      "console/section/main/m/dyn/settings",
+      "console/section/mtx/4/dyn/filter",
+      "console/section/mtx/1/insert/settings",
+      "console/section/dca/1/eq/1",
+      "console/section/main/st/own/eq/1",
+    ].map((k) => groupOf(k)?.node),
+    ["main/st/eq/1", "main/m/dyn", "mtx/04/dyn/filter", "mtx/01/insert", undefined, undefined],
+  );
+  assertEquals(groupAround("/main/st/eq/6/g")?.key, "console/section/main/st/eq/6");
+  assertEquals([groupAround("/main/st/mix/fader"), groupAround("/dca/1/fader")], [undefined, undefined]);
   assertEquals(
     [EQ1, GATE, `${IN9}/own/gate/filter`, `${IN9}/own/eq/settings`, "console/bus/3/own/eq/6"].map((k) =>
       groupOf(k)?.node
@@ -837,8 +894,190 @@ Deno.test("in Listen a tied pair is refused like any value, and nothing is sent"
   x32.close();
 });
 
+const SEC = "console/section";
+
+Deno.test("in Listen the mains, the matrices and the DCAs are read as sections, by the board's own names for them", async () => {
+  const { board, x32, health } = joined();
+  board.move("/main/st/mix/fader", 0.75);
+  board.move("/main/m/mix/on", 0);
+  board.move("/mtx/03/config/name", "Lobby");
+  board.move("/mtx/03/mix/fader", 0.5);
+  board.move("/dca/2/config/name", "Band");
+  board.move("/dca/2/on", 0);
+  board.move("/dca/2/fader", 1);
+  board.moveGroup("main/st/eq/2", "PEQ 250.0 -3.50 2.0");
+  await x32.start(3000);
+  assertEquals(health(), ["ok"]);
+  const v = x32.values();
+  assertEquals(
+    [
+      v[`${SEC}/main/st/fader`],
+      v[`${SEC}/main/st/mute`],
+      v[`${SEC}/main/m/mute`],
+      v[`${SEC}/mtx/3/name`],
+      v[`${SEC}/mtx/3/fader`],
+      v[`${SEC}/dca/2/name`],
+      v[`${SEC}/dca/2/mute`],
+      v[`${SEC}/dca/2/fader`],
+      v[`${SEC}/dca/1/fader`],
+      v[`${SEC}/main/st/eq/2`],
+      v[`${SEC}/mtx/6/dyn/settings`],
+    ],
+    [0, false, true, "Lobby", -10, "Band", true, 10, -90, "PEQ 250.0 -3.50 2.0", DYN],
+  );
+  // A DCA has a name, a mute and a fader and nothing more that is read. An effect is not read at all.
+  assertEquals(Object.keys(v).filter((k) => k.startsWith(`${SEC}/dca/2/`)).length, 3);
+  assertEquals(Object.keys(v).filter((k) => k.startsWith(`${SEC}/fx/`)), []);
+  // Asked to set one, it refuses and sends nothing.
+  const out = await x32.set({ [`${SEC}/main/st/fader`]: -20, [`${SEC}/dca/2/mute`]: false });
+  assertEquals(Object.values(out.errors).map((e) => e.code), ["read_only", "read_only"]);
+  assertEquals([board.changes, dbAt(Number(board.at("/main/st/mix/fader")))], [[], 0]);
+  x32.close();
+});
+const DYN = "OFF COMP RMS LOG -20.0 3.0 1 0.00 10 0.00 151 POST 0 100 OFF";
+
+Deno.test("in Act a main, a matrix and a DCA are set, and what the board then holds is reported", async () => {
+  const { board, x32, told } = joined({}, "act");
+  await x32.start(3000);
+  const out = await x32.set({
+    [`${SEC}/main/st/fader`]: -10,
+    [`${SEC}/main/m/mute`]: true,
+    [`${SEC}/mtx/3/fader`]: -20.02,
+    [`${SEC}/dca/2/fader`]: 0,
+    [`${SEC}/dca/2/mute`]: true,
+    [`${SEC}/mtx/3/eq/1`]: "PEQ 250.0 -3.50 2.0",
+  });
+  assertEquals(out.errors, {});
+  const mtx = out.values[`${SEC}/mtx/3/fader`] as number;
+  assert(Math.abs(mtx + 20) < 0.1, String(mtx));
+  assertEquals(out.values, {
+    [`${SEC}/main/st/fader`]: -10,
+    [`${SEC}/main/m/mute`]: true,
+    [`${SEC}/mtx/3/fader`]: mtx,
+    [`${SEC}/dca/2/fader`]: 0,
+    [`${SEC}/dca/2/mute`]: true,
+    [`${SEC}/mtx/3/eq/1`]: "PEQ 250.0 -3.50 2.0",
+  });
+  // A fader is kept at the nearest of the board's own steps, which is the level that was asked for.
+  assertEquals(
+    [
+      dbAt(Number(board.at("/main/st/mix/fader"))),
+      board.at("/main/m/mix/on"),
+      dbAt(Number(board.at("/dca/2/fader"))),
+      board.at("/dca/2/on"),
+    ],
+    [-10, 0, 0, 0],
+  );
+  assertEquals(board.groups.get("mtx/03/eq/1"), "PEQ 250.0 -3.50 2.0");
+  // One message with a value for each thing set, and nothing else.
+  assertEquals(board.changes.map((m) => m.address).sort(), [
+    "/",
+    "/dca/2/fader",
+    "/dca/2/on",
+    "/main/m/mix/on",
+    "/main/st/mix/fader",
+    "/mtx/03/mix/fader",
+  ]);
+  // What cannot be set is refused before anything is sent.
+  board.heard.length = 0;
+  const no = await x32.set({
+    [`${SEC}/main/st/fader`]: 11,
+    [`${SEC}/main/st/name`]: "Left Right",
+    [`${SEC}/dca/2/mute`]: 1,
+    [`${SEC}/dca/9/fader`]: 0,
+    [`${SEC}/mtx/7/mute`]: true,
+    [`${SEC}/main/lr/fader`]: 0,
+    [`${SEC}/fx/1/fader`]: 0,
+    [`${SEC}/dca/2/eq/1`]: band(),
+    [`${SEC}/main/st/mix/settings`]: "ON",
+  });
+  assertEquals(no.values, {});
+  assertEquals(Object.fromEntries(Object.entries(no.errors).map(([k, e]) => [k, e.code])), {
+    [`${SEC}/main/st/fader`]: "out_of_range",
+    [`${SEC}/main/st/name`]: "read_only",
+    [`${SEC}/dca/2/mute`]: "invalid",
+    [`${SEC}/dca/9/fader`]: "unknown_key",
+    [`${SEC}/mtx/7/mute`]: "unknown_key",
+    [`${SEC}/main/lr/fader`]: "unknown_key",
+    [`${SEC}/fx/1/fader`]: "unknown_key",
+    [`${SEC}/dca/2/eq/1`]: "unknown_key",
+    [`${SEC}/main/st/mix/settings`]: "unknown_key",
+  });
+  assertEquals(board.changes, []);
+  // A fader moved at the board, and a group changed there, are passed on like any other.
+  told.changed.length = 0;
+  board.move("/dca/8/fader", 0.5);
+  board.move("/main/st/mix/on", 0);
+  board.moveGroup("main/m/dyn", DYN.replace("OFF COMP", "ON COMP"));
+  await until("they are passed on", () =>
+    told.changed.some((c) => `${SEC}/main/m/dyn/settings` in c) &&
+    told.changed.some((c) => `${SEC}/dca/8/fader` in c));
+  const heard = Object.assign({}, ...told.changed);
+  assertEquals(
+    [heard[`${SEC}/dca/8/fader`], heard[`${SEC}/main/st/mute`], heard[`${SEC}/main/m/dyn/settings`]],
+    [-10, true, DYN.replace("OFF COMP", "ON COMP")],
+  );
+  x32.close();
+});
+
+Deno.test("two matrices the board has tied are set as one, and a main and a DCA are never one of a pair", async () => {
+  for (const tells of [false, true]) {
+    const { board, x32, told } = joined({}, "act");
+    board.tellsOfTheOther = tells;
+    board.move("/config/mtxlink/1-2", 1);
+    await x32.start(3000);
+    board.heard.length = 0;
+    const out = await x32.set({
+      [`${SEC}/mtx/1/fader`]: -20,
+      [`${SEC}/mtx/2/fader`]: -20.02,
+      [`${SEC}/mtx/3/fader`]: -20,
+      [`${SEC}/mtx/4/fader`]: -20,
+      [`${SEC}/main/st/fader`]: -20,
+      [`${SEC}/main/m/fader`]: -20,
+      [`${SEC}/dca/1/fader`]: -20,
+      [`${SEC}/dca/2/fader`]: -20,
+    });
+    assertEquals(out.errors, {});
+    assertEquals(out.values[`${SEC}/mtx/1/fader`], out.values[`${SEC}/mtx/2/fader`]);
+    // One message to one of the tied pair. Everything else is its own, and is sent.
+    assertEquals(
+      board.changes.map((m) => m.address).sort(),
+      [
+        "/dca/1/fader",
+        "/dca/2/fader",
+        "/main/m/mix/fader",
+        "/main/st/mix/fader",
+        "/mtx/01/mix/fader",
+        "/mtx/03/mix/fader",
+        "/mtx/04/mix/fader",
+      ],
+      `tells ${tells}`,
+    );
+    // One of the pair set by itself: the hub hears of the other too, told by the board or not.
+    told.changed.length = 0;
+    assertEquals((await x32.set({ [`${SEC}/mtx/2/mute`]: true })).errors, {});
+    await until("the other half is passed on", () => told.changed.some((c) => `${SEC}/mtx/1/mute` in c));
+    assertEquals([board.at("/mtx/01/mix/on"), x32.values()[`${SEC}/mtx/1/mute`]], [0, true]);
+    x32.close();
+  }
+});
+
 Deno.test("where the board says which strips are tied, and the same value on the other strip of a pair", () => {
-  assertEquals(PAIRS.length, 16 + 4 + 4 + 8);
+  assertEquals(PAIRS.length, 16 + 4 + 4 + 8 + 3);
+  // Two matrices can be tied too. A main and a DCA never are.
+  assertEquals(pairAt("/config/mtxlink/5-6"), { address: "/config/mtxlink/5-6", of: "mtx", first: 5 });
+  assertEquals(otherHalf("console/section/mtx/6/fader"), {
+    key: "console/section/mtx/5/fader",
+    pair: "mtx 5",
+  });
+  assertEquals(
+    [
+      otherHalf("console/section/main/st/fader"),
+      otherHalf("console/section/dca/1/fader"),
+      otherHalf("console/section/mtx/1/eq/1"),
+    ],
+    [undefined, undefined, undefined],
+  );
   assertEquals(
     [pairAt("/config/chlink/31-32"), pairAt("/config/auxlink/1-2"), pairAt("/config/fxlink/7-8")],
     [
