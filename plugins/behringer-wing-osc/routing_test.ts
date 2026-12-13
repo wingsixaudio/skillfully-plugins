@@ -299,3 +299,62 @@ Deno.test("a name is set, cut to what the board keeps, and what feeds an input i
   );
   wing.close();
 });
+
+Deno.test("a label's color and picture are read, set and heard under the shared names, as the board's numbers", async () => {
+  const { board, wing, told } = joined();
+  board.move("/ch/9/col", 9);
+  board.move("/ch/9/icon", 105);
+  board.move("/dca/2/col", 14);
+  wing.setMode("act");
+  wing.subscribe = true;
+  await wing.start(5000);
+  const v = wing.values();
+  // The board's number is the word, written out. It is not turned into anything.
+  assertEquals(
+    [
+      v[`${IN9}/color`],
+      v[`${IN9}/icon`],
+      v[`${BUS3}/color`],
+      v["console/section/dca/2/color"],
+      v[`${MAIN1}/icon`],
+    ],
+    ["9", "105", "1", "14", "0"],
+  );
+  // A mute group and an effect have no label, and nothing is said of one.
+  assert(!("console/section/mgrp/1/color" in v) && !("console/section/fx/1/icon" in v));
+  assertEquals([placeOf(`${IN9}/color`)?.address, placeOf(`${MAIN1}/icon`)?.address], [
+    "/ch/9/col",
+    "/main/1/icon",
+  ]);
+
+  const done = await wing.set({
+    [`${IN9}/color`]: "12",
+    [`${BUS3}/icon`]: "503",
+    "console/section/mtx/1/color": "18",
+    // Not one of the board's colors, not a number written as the board writes it, and not a word at all.
+    [`${IN9}/icon`]: "1000",
+    [`${BUS3}/color`]: "0",
+    "console/input/10/color": 3,
+  });
+  assertEquals(done.values, {
+    [`${IN9}/color`]: "12",
+    [`${BUS3}/icon`]: "503",
+    "console/section/mtx/1/color": "18",
+  });
+  assertEquals(Object.keys(done.errors).sort(), [
+    "console/bus/3/color",
+    "console/input/10/color",
+    `${IN9}/icon`,
+  ]);
+  // The board is sent a number, as it keeps one.
+  assertEquals([board.at("/ch/9/col"), board.at("/bus/3/icon"), board.at("/mtx/1/col")], [12, 503, 18]);
+  assertEquals([board.at("/ch/9/icon"), board.at("/bus/3/col")], [105, 1]);
+
+  // Changed at the board, it is heard as it happens.
+  told.changed.length = 0;
+  board.move("/ch/9/icon", 200);
+  const heard = () => Object.assign({}, ...told.changed) as Values;
+  for (let i = 0; i < 200 && !(`${IN9}/icon` in heard()); i++) await new Promise((r) => setTimeout(r, 5));
+  assertEquals(heard()[`${IN9}/icon`], "200");
+  wing.close();
+});

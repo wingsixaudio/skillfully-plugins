@@ -3,7 +3,7 @@
   "id": "behringer-wing-osc",
   "name": "Skillfully Behringer WING Integration",
   "description": "Talks to a Behringer WING directly over OSC. Reads every input and bus whole: name, mute, fader, sends and where each is taken, what goes to each main and matrix, whether it is stereo, which DCAs it is in, and every other setting under the board's own names. Reads the mains, matrices, DCAs, effects and mute groups, and says what each is. Sets them once the device is put in Act. In Listen it only asks the board questions.",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
@@ -50,7 +50,10 @@
           ]
         },
         "groups": true,
-        "rename": true
+        "rename": true,
+        "color": true,
+        "icon": true,
+        "relabel": true
       },
       "sections": true,
       "taps": [
@@ -91,10 +94,16 @@
           ]
         },
         "groups": true,
-        "rename": true
+        "rename": true,
+        "color": true,
+        "icon": true,
+        "relabel": true
       },
       "rename": true,
-      "source": true
+      "source": true,
+      "color": true,
+      "icon": true,
+      "relabel": true
     }
   },
   "permissions": {

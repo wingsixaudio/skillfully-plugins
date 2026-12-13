@@ -77,6 +77,10 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     to: { level: LEVEL, taps: ["pre", "post"] },
     groups: true,
     rename: true,
+    // Its label has a color and a picture, which can be set. Neither is promised: the board may leave one out.
+    color: true,
+    icon: true,
+    relabel: true,
   });
   for (let b = 1; b <= buses; b++) {
     promised.push(`console/bus/${b}/name`, `console/bus/${b}/mute`, `console/bus/${b}/fader`);
@@ -234,7 +238,7 @@ Deno.test("the board's own settings are named by their group and the rest, and n
   assertEquals(ownKey(CH9, "send.3.pon"), `${IN9}/own/send/3.pon`);
   assertEquals(ownKey(CH9, "send.MX1.plink"), `${IN9}/own/send/MX1.plink`);
   assertEquals(ownKey(CH9, "in.set.trim"), `${IN9}/own/in/set.trim`);
-  assertEquals(ownKey(CH9, "col"), `${IN9}/own/strip/col`);
+  assertEquals(ownKey(CH9, "led"), `${IN9}/own/strip/led`);
   for (
     const shared of [
       "name",
@@ -248,6 +252,8 @@ Deno.test("the board's own settings are named by their group and the rest, and n
       "main.4.pre",
       "send.MX1.lvl",
       "send.MX8.mode",
+      "col",
+      "icon",
     ]
   ) {
     assertEquals(ownKey(CH9, shared), undefined, shared);
@@ -262,7 +268,7 @@ Deno.test("the board's own settings are named by their group and the rest, and n
   assertEquals(ownAt(`${IN9}/own/in/set.$g`), undefined);
   assertThrows(() => settingsOut([["in.set.$g", "10"]]));
   // And back again.
-  for (const within of ["eq.1g", "send.3.pon", "send.MX1.plink", "in.set.trim", "col", "tags"]) {
+  for (const within of ["eq.1g", "send.3.pon", "send.MX1.plink", "in.set.trim", "led", "tags"]) {
     assertEquals(ownAt(ownKey(CH9, within)!), { strip: CH9, within });
   }
   // A bus's own settings are named the same way, under the bus. Its name, mute and fader have shared names.
@@ -280,8 +286,9 @@ Deno.test("the board's own settings are named by their group and the rest, and n
   // group goes under the board's word for the section.
   assertEquals(ownKey(FX2, "mdl"), "console/section/fx/2/fx/mdl");
   assertEquals(ownKey(FX2, "1"), "console/section/fx/2/fx/1");
-  // A DCA's name, mute and fader have shared names. The rest of it is the board's own.
-  assertEquals(ownKey(stripAt("/dca/1")!, "col"), "console/section/dca/1/dca/col");
+  // A DCA's name, mute, fader and label have shared names. The rest of it is the board's own.
+  assertEquals(ownKey(stripAt("/dca/1")!, "led"), "console/section/dca/1/dca/led");
+  assertEquals(ownKey(stripAt("/dca/1")!, "col"), undefined);
   assertEquals(ownKey(stripAt("/dca/1")!, "fdr"), undefined);
   assertEquals(ownKey(stripAt("/mgrp/1")!, "mute"), undefined);
   // An effect has no mute or fader of that meaning, so whatever it calls by those names stays its own.
@@ -352,7 +359,10 @@ Deno.test("it reads every input, bus and section with one question each, and in 
   assertEquals(v[`${IN9}/own/gate/ratio`], "1:3");
   assertEquals(v[`${IN9}/own/send/3.pon`], "0");
   assertEquals(v[`${IN9}/own/send/MX1.plink`], "0");
-  assertEquals(v[`${IN9}/own/strip/col`], "1");
+  assertEquals(v[`${IN9}/own/strip/led`], "0");
+  // A label's color and picture go under the names every board shares, as the board's own number.
+  assertEquals([v[`${IN9}/color`], v[`${IN9}/icon`]], ["1", "0"]);
+  assert(!(`${IN9}/own/strip/col` in v) && !(`${IN9}/own/strip/icon` in v));
   assertEquals(v[`${IN9}/own/in/conn.grp`], "OFF");
   // Nothing is offered twice, and an aux input has no gate to offer.
   for (const twice of ["strip/mute", "strip/name", "strip/fdr", "send/1.lvl", "send/1.on", "send/1.pan"]) {
@@ -380,7 +390,7 @@ Deno.test("it reads every input, bus and section with one question each, and in 
   );
   assertEquals(
     [
-      v["console/section/dca/1/dca/col"],
+      v["console/section/dca/1/color"],
       v["console/section/main/1/eq/on"],
       v["console/section/mtx/8/dir/tap"],
     ],
