@@ -3,7 +3,8 @@
 A driver that lets a Skillfully hub talk to a Behringer WING directly, over OSC. It offers the hub's `console`
 capability: every input's name, mute, fader and sends, and every other setting the board keeps for an input,
 under the board's own names. It reads every bus the same way, and the board's mains, matrices, DCAs, effects
-and mute groups.
+and mute groups. It says what each of those is, where each send is taken, what goes to what, which strips are
+stereo and which control groups each is in, in the words every board shares.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Behringer or Music Tribe, and uses
 their names only to say what it connects to.
@@ -18,19 +19,32 @@ Listen either. This is the same rule held a second time, at the board.
 
 It asks the board to hand over each input whole: every setting the board would keep for it in a snapshot,
 about 265 for a channel, in one answer. It asks the same of each bus and each other section. Reading the whole
-board is 117 questions: who is there, 48 inputs, 16 buses and 52 other sections. Then two for each input's
-preamp.
+board is 117 questions: who is there, 48 inputs, 16 buses and 52 other sections. Then three for each input:
+two for its preamp, and one for whether it is mono or stereo.
 
-Six kinds of setting have a name every board shares, so a screen made for any board can use them:
+These settings have a name every board shares, so a screen, a rule or a skill made for any board can use them:
 
-| On the board     | On the hub                                     |
-| ---------------- | ---------------------------------------------- |
-| `name`           | `console/input/<n>/name`                       |
-| `mute`           | `console/input/<n>/mute`                       |
-| `fdr`            | `console/input/<n>/fader`, in dB               |
-| `send.<bus>.lvl` | `console/input/<n>/bus/<bus>/level`, in dB     |
-| `send.<bus>.pan` | `console/input/<n>/bus/<bus>/pan`, -100 to 100 |
-| `send.<bus>.on`  | `console/input/<n>/bus/<bus>/on`               |
+| On the board                   | On the hub                                                  |
+| ------------------------------ | ----------------------------------------------------------- |
+| `name`                         | `console/input/<n>/name`                                    |
+| `mute`                         | `console/input/<n>/mute`                                    |
+| `fdr`                          | `console/input/<n>/fader`, in dB                            |
+| `send.<bus>.lvl`               | `console/input/<n>/bus/<bus>/level`, in dB                  |
+| `send.<bus>.pan`               | `console/input/<n>/bus/<bus>/pan`, -100 to 100              |
+| `send.<bus>.on`                | `console/input/<n>/bus/<bus>/on`                            |
+| `send.<bus>.mode`              | `console/input/<n>/bus/<bus>/tap`: `pre`, `post` or `group` |
+| `main.<m>.on`, `lvl`, `pre`    | `console/input/<n>/to/main/<m>/on`, `level`, `tap`          |
+| `send.MX<x>.on`, `lvl`, `mode` | `console/input/<n>/to/mtx/<x>/on`, `level`, `tap`           |
+| `in.set.$mode`                 | `console/input/<n>/width`: `mono`, `stereo` or `mid-side`   |
+| `tags`                         | `console/input/<n>/in/dca/<d>`, for each of 16 DCAs         |
+
+A board's word becomes the hub's: `PRE`, `POST` and `GRP` are `pre`, `post` and `group`, and the switch that
+sends something to a main before the fader is `pre` when it is on and `post` when it is off.
+
+**Which DCAs a strip is in is read and not set.** The board keeps that as tags, `#D1` to `#D16`, in one line
+of text with whatever else is written there. The driver reads them. How the board wants that line written back
+is not in the document this driver is written from, so it does not write it. The line itself is still among
+the board's own settings, `own/strip/tags`, as the board wrote it.
 
 Channels 1 to 40 are inputs 1 to 40, and the 8 aux inputs are 41 to 48. A level at the bottom of its range,
 -144, is what the board shows as -oo.
@@ -44,7 +58,7 @@ group and the rest is its name:
 | `flt.hcf`     | `console/input/<n>/own/flt/hcf`     | `10k02`     |
 | `dyn.mdl`     | `console/input/<n>/own/dyn/mdl`     | `COMP`      |
 | `gate.ratio`  | `console/input/<n>/own/gate/ratio`  | `1:3`       |
-| `send.3.mode` | `console/input/<n>/own/send/3.mode` | `PRE`       |
+| `send.3.pon`  | `console/input/<n>/own/send/3.pon`  | `0`         |
 | `in.conn.grp` | `console/input/<n>/own/in/conn.grp` | `LCL`       |
 | `col`         | `console/input/<n>/own/strip/col`   | `1`         |
 
@@ -53,36 +67,53 @@ not keep a list of them: whatever the board hands over is what is offered. So a 
 or compressor model is still read whole. A setting directly on an input, with no group of its own on the
 board, is put in the group `strip`.
 
-That includes the filter, gate, EQ and dynamics, the sends' modes, the sends to the mains and the matrices,
-the insert points, and which source feeds the input.
+That includes the filter, gate, EQ and dynamics, the insert points, and which source feeds the input.
 
 ## The buses
 
-A bus is handed over whole like an input. Its name, mute and fader have shared names, and everything else is
-passed on as the board's own, named the same way an input's are:
+A bus is handed over whole like an input. Its name, mute and fader have shared names, and so have what it
+sends on to the mains and the matrices, whether it is mono or stereo, and which DCAs it is in. Everything else
+is passed on as the board's own, named the same way an input's are:
 
-| On the board | On the hub                          |
-| ------------ | ----------------------------------- |
-| `name`       | `console/bus/<n>/name`              |
-| `mute`       | `console/bus/<n>/mute`              |
-| `fdr`        | `console/bus/<n>/fader`, in dB      |
-| `eq.2g`      | `console/bus/<n>/own/eq/2g`         |
-| `busmono`    | `console/bus/<n>/own/strip/busmono` |
+| On the board                  | On the hub                                                         |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `name`                        | `console/bus/<n>/name`                                             |
+| `mute`                        | `console/bus/<n>/mute`                                             |
+| `fdr`                         | `console/bus/<n>/fader`, in dB                                     |
+| `eq.2g`                       | `console/bus/<n>/own/eq/2g`                                        |
+| `busmono`                     | `console/bus/<n>/own/strip/busmono`                                |
+| `busmono`                     | `console/bus/<n>/width`: `stereo`, or `mono` when the switch is on |
+| `main.<m>.on`, `lvl`, `pre`   | `console/bus/<n>/to/main/<m>/on`, `level`, `tap`                   |
+| `send.MX<x>.on`, `lvl`, `pre` | `console/bus/<n>/to/mtx/<x>/on`, `level`, `tap`                    |
+| `tags`                        | `console/bus/<n>/in/dca/<d>`                                       |
 
-A bus's sends to the mains and the matrices are among its own settings.
+The mono switch is passed on both ways: as what the hub calls width, which is read, and as the board's own
+setting, which can be set. What a bus sends to another bus is among its own settings.
 
 ## The other sections
 
 The mains, matrices, DCAs, effects and mute groups are read the same way and passed on under the board's own
-word for each: `main` 1 to 4, `mtx` 1 to 8, `dca` 1 to 16, `fx` 1 to 16 and `mgrp` 1 to 8. The hub has no
-shared names for anything in them, so every setting is the board's own:
+word for each: `main` 1 to 4, `mtx` 1 to 8, `dca` 1 to 16, `fx` 1 to 16 and `mgrp` 1 to 8.
 
-| On the board      | On the hub                         | For example |
-| ----------------- | ---------------------------------- | ----------- |
-| `/fx/2` `mdl`     | `console/section/fx/2/fx/mdl`      | `PLATE`     |
-| `/dca/1` `fdr`    | `console/section/dca/1/dca/fdr`    | `-oo`       |
-| `/main/1` `eq.2g` | `console/section/main/1/eq/2g`     | `-3.5`      |
-| `/mgrp/8` `mute`  | `console/section/mgrp/8/mgrp/mute` | `0`         |
+Each says what kind of thing it is in the words every board shares, so nothing has to know this board's names
+to find its mains or its control groups:
+
+| The board's word | `console/section/<word>/<n>/kind` | Also has, under shared names                                                       |
+| ---------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
+| `main`           | `main`                            | `name`, `mute`, `fader`, `width`, `to/mtx/<x>/on`, `level` and `tap`, `in/dca/<d>` |
+| `mtx`            | `matrix`                          | `name`, `mute`, `fader`, `width`, `in/dca/<d>`                                     |
+| `dca`            | `group`                           | `name`, `mute`, `fader`                                                            |
+| `mgrp`           | `mute-group`                      | `name`, `mute`                                                                     |
+| `fx`             | `effect`                          |                                                                                    |
+
+Every other setting of a section is the board's own:
+
+| On the board       | On the hub                      | For example |
+| ------------------ | ------------------------------- | ----------- |
+| `/fx/2` `mdl`      | `console/section/fx/2/fx/mdl`   | `PLATE`     |
+| `/dca/1` `col`     | `console/section/dca/1/dca/col` | `1`         |
+| `/main/1` `eq.2g`  | `console/section/main/1/eq/2g`  | `-3.5`      |
+| `/mtx/8` `dir.tap` | `console/section/mtx/8/dir/tap` | `PRE`       |
 
 A setting with no group of its own on the board goes in a group named for the section. An effect has whatever
 settings its model has: a slot given a different effect is read whole, with different settings.
@@ -177,6 +208,18 @@ The buses and the other sections rest on less. The documentation lists what a bu
 mute group and an effect have, and shows a whole effect being handed over. It does not show one of the others
 being handed over, and which settings are in each group of a bus is taken from a channel's. The first reading
 of a real board, in Listen, is what will show whether each of them answers.
+
+Version 0.4.0 rests on the document in these places, and on a guess where it says nothing:
+
+- **Stereo.** An input's `in/set/$mode` is read as mono, stereo or mid-side. A bus, a main and a matrix are
+  taken to be stereo unless their mono switch is on. The document lists the switch and does not say more.
+- **Tags.** The document says `#D1` to `#D16` put a strip in a DCA. It does not show a line of tags with more
+  than one in it, or how the board hands one over. The pretend board puts a line with a comma in single
+  quotes. If a real board does not, that strip is not handed over whole, the device's status says so, and its
+  names, mutes, faders and sends are still read one at a time.
+- **Mute groups.** What puts a strip in a mute group is not in the document, so it is not read.
+- **Meters.** The board does not send them over OSC. They come over its other connection, which this driver
+  does not open yet.
 
 To try it without a board:
 

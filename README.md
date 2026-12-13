@@ -4,6 +4,12 @@ What a team can add to a [Skillfully](https://github.com/wingsixaudio/skillfully
 equipment, screens for their people, and skills for an agent. Everything here arrived as a pull request, was
 checked on a machine its author does not control, and runs sandboxed on the hub.
 
+## What it offers today
+
+Drivers for a Behringer X32 or Midas M32, a Behringer WING and Planning Center Services, and three skills for
+a hub's agent. [`plugins/`](plugins/) lists each with what it does and how far it has been tried on real
+equipment. A hub shows the same list on its own settings page.
+
 ## What is in here
 
 | Folder     | What it holds                                                                            |

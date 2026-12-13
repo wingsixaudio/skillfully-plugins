@@ -1,6 +1,6 @@
 // What a WING is, as far as this driver reads it: where the values the hub has shared names for live on the
 // board, how the board hands over a whole input, bus or other section at once, and how it writes its answers. Addresses and formats
-// are from Patrick-Gilles Maillot's "WING Remote Protocols" (firmware 3.0.5). Value names on the hub's side
+// are from Patrick-Gilles Maillot's "WING Remote Protocols" (firmware 3.0.5 and 3.1.3). Value names on the hub's side
 // come from the platform's capabilities/console.json.
 //
 // A setting the hub has a shared name for is a row of SHARED. Every other setting is passed on under the
@@ -27,19 +27,60 @@ export const SECTIONS: [sort: string, count: number][] = [
   ["mgrp", 8],
 ];
 
+/**
+ * What each of the board's sorts of section is, in the words every board shares. The board's own word for a
+ * sort stays its name on the hub. This is what a screen, a rule or an agent goes by.
+ */
+export const KIND: Record<string, string> = {
+  main: "main",
+  mtx: "matrix",
+  dca: "group",
+  fx: "effect",
+  mgrp: "mute-group",
+};
+const MAINS = 4, MATRICES = 8;
+/** The board's control groups. A strip is put in one with a tag: #D1 to #D16. */
+export const DCAS = 16;
+
 /** A level in dB. The board writes its lowest level as -oo and holds it as -144. */
 export const LEVEL = { min: -144, max: 10 };
 
+/** The board's word for something, and the hub's word for the same thing. */
+type Words = [board: string, hub: string][];
+/** Where an input's send is taken: before the fader, after it, or as a group. */
+const TAPS: Words = [["PRE", "pre"], ["POST", "post"], ["GRP", "group"]];
+/** Where the board has only a switch for it: on is before the fader. */
+const PRE: Words = [["0", "post"], ["1", "pre"]];
+/** A bus, a main and a matrix are stereo unless their mono switch is on. */
+const MONO: Words = [["0", "stereo"], ["1", "mono"]];
+/** An input is what its source is. */
+const MODE: Words = [["M", "mono"], ["ST", "stereo"], ["M/S", "mid-side"]];
+
 interface Shared {
   /** What it is a setting of. */
-  on: "input" | "bus";
-  /** The end of the hub's key, after console/input/<n>/ or console/bus/<n>/. */
+  on: "input" | "bus" | "section";
+  /** For a section: which of the board's sorts have it. */
+  sorts?: string[];
+  /** The end of the hub's key, after console/input/<n>/, console/bus/<n>/ or console/section/<sort>/<n>/. */
   key: string;
   /** The setting's name on the board, from the input down, with dots: as the board writes it in a handover. */
   at: string;
   kind: "text" | "number" | "boolean";
   /** One for each bus. */
   perBus?: boolean;
+  /** One for each of this many of something else: {n} in the key and in the name. */
+  each?: number;
+  /** For text that is one of a few words: the board's word for each, and the hub's. */
+  words?: Words;
+  /**
+   * Reported where the board has it, and not promised: nothing is said of it before the board has, and one
+   * the board leaves out is not counted as missing.
+   */
+  loose?: boolean;
+  /** Also passed on among the board's own settings, under the board's name, where it can be set. */
+  also?: boolean;
+  /** Every input has one, and the board does not hand it over with the input: it is asked for by its address. */
+  apart?: boolean;
   writable?: boolean;
   min?: number;
   max?: number;
@@ -93,6 +134,42 @@ const SHARED: Shared[] = [
     writable: true,
     unread: false,
   },
+  {
+    on: "input",
+    key: "bus/{bus}/tap",
+    at: "send.{bus}.mode",
+    kind: "text",
+    words: TAPS,
+    perBus: true,
+    writable: true,
+    unread: "post",
+  },
+  // An input is mono, stereo or mid-side as its source is. The board says so at an address of its own, and
+  // does not hand it over with the input.
+  { on: "input", key: "width", at: "in.set.$mode", kind: "text", words: MODE, unread: "mono", apart: true },
+  { on: "bus", key: "width", at: "busmono", kind: "text", words: MONO, also: true, unread: "stereo" },
+  // What an input and a bus go to: each main and each matrix, with a switch, a level, and where it is taken.
+  ...(["input", "bus"] as const).flatMap((on): Shared[] => [
+    ...feeds(on, "main", "main.{n}", MAINS, PRE, "pre"),
+    ...feeds(on, "mtx", "send.MX{n}", MATRICES, on === "input" ? TAPS : PRE, on === "input" ? "mode" : "pre"),
+  ]),
+  // A main goes to each matrix the same way.
+  ...feeds("section", "mtx", "send.MX{n}", MATRICES, PRE, "pre").map((f) => ({ ...f, sorts: ["main"] })),
+  // A main, a matrix and a DCA have a name, a mute and a fader that mean what an input's do. A mute group
+  // has a name and a mute.
+  ...strips(["main", "mtx", "dca"], true),
+  ...strips(["mgrp"], false),
+  {
+    on: "section",
+    sorts: ["main", "mtx"],
+    key: "width",
+    at: "busmono",
+    kind: "text",
+    words: MONO,
+    also: true,
+    loose: true,
+    unread: "stereo",
+  },
   // The preamp that feeds the input, where one does. The board keeps these apart from the input's own
   // settings: they are not in what it hands over, and nothing sets them unless it is asked to by name.
   {
@@ -115,6 +192,44 @@ const SHARED: Shared[] = [
     sometimes: true,
   },
 ];
+
+/** What goes from a strip into each of some mixes: a switch, a level, and where it is taken. */
+function feeds(
+  on: Shared["on"],
+  sort: string,
+  at: string,
+  each: number,
+  words: Words,
+  tap: string,
+): Shared[] {
+  const to = `to/${sort}/{n}`;
+  const one = { on, each, loose: true, writable: true };
+  return [
+    { ...one, key: `${to}/on`, at: `${at}.on`, kind: "boolean", unread: false },
+    { ...one, key: `${to}/level`, at: `${at}.lvl`, kind: "number", ...LEVEL, unread: LEVEL.min },
+    { ...one, key: `${to}/tap`, at: `${at}.${tap}`, kind: "text", words, unread: "post" },
+  ];
+}
+
+/** The name and mute a section has itself, and its fader where it has one. */
+function strips(sorts: string[], fader: boolean): Shared[] {
+  const one = { on: "section" as const, sorts, loose: true };
+  return [
+    { ...one, key: "name", at: "name", kind: "text", unread: "" },
+    { ...one, key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
+    ...(fader
+      ? [{
+        ...one,
+        key: "fader",
+        at: "fdr",
+        kind: "number" as const,
+        writable: true,
+        ...LEVEL,
+        unread: LEVEL.min,
+      }]
+      : []),
+  ];
+}
 
 /**
  * Something the board hands over whole: one of the hub's inputs, a bus, or another section of the board.
@@ -144,6 +259,11 @@ export interface Place {
   max?: number;
   unread: Value;
   sometimes: boolean;
+  /** For text that is one of a few words: the board's word for each, and the hub's. */
+  words?: Words;
+  loose: boolean;
+  /** Not in what the board hands over: asked for at its own address. */
+  apart: boolean;
 }
 
 /** The board's own address of one of the hub's inputs. */
@@ -189,13 +309,27 @@ export function stripAt(address: string): Strip | undefined {
 
 /** Every value with a shared name, one input or bus at a time. */
 export const PLACES: Place[] = [];
+/** The board's sort of a section, from its address: /mtx/3 is mtx. */
+export const sortOf = (s: Strip) => (s.sort === "section" ? s.at.split("/")[1] : s.sort);
+/**
+ * The names within each sort of strip that the hub has shared names for, and so are not passed on as the
+ * board's own. One that is passed on both ways is not among them.
+ */
+const WITHIN = new Map<string, Set<string>>();
+const BY_STRIP = new Map<string, Place[]>();
 for (const s of STRIPS) {
+  const taken = WITHIN.get(sortOf(s)) ?? new Set<string>();
+  WITHIN.set(sortOf(s), taken);
+  const places: Place[] = [];
+  BY_STRIP.set(s.at, places);
   for (const f of SHARED) {
-    if (f.on !== s.sort) continue;
-    for (let bus = 1; bus <= (f.perBus ? BUSES : 1); bus++) {
-      const within = f.at.replace("{bus}", String(bus));
-      PLACES.push({
-        key: `${s.base}/${f.key.replace("{bus}", String(bus))}`,
+    if (f.on !== s.sort || (f.sorts && !f.sorts.includes(sortOf(s)))) continue;
+    for (let n = 1; n <= (f.perBus ? BUSES : f.each ?? 1); n++) {
+      const fill = (t: string) => t.replace("{bus}", String(n)).replace("{n}", String(n));
+      const within = fill(f.at);
+      if (!f.also) taken.add(within);
+      places.push({
+        key: `${s.base}/${fill(f.key)}`,
         strip: s.at,
         within,
         address: `${s.at}/${within.replaceAll(".", "/")}`,
@@ -205,29 +339,44 @@ for (const s of STRIPS) {
         ...(f.max === undefined ? {} : { max: f.max }),
         unread: f.unread,
         sometimes: !!f.sometimes,
+        ...(f.words ? { words: f.words } : {}),
+        loose: !!f.loose,
+        apart: !!f.apart || !!f.sometimes,
       });
     }
   }
+  PLACES.push(...places);
 }
 
 /** What the hub is told about every value it is promised, before the board has answered for it. */
 export const unread = (): Values =>
-  Object.fromEntries(PLACES.filter((p) => !p.sometimes).map((p) => [p.key, p.unread]));
+  Object.fromEntries(PLACES.filter((p) => !p.sometimes && !p.loose).map((p) => [p.key, p.unread]));
 
 const BY_KEY = new Map(PLACES.map((p) => [p.key, p]));
 const BY_ADDRESS = new Map(PLACES.map((p) => [p.address, p]));
-/** The names within an input, and within a bus, that the hub has shared names for. */
-const WITHIN: Record<string, Set<string>> = { input: new Set(), bus: new Set(), section: new Set() };
-for (const f of SHARED) {
-  for (let bus = 1; bus <= (f.perBus ? BUSES : 1); bus++) {
-    WITHIN[f.on].add(f.at.replace("{bus}", String(bus)));
-  }
-}
 
 export const placeOf = (key: string): Place | undefined => BY_KEY.get(key);
 export const placeAt = (address: string): Place | undefined => BY_ADDRESS.get(address);
-/** The shared values of one input or bus, by its address. */
-export const placesOf = (at: string): Place[] => PLACES.filter((p) => p.strip === at);
+/** The shared values of one input, bus or section, by its address. */
+export const placesOf = (at: string): Place[] => BY_STRIP.get(at) ?? [];
+
+/**
+ * Which control groups a strip is in, from the tags the board keeps for it: #D1 to #D16, with whatever else
+ * the board or a person wrote beside them. Read only: how the board wants tags written back is not in the
+ * document this driver is written from.
+ */
+export function groupsIn(tags: string): Set<number> {
+  const out = new Set<number>();
+  for (const m of tags.matchAll(/#D([1-9][0-9]?)(?![0-9])/g)) {
+    if (Number(m[1]) <= DCAS) out.add(Number(m[1]));
+  }
+  return out;
+}
+/** The sorts of strip that can be in a control group: everything that carries sound. */
+export const grouped = (s: Strip): boolean => s.sort !== "section" || ["main", "mtx"].includes(sortOf(s));
+/** One of the hub's names for whether a strip is in a control group. */
+export const MEMBER =
+  /^console\/(?:(?:input|bus)\/[1-9][0-9]?|section\/[a-z]+\/[1-9][0-9]?)\/in\/dca\/[1-9][0-9]?$/;
 
 /** Two decimals: enough for anything the board shows, and it drops the noise of a 32-bit decimal. */
 const tidy = (n: number) => Math.round(n * 100) / 100;
@@ -241,6 +390,8 @@ function numberIn(shown: string): number | undefined {
 
 function fits(place: Place, v: Value | undefined): Value | undefined {
   if (v === undefined) return undefined;
+  // One of a few words: the hub's word for the board's. A word this driver does not know is not passed on.
+  if (place.words) return place.words.find(([board]) => board === String(v))?.[1];
   if (place.kind === "text") return typeof v === "string" && v.length <= 64 ? v : undefined;
   if (place.kind === "boolean") return v === 0 || v === 1 ? v === 1 : undefined;
   if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
@@ -258,8 +409,10 @@ function fits(place: Place, v: Value | undefined): Value | undefined {
  */
 export function valueIn(place: Place, args: Arg[]): Value | undefined {
   if (!args.length) return undefined;
-  if (place.kind === "text") return args[0].type === "s" ? fits(place, args[0].value) : undefined;
   const last = args[args.length - 1];
+  // A word comes as text. A switch that stands for one of two words comes as a number, last.
+  if (place.words) return fits(place, args[0].type === "s" && args.length === 1 ? args[0].value : last.value);
+  if (place.kind === "text") return args[0].type === "s" ? fits(place, args[0].value) : undefined;
   return fits(place, last.type === "s" ? numberIn(last.value) : last.value);
 }
 
@@ -271,6 +424,16 @@ export function valueShown(place: Place, shown: string): Value | undefined {
 /** What to send to one value's own address to set it. */
 export function toSet(value: number | boolean): Arg[] {
   return typeof value === "boolean" ? [whole(value ? 1 : 0)] : [decimal(tidy(value))];
+}
+
+/**
+ * The same for a value that is one of a few words: the board's word for it, or the number of the switch that
+ * stands for it. Undefined for a word this board has nothing for.
+ */
+export function wordToSet(place: Place, word: string): Arg[] | undefined {
+  const board = place.words?.find(([, hub]) => hub === word)?.[0];
+  if (board === undefined) return undefined;
+  return /^[0-9]+$/.test(board) ? [whole(Number(board))] : [text(board)];
 }
 
 // --- A whole input, bus or section at once ---
@@ -367,7 +530,7 @@ export function settingsOut(settings: [name: string, value: string][]): string {
  */
 export function ownKey(strip: Strip, within: string): string | undefined {
   // A name with a $ in it is one of the board's passing or read-only values. The hub has no name for those.
-  if (WITHIN[strip.sort].has(within) || within.includes("$")) return undefined;
+  if (WITHIN.get(sortOf(strip))?.has(within) || within.includes("$")) return undefined;
   const dot = within.indexOf(".");
   const [group, setting] = dot < 0 ? [strip.loose, within] : [within.slice(0, dot), within.slice(dot + 1)];
   // A group the board names the same as the one loose settings go in could not be told from it on the way back.
