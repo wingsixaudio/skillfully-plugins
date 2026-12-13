@@ -76,6 +76,7 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     width: true,
     to: { level: LEVEL, taps: ["pre", "post"] },
     groups: true,
+    rename: true,
   });
   for (let b = 1; b <= buses; b++) {
     promised.push(`console/bus/${b}/name`, `console/bus/${b}/mute`, `console/bus/${b}/fader`);
@@ -389,11 +390,11 @@ Deno.test("it reads every input, bus and section with one question each, and in 
   // switch of a bus, a main and a matrix is two: the board's own, and whether the strip is mono or stereo.
   // Then what the driver works out or asks for apart: what kind of thing each section is, which of 16
   // control groups each strip that carries sound is in, a preamp's two for the 24 channels that have one,
-  // and whether each input is mono or stereo.
+  // whether each input is mono or stereo, and what feeds each input.
   const handed = [...board.strips.values()].reduce((n, names) => n + names.length, 0);
   assertEquals(
     Object.keys(v).length,
-    handed + (16 + 4 + 8) + 52 + 16 * (48 + 16 + 4 + 8) + 24 * 2 + 48,
+    handed + (16 + 4 + 8) + 52 + 16 * (48 + 16 + 4 + 8) + 24 * 2 + 48 + 48,
   );
   assertEquals(health(), ["ok"]);
   assertEquals(told.events, [["console.connected", {
@@ -465,7 +466,8 @@ Deno.test("in Act it sets a value and reports what the board then holds", async 
   const no = await wing.set({
     [LEVEL_9_1]: 60,
     [`${IN9}/bus/1/pan`]: -101,
-    [`${IN9}/name`]: "Mine",
+    [`${IN9}/name`]: "Mine\tnow",
+    [`${IN9}/source`]: "LCL 2",
     "console/input/49/bus/1/level": 0,
     [`${IN9}/bus/4/level`]: "loud",
     [`${IN9}/bus/5/level`]: NaN,
@@ -474,7 +476,8 @@ Deno.test("in Act it sets a value and reports what the board then holds", async 
   assertEquals(Object.fromEntries(Object.entries(no.errors).map(([k, e]) => [k, e.code])), {
     [LEVEL_9_1]: "out_of_range",
     [`${IN9}/bus/1/pan`]: "out_of_range",
-    [`${IN9}/name`]: "read_only",
+    [`${IN9}/name`]: "invalid",
+    [`${IN9}/source`]: "unknown_key",
     "console/input/49/bus/1/level": "unknown_key",
     [`${IN9}/bus/4/level`]: "invalid",
     [`${IN9}/bus/5/level`]: "invalid",
@@ -632,7 +635,7 @@ Deno.test("a bus and an effect are set like an input: a shared value by its addr
     "console/section/fx/2/fx/dcy": "3",
     "console/section/fx/2/fx/mdl": "HALL",
     "console/section/dca/1/mute": true,
-    "console/bus/3/name": "Mine",
+    "console/bus/3/name": 3,
     "console/section/fx/2/fx/no-such": "1",
     "console/section/fx/2/par/time": "1",
     "console/section/lamp/1/lamp/on": "1",
@@ -650,7 +653,7 @@ Deno.test("a bus and an effect are set like an input: a shared value by its addr
   assertEquals(
     Object.fromEntries(Object.entries(done.errors).map(([k, e]) => [k, e.code])),
     {
-      "console/bus/3/name": "read_only",
+      "console/bus/3/name": "invalid",
       "console/section/fx/2/fx/no-such": "unknown_key",
       "console/section/fx/2/par/time": "unknown_key",
       "console/section/lamp/1/lamp/on": "unknown_key",
@@ -804,7 +807,8 @@ Deno.test("a board that is not there is reported, and read once it is", async ()
   assertEquals(health()![0], "down");
   assert(health()![1]!.startsWith("No answer from the board."));
   assertEquals(wing.values()[LEVEL_9_1], -144, "nothing is known about it yet");
-  assertEquals(Object.keys(wing.values()).length, PROMISED.length, "and none of its own settings");
+  // Everything promised, and what feeds each input, which is not known until the board hands an input over.
+  assertEquals(Object.keys(wing.values()).length, PROMISED.length + 48, "and none of its own settings");
   assertEquals(told.events, []);
 
   board.off = false;
@@ -852,7 +856,7 @@ Deno.test("a board that does not hand over inputs is still read, one value at a 
   assertEquals(wing.values()["console/bus/3/fader"], -3);
   assertEquals(
     Object.keys(wing.values()).length,
-    PROMISED.length + 24 * 2,
+    PROMISED.length + 24 * 2 + 48,
     "none of its own settings, and none of its other sections",
   );
   const unread = told.events.filter((e) => e[0] === "console.unread");

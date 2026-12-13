@@ -285,3 +285,55 @@ Deno.test("in Listen nothing about the routing is sent, and a change at the boar
   assert(!(`${IN9}/in/dca/1` in v), "a group it was not in and is not in is not news");
   x32.close();
 });
+
+Deno.test("a name is set, cut to what the board keeps, and what feeds an input is read", async () => {
+  const { board, x32, sent } = joined({}, "act");
+  board.move("/ch/09/config/source", 17);
+  board.move("/auxin/01/config/source", 39);
+  await x32.start(5000);
+  const v = x32.values();
+  // What feeds each input, in the board's words. An effect return is fed by its effect, known without asking.
+  assertEquals(
+    [9, 10, 33, 34, 41, 48].map((n) => v[`console/input/${n}/source`]),
+    ["In 17", "In 10", "USB L", "Aux 2", "Fx 1L", "Fx 4R"],
+  );
+  const done = await x32.set({
+    [`${IN9}/name`]: "SM57",
+    [`${BUS3}/name`]: "Monitors stage left",
+    [`${SEC}/dca/2/name`]: "Band",
+    [`${SEC}/main/st/name`]: "House",
+    [`${SEC}/mtx/3/name`]: "",
+    // Not a name, and not something to set.
+    [`${IN9}/source`]: "In 01",
+    [`${SEC}/mutegroup/1/name`]: "Stage",
+    ["console/input/10/name"]: "caf\u00e9",
+  });
+  // The board keeps 12 characters of a name. What it holds is what is reported.
+  assertEquals(done.values, {
+    [`${IN9}/name`]: "SM57",
+    [`${BUS3}/name`]: "Monitors sta",
+    [`${SEC}/dca/2/name`]: "Band",
+    [`${SEC}/main/st/name`]: "House",
+    [`${SEC}/mtx/3/name`]: "",
+  });
+  assertEquals(Object.fromEntries(Object.entries(done.errors).map(([k, e]) => [k, e.code])), {
+    [`${IN9}/source`]: "read_only",
+    [`${SEC}/mutegroup/1/name`]: "unknown_key",
+    ["console/input/10/name"]: "invalid",
+  });
+  assertEquals(
+    [board.at("/ch/09/config/name"), board.at("/bus/03/config/name"), board.at("/dca/2/config/name")],
+    ["SM57", "Monitors sta", "Band"],
+  );
+  assertEquals([sent("/ch/09/config/source"), sent("/ch/10/config/name")], [0, 0]);
+  x32.close();
+});
+
+Deno.test("in Listen a name is not sent", async () => {
+  const { board, x32, sent } = joined();
+  await x32.start(5000);
+  const out = await x32.set({ [`${IN9}/name`]: "SM57" });
+  assertEquals(Object.values(out.errors).map((e) => e.code), ["read_only"]);
+  assertEquals([sent("/ch/09/config/name"), board.at("/ch/09/config/name")], [0, ""]);
+  x32.close();
+});

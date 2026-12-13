@@ -1,6 +1,18 @@
 {
   "notes": [
     {
+      "key": "console/*/*/name",
+      "description": "The board keeps 16 characters of a name. A longer one is cut."
+    },
+    {
+      "key": "console/section/*/*/name",
+      "description": "The board keeps 16 characters of a name. A longer one is cut."
+    },
+    {
+      "key": "console/input/*/source",
+      "description": "The group the input's source is in and which one of them, as the board writes both: LCL 3 is the board's third own socket, A 12 the twelfth on its first AES50 port. When the input is switched to its alternate source, this is the alternate. Change it at the board, or by the board's own settings in/conn."
+    },
+    {
       "key": "console/input/*/bus/*/tap",
       "description": "On this board group means the input goes to the bus as a subgroup. A send taken before the fader stops when the input is muted unless its own/send/<bus>.pon is on."
     },

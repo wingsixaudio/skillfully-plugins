@@ -100,6 +100,14 @@ export class PretendX32 {
     // switch and a level. Where a send is taken is a number, kept for each pair at the odd one: an input's
     // send is one of six, starting before the fader here, and what goes to a matrix one of five, starting
     // after it. Which DCAs and which mute groups a strip is in is a number with a bit for each.
+    // What feeds each channel and aux input, by the board's number for it: channel 1 by its first input
+    // slot, and so on. An aux input by an aux socket, for the six there are, and the last two by USB.
+    for (let n = 1; n <= 32; n++) {
+      this.tree.set(`/ch/${two(n)}/config/source`, { kind: "e", value: n, max: 64 });
+    }
+    for (let n = 1; n <= 8; n++) {
+      this.tree.set(`/auxin/${two(n)}/config/source`, { kind: "e", value: 32 + n, max: 64 });
+    }
     const routed = (at: string, mains: boolean, matrices: boolean) => {
       if (mains) {
         this.tree.set(`${at}/mix/st`, { kind: "i", value: 1 });

@@ -64,6 +64,17 @@ These are neither inputs nor buses. The hub has one place for whatever a board h
 Reading the whole board is about 3,100 questions: who is there, one for each value above, one for each group
 of the board's own settings, up to three for each input's preamp, and one for each pair that can be tied.
 
+## Names, and what feeds an input
+
+A name can be set: an input's, a bus's, a main's, a matrix's and a DCA's. The board keeps 12 characters, so a
+longer name is cut before it is sent, and what the board then holds is what is reported. A name is plain text:
+anything else is refused and nothing is sent.
+
+What feeds each channel and aux input is read from `config/source` and passed on in the board's words, as
+`console/input/<n>/source`: `In 17`, `Aux 2`, `USB L`, `Fx 1L`, `Bus 03` or `OFF`. `In 01` to `In 32` are the
+board's input slots, which its routing fills, so `In 17` is not always socket 17. An effect return is fed by
+one side of an effect, which is known without asking. A source is read and not set.
+
 ## How the board is routed
 
 What goes where on the board, and what is in which group, is read and set under names every board shares:
@@ -295,10 +306,13 @@ The driver is still tested both ways.
   and told this driver so unasked. Both came back to the same level every time.
 - A preamp's gain has been set from a screen, and the board held what was asked for.
 
-Not yet tried on a real board: setting a group of the board's own settings, everything versions 0.5.0 and
-0.6.0 add, which is the mains, the matrices, the DCAs, their groups, and the meters of the mains and the
-matrices, and everything 0.7.0 adds: where sends are taken, what goes to the mains and matrices, DCAs and mute
-groups and what is in them, and which strips are tied. If a real board does not answer for one of them, the
+Version 0.7.0 has been connected to the same board, and a hub's agent read its values and its notes there.
+Whether every address answered was not looked at that time.
+
+Not yet set on a real board: a group of the board's own settings, and anything versions 0.5.0 to 0.7.0 add,
+which is the mains, the matrices, the DCAs and mute groups and what is in them, where sends are taken, what
+goes to the mains and matrices, and which strips are tied. Not yet tried there at all: what 0.8.0 adds, which
+is setting a name and reading what feeds an input. If a real board does not answer for one of them, the
 device's status says how many answers are missing and the log names them. A set of meters a real board does
 not send is simply not shown.
 

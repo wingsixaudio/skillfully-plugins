@@ -251,3 +251,51 @@ Deno.test("subscribed, a change to the board's routing is heard as it happens", 
   );
   wing.close();
 });
+
+Deno.test("a name is set, cut to what the board keeps, and what feeds an input is read", async () => {
+  const { board, wing } = joined();
+  board.move("/ch/9/in/conn/grp", "LCL");
+  board.move("/ch/9/in/conn/in", 3);
+  board.move("/ch/10/in/conn/grp", "A");
+  board.move("/ch/10/in/conn/in", 12);
+  // An input can have a second source, and a switch for which of the two is in use.
+  board.move("/ch/11/in/conn/grp", "LCL");
+  board.move("/ch/11/in/conn/in", 5);
+  board.move("/ch/11/in/conn/altgrp", "USB");
+  board.move("/ch/11/in/conn/altin", 7);
+  board.move("/ch/11/in/set/altsrc", 1);
+  wing.setMode("act");
+  await wing.start(5000);
+  const v = wing.values();
+  assertEquals(
+    [9, 10, 11, 12].map((n) => v[`console/input/${n}/source`]),
+    ["LCL 3", "A 12", "USB 7", "OFF"],
+  );
+  const done = await wing.set({
+    [`${IN9}/name`]: "SM57",
+    [`${BUS3}/name`]: "Monitors stage left side",
+    "console/section/dca/2/name": "Band",
+    [`${MAIN1}/name`]: "House",
+    "console/section/mgrp/1/name": "Stage",
+    // Not a name, and not something to set.
+    "console/input/10/name": "caf\u00e9",
+    "console/section/fx/1/name": "Verb",
+  });
+  // The board keeps 16 characters of a name. What it holds is what is reported.
+  assertEquals(done.values, {
+    [`${IN9}/name`]: "SM57",
+    [`${BUS3}/name`]: "Monitors stage l",
+    "console/section/dca/2/name": "Band",
+    [`${MAIN1}/name`]: "House",
+    "console/section/mgrp/1/name": "Stage",
+  });
+  assertEquals(Object.fromEntries(Object.entries(done.errors).map(([k, e]) => [k, e.code])), {
+    "console/input/10/name": "invalid",
+    "console/section/fx/1/name": "unknown_key",
+  });
+  assertEquals(
+    [board.at("/ch/9/name"), board.at("/bus/3/name"), board.at("/dca/2/name"), board.at("/mgrp/1/name")],
+    ["SM57", "Monitors stage l", "Band", "Stage"],
+  );
+  wing.close();
+});
