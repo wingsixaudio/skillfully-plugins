@@ -3,13 +3,18 @@
 A plugin written for Skillfully's own contract lives here as code: one folder per plugin, named after its id,
 with a `plugin.json` at its top. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-| Plugin                                      | What it is                                                                                                                                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`behringer-wing-osc`](behringer-wing-osc/) | A driver that reads and sets a Behringer WING directly over OSC. In Listen it only asks.                                                                                           |
-| [`behringer-x32-osc`](behringer-x32-osc/)   | A driver that reads and sets a Behringer X32 or Midas M32 over OSC, with its preamps, its own settings and its meters. Finds a board on the local network. In Listen it only asks. |
-| [`planning-center`](planning-center/)       | A driver that reads the next plan from Planning Center Services. It only reads.                                                                                                    |
+| Plugin                                              | What it is                                                                                                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`behringer-wing-osc`](behringer-wing-osc/)         | A driver that reads and sets a Behringer WING directly over OSC. In Listen it only asks.                                                                                           |
+| [`behringer-x32-osc`](behringer-x32-osc/)           | A driver that reads and sets a Behringer X32 or Midas M32 over OSC, with its preamps, its own settings and its meters. Finds a board on the local network. In Listen it only asks. |
+| [`check-before-a-service`](check-before-a-service/) | A skill: teaches a hub's agent to look over a team's equipment before people arrive and say what is not ready. It only reads.                                                      |
+| [`planning-center`](planning-center/)               | A driver that reads the next plan from Planning Center Services. It only reads.                                                                                                    |
 
 A plugin's own tests (`*_test.ts` in its folder) are run by the checks with no permissions at all.
+
+A skill is a folder of words: a `plugin.json` of kind `skill`, a `SKILL.md`, a `LICENSE`, and at most other
+`.md` and `.txt` files. Nothing in it runs. A hub lists the store's skills under Settings, in Skills, apart
+from its devices.
 
 Each plugin here is packed and listed for hubs when the store publishes, under "written for this hub" in a
 hub's catalog. For that it has to name a license the store hands out (`"license"` in its `plugin.json`) and

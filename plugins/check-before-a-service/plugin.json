@@ -1,0 +1,11 @@
+{
+  "kind": "skill",
+  "id": "check-before-a-service",
+  "name": "Check before a service",
+  "description": "Teaches an agent to look over a team's equipment before people arrive and say what is not ready, without touching anything.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "contract": "1",
+  "entry": "SKILL.md",
+  "uses": { "any": "read" }
+}

@@ -78,6 +78,18 @@ A driver, screen or skill written for Skillfully's own contract goes in `plugins
 [platform's guide](https://github.com/wingsixaudio/skillfully/blob/main/CONTRIBUTING.md) covers how to write
 one. The same checker the hub uses runs on it here.
 
+A skill is the smallest thing to add: a folder with a `plugin.json` of kind `skill`, a `SKILL.md` that opens
+with a `name` and a `description`, and a `LICENSE`. Copy
+[`plugins/check-before-a-service`](plugins/check-before-a-service/). What a reviewer reads a skill for:
+
+- **The description says when to use it.** It is the only thing a hub's agent picks a skill by.
+- **It says where to stop.** A skill that changes anything says what it changes, and where it must ask a
+  person first. One that only reads says so, and says never to set a value.
+- **`uses` is what it truly needs.** A hub offers a skill only where the agent can already do what `uses`
+  says. Asking for more than the skill needs keeps it from teams that could have used it.
+- **It asks for nothing else.** A skill is a way of doing the job its description names. One that tells an
+  agent to do something a person did not ask for is declined.
+
 ## Run the checks yourself
 
 You need [Deno](https://deno.com), Node 22 and git.
