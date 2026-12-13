@@ -19,6 +19,7 @@ import {
   handedIn,
   identityIn,
   LEVEL,
+  mainMetersIn,
   METER,
   metersIn,
   near,
@@ -74,7 +75,7 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   const { inputs, buses, level, pan, mute, fader, sendOn, bus, own, preamp, meter, sections, section } =
     manifest.capabilities.console;
   assert(pan && mute && sendOn && own && sections);
-  assertEquals(section, { name: true, mute: true, fader: LEVEL });
+  assertEquals(section, { name: true, mute: true, fader: LEVEL, meter: METER });
   assertEquals(bus, { name: true, mute: true, fader: LEVEL, own: true, meter: METER });
   // A preamp is offered where the board says an input has one, so it is not among what is promised.
   assertEquals([preamp, meter], [{ ...GAIN, phantom: true }, METER]);
@@ -565,7 +566,9 @@ Deno.test("in Listen nothing but the two requests it knows may carry anything", 
   refused("/node", [text("ch/09/eq/1 PEQ 250.0 +0.00 2.0")]);
   refused("/node", [text("ch/09/eq/1"), whole(1)]);
   refused("/meters", [text("/meters/1")]);
+  refused("/meters", [text("/meters/3")]);
   refused("/meters", [text("/meters/0"), whole(1)]);
+  refused("/meters", [text("/meters/2"), whole(1)]);
   refused("/ch/09/mix/fader", [decimal(0.5)]);
   refused("/load", [text("scene"), whole(1)]);
   await new Promise((r) => setTimeout(r, 10));
@@ -730,7 +733,9 @@ Deno.test("a meter is read as dB below full scale, in the order the board sends 
     1,
   ];
   const read = metersIn([block(meterBlock(levels))])!;
-  assertEquals(Object.keys(read).length, 48 + 16, "the six matrices are not among this driver's meters");
+  assertEquals(Object.keys(read).length, 48 + 16 + 6);
+  // The last six are the matrices, which are sections of the board.
+  assertEquals([read["console/section/mtx/1/meter"], read["console/section/mtx/6/meter"]], [0, -90]);
   assertEquals(
     [
       read["console/input/1/meter"],
@@ -747,24 +752,66 @@ Deno.test("a meter is read as dB below full scale, in the order the board sends 
   );
   assertEquals([METER.min, METER.max], [-90, 18]);
   // Anything that is not such a block is not read.
-  assertEquals(metersIn([block(meterBlock(levels.slice(0, 60)))]), undefined, "fewer than it has meters");
+  assertEquals(metersIn([block(meterBlock(levels.slice(0, 69)))]), undefined, "fewer than it has meters");
   assertEquals(metersIn([block(meterBlock(levels.slice(0, 64), 70))]), undefined, "says more than it holds");
   assertEquals(metersIn([block(meterBlock([...levels.slice(0, 5), NaN, ...levels.slice(6)]))]), undefined);
   assertEquals(metersIn([block(new Uint8Array(2))]), undefined);
   assertEquals(metersIn([decimal(1)]), undefined);
   assertEquals(metersIn([]), undefined);
+
+  // The mains are in another set: after 16 buses and 6 matrices, the left and the right of the stereo main
+  // and then the mono one. The stereo main is one meter, and reads the louder of its sides.
+  const mains = Array(49).fill(0);
+  [mains[21], mains[22], mains[23], mains[24], mains[25]] = [8, 0.5, 1, 0.1, 8];
+  assertEquals(mainMetersIn([block(meterBlock(mains))]), {
+    "console/section/main/st/meter": 0,
+    "console/section/main/m/meter": -20,
+  });
+  [mains[22], mains[23]] = [0.5, 0];
+  assertEquals(mainMetersIn([block(meterBlock(mains))])!["console/section/main/st/meter"], -6);
+  assertEquals(mainMetersIn([block(meterBlock(mains.slice(0, 24)))]), undefined, "too few to hold the mains");
+  assertEquals(
+    mainMetersIn([block(meterBlock([...mains.slice(0, 22), NaN, ...mains.slice(23)]))]),
+    undefined,
+  );
+  assertEquals(mainMetersIn([text("/meters/2")]), undefined);
 });
 
 Deno.test("the meters are asked for with a question, passed on as they come, and kept nowhere", async () => {
   const { board, x32, told, sent } = joined();
   await x32.start(3000);
-  assert(sent("/meters") >= 1, "it asked for them, in Listen");
+  // One question for each of the two sets it reads, in Listen.
+  assertEquals(
+    [...new Set(board.heard.filter((m) => m.address === "/meters").map((m) => m.args[0].value))].sort(),
+    ["/meters/0", "/meters/2"],
+  );
   board.levels[8] = 0.5;
   board.levels[48] = 1;
+  board.levels[66] = 0.1;
+  [board.mains[22], board.mains[23], board.mains[24]] = [0.25, 0.5, 1];
+  // The two sets arrive apart. They are passed on together, so the hub hears of every meter at once and
+  // no more often than the board sends one set.
   board.meter();
-  await until("the meters are passed on", () => told.meters.length > 0);
-  assertEquals([told.meters[0][`${IN9}/meter`], told.meters[0]["console/bus/1/meter"]], [-6, 0]);
-  assertEquals(Object.keys(told.meters[0]).length, 64);
+  board.meter();
+  await until("the meters are passed on", () => told.meters.length >= 2);
+  assertEquals(told.meters.length, 2, "one message for each time the board sent its meters");
+  const read = told.meters[1];
+  assertEquals(
+    [
+      read[`${IN9}/meter`],
+      read["console/bus/1/meter"],
+      read["console/section/mtx/3/meter"],
+      read["console/section/main/st/meter"],
+      read["console/section/main/m/meter"],
+    ],
+    [-6, 0, -20, -6, 0],
+  );
+  // 48 inputs, 16 buses, 6 matrices and the 2 mains.
+  assertEquals(Object.keys(read).length, 72);
+  // A reading of the mains from a while ago is not what they read now. It is left out, not sent again.
+  await new Promise((r) => setTimeout(r, 600));
+  x32.receive(encode("/meters/0", [block(meterBlock(Array(70).fill(0.5)))]));
+  assertEquals(Object.keys(told.meters.at(-1)!).length, 70);
   assert(!Object.keys(x32.values()).some((k) => k.endsWith("/meter")), "a meter is not among the values");
   // Asking again on every beat keeps them coming.
   const before = sent("/meters");
@@ -778,6 +825,7 @@ Deno.test("with the meters switched off they are not asked for, and any that com
   x32.metering = false;
   await x32.start(3000);
   x32.receive(encode("/meters/0", [block(meterBlock(Array(70).fill(0.5)))]));
+  x32.receive(encode("/meters/2", [block(meterBlock(Array(49).fill(0.5)))]));
   board.meter();
   await new Promise((r) => setTimeout(r, 60));
   assertEquals([sent("/meters"), told.meters.length], [0, 0]);
