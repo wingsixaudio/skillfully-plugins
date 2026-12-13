@@ -217,7 +217,7 @@ Only once the device is put in Act.
   the signs `+ - . %`, up to 160 characters, so a line cannot carry a second one inside it.
 - A preamp is set only by name, one value at a time. Writing a group back never reaches a preamp's gain or
   phantom power: they are not in any group this driver passes on.
-- A name is never set.
+- A name is cut to the 12 characters the board keeps before it is sent.
 
 ### Two strips tied as a stereo pair
 
