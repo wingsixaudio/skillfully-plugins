@@ -81,6 +81,8 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     color: true,
     icon: true,
     relabel: true,
+    // What comes out of it is metered. The meters are asked for apart from all of this: see meters_test.ts.
+    meter: { min: -90, max: 18 },
   });
   for (let b = 1; b <= buses; b++) {
     promised.push(`console/bus/${b}/name`, `console/bus/${b}/mute`, `console/bus/${b}/fader`);

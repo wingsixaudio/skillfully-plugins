@@ -1,6 +1,7 @@
 // A pretend WING: it answers OSC the way the board's documentation says the board does, for its inputs, its
 // buses and its other sections. The driver's tests
-// talk to it in memory. Run by itself it answers on the network, so the driver can be tried with no board:
+// talk to it in memory. Run by itself it answers on the network, and sends meters to whoever asks for them
+// on the board's own port, so the driver can be tried with no board:
 //
 //   deno run --allow-net plugins/behringer-wing-osc/pretend_wing_test.ts
 //
@@ -351,4 +352,39 @@ if (import.meta.main) {
   });
   const port = Number(Deno.args[0] ?? 2223);
   socket.bind(port, () => console.log(`A pretend WING is answering on UDP port ${port}. Ctrl+C stops it.`));
+
+  // Its meters, for whoever connects to its own port and asks. Three inputs and the first bus and main are
+  // playing, each moving a little, so a meter can be seen to move.
+  const { createServer } = await import("node:net");
+  const { PretendMeters } = await import("./pretend_meters_test.ts");
+  const meters = new PretendMeters();
+  const began = Date.now();
+  const playing: [strip: string, around: number][] = [
+    ["/ch/1", -14],
+    ["/ch/2", -20],
+    ["/ch/9", -9],
+    ["/bus/1", -16],
+    ["/main/1", -8],
+  ];
+  const own = Number(Deno.args[1] ?? 2222);
+  createServer((line) => {
+    const asked = meters.connect();
+    line.on("data", (bytes: Uint8Array) => asked.receive(new Uint8Array(bytes)));
+    const tick = setInterval(() => {
+      const t = (Date.now() - began) / 1000;
+      playing.forEach(([strip, around], i) => {
+        const now = around + 6 * Math.sin(t * (1.3 + i * 0.4));
+        meters.loud(strip, [now, now - 2]);
+      });
+      // How often a board sends its meters is not in the document. This sends them twenty times a second.
+      if (asked.port !== undefined && line.remoteAddress) {
+        for (const d of asked.datagrams()) {
+          socket.send(d, asked.port, line.remoteAddress.replace(/^::ffff:/, ""));
+        }
+      }
+    }, 50);
+    const end = () => clearInterval(tick);
+    line.on("close", end);
+    line.on("error", end);
+  }).listen(own, () => console.log(`It sends meters to whoever asks on TCP port ${own}.`));
 }
