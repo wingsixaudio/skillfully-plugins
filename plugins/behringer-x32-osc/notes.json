@@ -134,6 +134,1706 @@
       "key": "console/section/*/*/eq/*",
       "title": "EQ band",
       "description": "One line of four, in order: the band's shape (LCut, LShv, PEQ, VEQ, HShv or HCut), its frequency in Hz (20 to 20000), its gain in dB (-15 to 15, written with its sign), and its Q (10 is narrowest, 0.3 widest). A channel has four bands. A bus, a main and a matrix have six."
+    },
+    {
+      "key": "console/*/*/own/config/color",
+      "title": "Label color",
+      "description": "The color of the strip's label on the board, under the board's word for it. The words ending in i are the same colors with the label drawn the other way round: colored letters on a dark label.",
+      "choices": [
+        {
+          "value": "OFF",
+          "title": "Off"
+        },
+        {
+          "value": "RD",
+          "title": "Red"
+        },
+        {
+          "value": "GN",
+          "title": "Green"
+        },
+        {
+          "value": "YE",
+          "title": "Yellow"
+        },
+        {
+          "value": "BL",
+          "title": "Blue"
+        },
+        {
+          "value": "MG",
+          "title": "Magenta"
+        },
+        {
+          "value": "CY",
+          "title": "Cyan"
+        },
+        {
+          "value": "WH",
+          "title": "White"
+        },
+        {
+          "value": "OFFi",
+          "title": "Off, inverted"
+        },
+        {
+          "value": "RDi",
+          "title": "Red, inverted"
+        },
+        {
+          "value": "GNi",
+          "title": "Green, inverted"
+        },
+        {
+          "value": "YEi",
+          "title": "Yellow, inverted"
+        },
+        {
+          "value": "BLi",
+          "title": "Blue, inverted"
+        },
+        {
+          "value": "MGi",
+          "title": "Magenta, inverted"
+        },
+        {
+          "value": "CYi",
+          "title": "Cyan, inverted"
+        },
+        {
+          "value": "WHi",
+          "title": "White, inverted"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/config/color",
+      "title": "Label color",
+      "description": "The color of the strip's label on the board, under the board's word for it. The words ending in i are the same colors with the label drawn the other way round: colored letters on a dark label.",
+      "choices": [
+        {
+          "value": "OFF",
+          "title": "Off"
+        },
+        {
+          "value": "RD",
+          "title": "Red"
+        },
+        {
+          "value": "GN",
+          "title": "Green"
+        },
+        {
+          "value": "YE",
+          "title": "Yellow"
+        },
+        {
+          "value": "BL",
+          "title": "Blue"
+        },
+        {
+          "value": "MG",
+          "title": "Magenta"
+        },
+        {
+          "value": "CY",
+          "title": "Cyan"
+        },
+        {
+          "value": "WH",
+          "title": "White"
+        },
+        {
+          "value": "OFFi",
+          "title": "Off, inverted"
+        },
+        {
+          "value": "RDi",
+          "title": "Red, inverted"
+        },
+        {
+          "value": "GNi",
+          "title": "Green, inverted"
+        },
+        {
+          "value": "YEi",
+          "title": "Yellow, inverted"
+        },
+        {
+          "value": "BLi",
+          "title": "Blue, inverted"
+        },
+        {
+          "value": "MGi",
+          "title": "Magenta, inverted"
+        },
+        {
+          "value": "CYi",
+          "title": "Cyan, inverted"
+        },
+        {
+          "value": "WHi",
+          "title": "White, inverted"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/config/icon",
+      "title": "Label icon",
+      "description": "The picture on the strip's label on the board, by the board's number for it, 1 to 74. 1 is no picture.",
+      "choices": [
+        {
+          "value": "1",
+          "title": "None"
+        },
+        {
+          "value": "2",
+          "title": "Kick Back"
+        },
+        {
+          "value": "3",
+          "title": "Kick Front"
+        },
+        {
+          "value": "4",
+          "title": "Snare Top"
+        },
+        {
+          "value": "5",
+          "title": "Snare Bottom"
+        },
+        {
+          "value": "6",
+          "title": "High Tom"
+        },
+        {
+          "value": "7",
+          "title": "Mid Tom"
+        },
+        {
+          "value": "8",
+          "title": "Floor Tom"
+        },
+        {
+          "value": "9",
+          "title": "Hi-Hat"
+        },
+        {
+          "value": "10",
+          "title": "Ride"
+        },
+        {
+          "value": "11",
+          "title": "Drum Kit"
+        },
+        {
+          "value": "12",
+          "title": "Cowbell"
+        },
+        {
+          "value": "13",
+          "title": "Bongos"
+        },
+        {
+          "value": "14",
+          "title": "Congas"
+        },
+        {
+          "value": "15",
+          "title": "Tambourine"
+        },
+        {
+          "value": "16",
+          "title": "Vibraphone"
+        },
+        {
+          "value": "17",
+          "title": "Electric Bass"
+        },
+        {
+          "value": "18",
+          "title": "Acoustic Bass"
+        },
+        {
+          "value": "19",
+          "title": "Contrabass"
+        },
+        {
+          "value": "20",
+          "title": "Electric Guitar 1"
+        },
+        {
+          "value": "21",
+          "title": "Electric Guitar 2"
+        },
+        {
+          "value": "22",
+          "title": "Electric Guitar 3"
+        },
+        {
+          "value": "23",
+          "title": "Acoustic Guitar"
+        },
+        {
+          "value": "24",
+          "title": "Bass Amp"
+        },
+        {
+          "value": "25",
+          "title": "Guitar Amp"
+        },
+        {
+          "value": "26",
+          "title": "Amp Cabinet"
+        },
+        {
+          "value": "27",
+          "title": "Piano"
+        },
+        {
+          "value": "28",
+          "title": "Organ"
+        },
+        {
+          "value": "29",
+          "title": "Harpsichord"
+        },
+        {
+          "value": "30",
+          "title": "Keyboard"
+        },
+        {
+          "value": "31",
+          "title": "Synthesizer 1"
+        },
+        {
+          "value": "32",
+          "title": "Synthesizer 2"
+        },
+        {
+          "value": "33",
+          "title": "Synthesizer 3"
+        },
+        {
+          "value": "34",
+          "title": "Keytar"
+        },
+        {
+          "value": "35",
+          "title": "Trumpet"
+        },
+        {
+          "value": "36",
+          "title": "Trombone"
+        },
+        {
+          "value": "37",
+          "title": "Saxophone"
+        },
+        {
+          "value": "38",
+          "title": "Clarinet"
+        },
+        {
+          "value": "39",
+          "title": "Violin"
+        },
+        {
+          "value": "40",
+          "title": "Cello"
+        },
+        {
+          "value": "41",
+          "title": "Male Vocal"
+        },
+        {
+          "value": "42",
+          "title": "Female Vocal"
+        },
+        {
+          "value": "43",
+          "title": "Choir"
+        },
+        {
+          "value": "44",
+          "title": "Hand Sign"
+        },
+        {
+          "value": "45",
+          "title": "Talk A"
+        },
+        {
+          "value": "46",
+          "title": "Talk B"
+        },
+        {
+          "value": "47",
+          "title": "Large Diaphragm Mic"
+        },
+        {
+          "value": "48",
+          "title": "Condenser Mic Left"
+        },
+        {
+          "value": "49",
+          "title": "Condenser Mic Right"
+        },
+        {
+          "value": "50",
+          "title": "Handheld Mic"
+        },
+        {
+          "value": "51",
+          "title": "Wireless Mic"
+        },
+        {
+          "value": "52",
+          "title": "Podium Mic"
+        },
+        {
+          "value": "53",
+          "title": "Headset Mic"
+        },
+        {
+          "value": "54",
+          "title": "XLR Jack"
+        },
+        {
+          "value": "55",
+          "title": "TRS Plug"
+        },
+        {
+          "value": "56",
+          "title": "TRS Plug Left"
+        },
+        {
+          "value": "57",
+          "title": "TRS Plug Right"
+        },
+        {
+          "value": "58",
+          "title": "RCA Plug Left"
+        },
+        {
+          "value": "59",
+          "title": "RCA Plug Right"
+        },
+        {
+          "value": "60",
+          "title": "Reel to Reel"
+        },
+        {
+          "value": "61",
+          "title": "FX"
+        },
+        {
+          "value": "62",
+          "title": "Computer"
+        },
+        {
+          "value": "63",
+          "title": "Monitor Wedge"
+        },
+        {
+          "value": "64",
+          "title": "Left Speaker"
+        },
+        {
+          "value": "65",
+          "title": "Right Speaker"
+        },
+        {
+          "value": "66",
+          "title": "Speaker Array"
+        },
+        {
+          "value": "67",
+          "title": "Speaker on a Pole"
+        },
+        {
+          "value": "68",
+          "title": "Amp Rack"
+        },
+        {
+          "value": "69",
+          "title": "Controls"
+        },
+        {
+          "value": "70",
+          "title": "Faders"
+        },
+        {
+          "value": "71",
+          "title": "MixBus"
+        },
+        {
+          "value": "72",
+          "title": "Matrix"
+        },
+        {
+          "value": "73",
+          "title": "Routing"
+        },
+        {
+          "value": "74",
+          "title": "Smiley"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/config/icon",
+      "title": "Label icon",
+      "description": "The picture on the strip's label on the board, by the board's number for it, 1 to 74. 1 is no picture.",
+      "choices": [
+        {
+          "value": "1",
+          "title": "None"
+        },
+        {
+          "value": "2",
+          "title": "Kick Back"
+        },
+        {
+          "value": "3",
+          "title": "Kick Front"
+        },
+        {
+          "value": "4",
+          "title": "Snare Top"
+        },
+        {
+          "value": "5",
+          "title": "Snare Bottom"
+        },
+        {
+          "value": "6",
+          "title": "High Tom"
+        },
+        {
+          "value": "7",
+          "title": "Mid Tom"
+        },
+        {
+          "value": "8",
+          "title": "Floor Tom"
+        },
+        {
+          "value": "9",
+          "title": "Hi-Hat"
+        },
+        {
+          "value": "10",
+          "title": "Ride"
+        },
+        {
+          "value": "11",
+          "title": "Drum Kit"
+        },
+        {
+          "value": "12",
+          "title": "Cowbell"
+        },
+        {
+          "value": "13",
+          "title": "Bongos"
+        },
+        {
+          "value": "14",
+          "title": "Congas"
+        },
+        {
+          "value": "15",
+          "title": "Tambourine"
+        },
+        {
+          "value": "16",
+          "title": "Vibraphone"
+        },
+        {
+          "value": "17",
+          "title": "Electric Bass"
+        },
+        {
+          "value": "18",
+          "title": "Acoustic Bass"
+        },
+        {
+          "value": "19",
+          "title": "Contrabass"
+        },
+        {
+          "value": "20",
+          "title": "Electric Guitar 1"
+        },
+        {
+          "value": "21",
+          "title": "Electric Guitar 2"
+        },
+        {
+          "value": "22",
+          "title": "Electric Guitar 3"
+        },
+        {
+          "value": "23",
+          "title": "Acoustic Guitar"
+        },
+        {
+          "value": "24",
+          "title": "Bass Amp"
+        },
+        {
+          "value": "25",
+          "title": "Guitar Amp"
+        },
+        {
+          "value": "26",
+          "title": "Amp Cabinet"
+        },
+        {
+          "value": "27",
+          "title": "Piano"
+        },
+        {
+          "value": "28",
+          "title": "Organ"
+        },
+        {
+          "value": "29",
+          "title": "Harpsichord"
+        },
+        {
+          "value": "30",
+          "title": "Keyboard"
+        },
+        {
+          "value": "31",
+          "title": "Synthesizer 1"
+        },
+        {
+          "value": "32",
+          "title": "Synthesizer 2"
+        },
+        {
+          "value": "33",
+          "title": "Synthesizer 3"
+        },
+        {
+          "value": "34",
+          "title": "Keytar"
+        },
+        {
+          "value": "35",
+          "title": "Trumpet"
+        },
+        {
+          "value": "36",
+          "title": "Trombone"
+        },
+        {
+          "value": "37",
+          "title": "Saxophone"
+        },
+        {
+          "value": "38",
+          "title": "Clarinet"
+        },
+        {
+          "value": "39",
+          "title": "Violin"
+        },
+        {
+          "value": "40",
+          "title": "Cello"
+        },
+        {
+          "value": "41",
+          "title": "Male Vocal"
+        },
+        {
+          "value": "42",
+          "title": "Female Vocal"
+        },
+        {
+          "value": "43",
+          "title": "Choir"
+        },
+        {
+          "value": "44",
+          "title": "Hand Sign"
+        },
+        {
+          "value": "45",
+          "title": "Talk A"
+        },
+        {
+          "value": "46",
+          "title": "Talk B"
+        },
+        {
+          "value": "47",
+          "title": "Large Diaphragm Mic"
+        },
+        {
+          "value": "48",
+          "title": "Condenser Mic Left"
+        },
+        {
+          "value": "49",
+          "title": "Condenser Mic Right"
+        },
+        {
+          "value": "50",
+          "title": "Handheld Mic"
+        },
+        {
+          "value": "51",
+          "title": "Wireless Mic"
+        },
+        {
+          "value": "52",
+          "title": "Podium Mic"
+        },
+        {
+          "value": "53",
+          "title": "Headset Mic"
+        },
+        {
+          "value": "54",
+          "title": "XLR Jack"
+        },
+        {
+          "value": "55",
+          "title": "TRS Plug"
+        },
+        {
+          "value": "56",
+          "title": "TRS Plug Left"
+        },
+        {
+          "value": "57",
+          "title": "TRS Plug Right"
+        },
+        {
+          "value": "58",
+          "title": "RCA Plug Left"
+        },
+        {
+          "value": "59",
+          "title": "RCA Plug Right"
+        },
+        {
+          "value": "60",
+          "title": "Reel to Reel"
+        },
+        {
+          "value": "61",
+          "title": "FX"
+        },
+        {
+          "value": "62",
+          "title": "Computer"
+        },
+        {
+          "value": "63",
+          "title": "Monitor Wedge"
+        },
+        {
+          "value": "64",
+          "title": "Left Speaker"
+        },
+        {
+          "value": "65",
+          "title": "Right Speaker"
+        },
+        {
+          "value": "66",
+          "title": "Speaker Array"
+        },
+        {
+          "value": "67",
+          "title": "Speaker on a Pole"
+        },
+        {
+          "value": "68",
+          "title": "Amp Rack"
+        },
+        {
+          "value": "69",
+          "title": "Controls"
+        },
+        {
+          "value": "70",
+          "title": "Faders"
+        },
+        {
+          "value": "71",
+          "title": "MixBus"
+        },
+        {
+          "value": "72",
+          "title": "Matrix"
+        },
+        {
+          "value": "73",
+          "title": "Routing"
+        },
+        {
+          "value": "74",
+          "title": "Smiley"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/5/fx/type",
+      "title": "Effect in this slot",
+      "description": "Which effect is in this slot, by the board's word for it. Setting it loads another effect with that effect's starting settings, and what the slot was set to is gone. Slots 5 to 8 are not fed from a bus. One sits in a strip's path, chosen in that strip's insert setting, and holds one of the effects made for that.",
+      "choices": [
+        {
+          "value": "GEQ2",
+          "title": "Dual Graphic EQ"
+        },
+        {
+          "value": "GEQ",
+          "title": "Stereo Graphic EQ"
+        },
+        {
+          "value": "TEQ2",
+          "title": "Dual TrueEQ"
+        },
+        {
+          "value": "TEQ",
+          "title": "Stereo TrueEQ"
+        },
+        {
+          "value": "DES2",
+          "title": "Dual DeEsser"
+        },
+        {
+          "value": "DES",
+          "title": "Stereo DeEsser"
+        },
+        {
+          "value": "P1A",
+          "title": "Stereo Xtec EQ1"
+        },
+        {
+          "value": "P1A2",
+          "title": "Dual Xtec EQ1"
+        },
+        {
+          "value": "PQ5",
+          "title": "Stereo Xtec EQ5"
+        },
+        {
+          "value": "PQ5S",
+          "title": "Dual Xtec EQ5"
+        },
+        {
+          "value": "WAVD",
+          "title": "Wave Designer"
+        },
+        {
+          "value": "LIM",
+          "title": "Precision Limiter"
+        },
+        {
+          "value": "FAC",
+          "title": "Fair Comp"
+        },
+        {
+          "value": "FAC1M",
+          "title": "M/S Fair Comp"
+        },
+        {
+          "value": "FAC2",
+          "title": "Dual Fair Comp"
+        },
+        {
+          "value": "LEC",
+          "title": "Leisure Comp"
+        },
+        {
+          "value": "LEC2",
+          "title": "Dual Leisure Comp"
+        },
+        {
+          "value": "ULC",
+          "title": "Ultimo Comp"
+        },
+        {
+          "value": "ULC2",
+          "title": "Dual Ultimo Comp"
+        },
+        {
+          "value": "ENH2",
+          "title": "Dual Enhancer"
+        },
+        {
+          "value": "ENH",
+          "title": "Stereo Enhancer"
+        },
+        {
+          "value": "EXC2",
+          "title": "Dual Exciter"
+        },
+        {
+          "value": "EXC",
+          "title": "Stereo Exciter"
+        },
+        {
+          "value": "IMG",
+          "title": "Stereo Imager"
+        },
+        {
+          "value": "EDI",
+          "title": "Edison EX1"
+        },
+        {
+          "value": "SON",
+          "title": "Sound Maxer"
+        },
+        {
+          "value": "AMP2",
+          "title": "Dual Guitar Amp"
+        },
+        {
+          "value": "AMP",
+          "title": "Stereo Guitar Amp"
+        },
+        {
+          "value": "DRV2",
+          "title": "Dual Tube Stage"
+        },
+        {
+          "value": "DRV",
+          "title": "Stereo Tube Stage"
+        },
+        {
+          "value": "PHAS",
+          "title": "Stereo Phaser"
+        },
+        {
+          "value": "FILT",
+          "title": "Mood Filter"
+        },
+        {
+          "value": "PAN",
+          "title": "Tremolo/Panner"
+        },
+        {
+          "value": "SUB",
+          "title": "Suboctaver"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/6/fx/type",
+      "title": "Effect in this slot",
+      "description": "Which effect is in this slot, by the board's word for it. Setting it loads another effect with that effect's starting settings, and what the slot was set to is gone. Slots 5 to 8 are not fed from a bus. One sits in a strip's path, chosen in that strip's insert setting, and holds one of the effects made for that.",
+      "choices": [
+        {
+          "value": "GEQ2",
+          "title": "Dual Graphic EQ"
+        },
+        {
+          "value": "GEQ",
+          "title": "Stereo Graphic EQ"
+        },
+        {
+          "value": "TEQ2",
+          "title": "Dual TrueEQ"
+        },
+        {
+          "value": "TEQ",
+          "title": "Stereo TrueEQ"
+        },
+        {
+          "value": "DES2",
+          "title": "Dual DeEsser"
+        },
+        {
+          "value": "DES",
+          "title": "Stereo DeEsser"
+        },
+        {
+          "value": "P1A",
+          "title": "Stereo Xtec EQ1"
+        },
+        {
+          "value": "P1A2",
+          "title": "Dual Xtec EQ1"
+        },
+        {
+          "value": "PQ5",
+          "title": "Stereo Xtec EQ5"
+        },
+        {
+          "value": "PQ5S",
+          "title": "Dual Xtec EQ5"
+        },
+        {
+          "value": "WAVD",
+          "title": "Wave Designer"
+        },
+        {
+          "value": "LIM",
+          "title": "Precision Limiter"
+        },
+        {
+          "value": "FAC",
+          "title": "Fair Comp"
+        },
+        {
+          "value": "FAC1M",
+          "title": "M/S Fair Comp"
+        },
+        {
+          "value": "FAC2",
+          "title": "Dual Fair Comp"
+        },
+        {
+          "value": "LEC",
+          "title": "Leisure Comp"
+        },
+        {
+          "value": "LEC2",
+          "title": "Dual Leisure Comp"
+        },
+        {
+          "value": "ULC",
+          "title": "Ultimo Comp"
+        },
+        {
+          "value": "ULC2",
+          "title": "Dual Ultimo Comp"
+        },
+        {
+          "value": "ENH2",
+          "title": "Dual Enhancer"
+        },
+        {
+          "value": "ENH",
+          "title": "Stereo Enhancer"
+        },
+        {
+          "value": "EXC2",
+          "title": "Dual Exciter"
+        },
+        {
+          "value": "EXC",
+          "title": "Stereo Exciter"
+        },
+        {
+          "value": "IMG",
+          "title": "Stereo Imager"
+        },
+        {
+          "value": "EDI",
+          "title": "Edison EX1"
+        },
+        {
+          "value": "SON",
+          "title": "Sound Maxer"
+        },
+        {
+          "value": "AMP2",
+          "title": "Dual Guitar Amp"
+        },
+        {
+          "value": "AMP",
+          "title": "Stereo Guitar Amp"
+        },
+        {
+          "value": "DRV2",
+          "title": "Dual Tube Stage"
+        },
+        {
+          "value": "DRV",
+          "title": "Stereo Tube Stage"
+        },
+        {
+          "value": "PHAS",
+          "title": "Stereo Phaser"
+        },
+        {
+          "value": "FILT",
+          "title": "Mood Filter"
+        },
+        {
+          "value": "PAN",
+          "title": "Tremolo/Panner"
+        },
+        {
+          "value": "SUB",
+          "title": "Suboctaver"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/7/fx/type",
+      "title": "Effect in this slot",
+      "description": "Which effect is in this slot, by the board's word for it. Setting it loads another effect with that effect's starting settings, and what the slot was set to is gone. Slots 5 to 8 are not fed from a bus. One sits in a strip's path, chosen in that strip's insert setting, and holds one of the effects made for that.",
+      "choices": [
+        {
+          "value": "GEQ2",
+          "title": "Dual Graphic EQ"
+        },
+        {
+          "value": "GEQ",
+          "title": "Stereo Graphic EQ"
+        },
+        {
+          "value": "TEQ2",
+          "title": "Dual TrueEQ"
+        },
+        {
+          "value": "TEQ",
+          "title": "Stereo TrueEQ"
+        },
+        {
+          "value": "DES2",
+          "title": "Dual DeEsser"
+        },
+        {
+          "value": "DES",
+          "title": "Stereo DeEsser"
+        },
+        {
+          "value": "P1A",
+          "title": "Stereo Xtec EQ1"
+        },
+        {
+          "value": "P1A2",
+          "title": "Dual Xtec EQ1"
+        },
+        {
+          "value": "PQ5",
+          "title": "Stereo Xtec EQ5"
+        },
+        {
+          "value": "PQ5S",
+          "title": "Dual Xtec EQ5"
+        },
+        {
+          "value": "WAVD",
+          "title": "Wave Designer"
+        },
+        {
+          "value": "LIM",
+          "title": "Precision Limiter"
+        },
+        {
+          "value": "FAC",
+          "title": "Fair Comp"
+        },
+        {
+          "value": "FAC1M",
+          "title": "M/S Fair Comp"
+        },
+        {
+          "value": "FAC2",
+          "title": "Dual Fair Comp"
+        },
+        {
+          "value": "LEC",
+          "title": "Leisure Comp"
+        },
+        {
+          "value": "LEC2",
+          "title": "Dual Leisure Comp"
+        },
+        {
+          "value": "ULC",
+          "title": "Ultimo Comp"
+        },
+        {
+          "value": "ULC2",
+          "title": "Dual Ultimo Comp"
+        },
+        {
+          "value": "ENH2",
+          "title": "Dual Enhancer"
+        },
+        {
+          "value": "ENH",
+          "title": "Stereo Enhancer"
+        },
+        {
+          "value": "EXC2",
+          "title": "Dual Exciter"
+        },
+        {
+          "value": "EXC",
+          "title": "Stereo Exciter"
+        },
+        {
+          "value": "IMG",
+          "title": "Stereo Imager"
+        },
+        {
+          "value": "EDI",
+          "title": "Edison EX1"
+        },
+        {
+          "value": "SON",
+          "title": "Sound Maxer"
+        },
+        {
+          "value": "AMP2",
+          "title": "Dual Guitar Amp"
+        },
+        {
+          "value": "AMP",
+          "title": "Stereo Guitar Amp"
+        },
+        {
+          "value": "DRV2",
+          "title": "Dual Tube Stage"
+        },
+        {
+          "value": "DRV",
+          "title": "Stereo Tube Stage"
+        },
+        {
+          "value": "PHAS",
+          "title": "Stereo Phaser"
+        },
+        {
+          "value": "FILT",
+          "title": "Mood Filter"
+        },
+        {
+          "value": "PAN",
+          "title": "Tremolo/Panner"
+        },
+        {
+          "value": "SUB",
+          "title": "Suboctaver"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/8/fx/type",
+      "title": "Effect in this slot",
+      "description": "Which effect is in this slot, by the board's word for it. Setting it loads another effect with that effect's starting settings, and what the slot was set to is gone. Slots 5 to 8 are not fed from a bus. One sits in a strip's path, chosen in that strip's insert setting, and holds one of the effects made for that.",
+      "choices": [
+        {
+          "value": "GEQ2",
+          "title": "Dual Graphic EQ"
+        },
+        {
+          "value": "GEQ",
+          "title": "Stereo Graphic EQ"
+        },
+        {
+          "value": "TEQ2",
+          "title": "Dual TrueEQ"
+        },
+        {
+          "value": "TEQ",
+          "title": "Stereo TrueEQ"
+        },
+        {
+          "value": "DES2",
+          "title": "Dual DeEsser"
+        },
+        {
+          "value": "DES",
+          "title": "Stereo DeEsser"
+        },
+        {
+          "value": "P1A",
+          "title": "Stereo Xtec EQ1"
+        },
+        {
+          "value": "P1A2",
+          "title": "Dual Xtec EQ1"
+        },
+        {
+          "value": "PQ5",
+          "title": "Stereo Xtec EQ5"
+        },
+        {
+          "value": "PQ5S",
+          "title": "Dual Xtec EQ5"
+        },
+        {
+          "value": "WAVD",
+          "title": "Wave Designer"
+        },
+        {
+          "value": "LIM",
+          "title": "Precision Limiter"
+        },
+        {
+          "value": "FAC",
+          "title": "Fair Comp"
+        },
+        {
+          "value": "FAC1M",
+          "title": "M/S Fair Comp"
+        },
+        {
+          "value": "FAC2",
+          "title": "Dual Fair Comp"
+        },
+        {
+          "value": "LEC",
+          "title": "Leisure Comp"
+        },
+        {
+          "value": "LEC2",
+          "title": "Dual Leisure Comp"
+        },
+        {
+          "value": "ULC",
+          "title": "Ultimo Comp"
+        },
+        {
+          "value": "ULC2",
+          "title": "Dual Ultimo Comp"
+        },
+        {
+          "value": "ENH2",
+          "title": "Dual Enhancer"
+        },
+        {
+          "value": "ENH",
+          "title": "Stereo Enhancer"
+        },
+        {
+          "value": "EXC2",
+          "title": "Dual Exciter"
+        },
+        {
+          "value": "EXC",
+          "title": "Stereo Exciter"
+        },
+        {
+          "value": "IMG",
+          "title": "Stereo Imager"
+        },
+        {
+          "value": "EDI",
+          "title": "Edison EX1"
+        },
+        {
+          "value": "SON",
+          "title": "Sound Maxer"
+        },
+        {
+          "value": "AMP2",
+          "title": "Dual Guitar Amp"
+        },
+        {
+          "value": "AMP",
+          "title": "Stereo Guitar Amp"
+        },
+        {
+          "value": "DRV2",
+          "title": "Dual Tube Stage"
+        },
+        {
+          "value": "DRV",
+          "title": "Stereo Tube Stage"
+        },
+        {
+          "value": "PHAS",
+          "title": "Stereo Phaser"
+        },
+        {
+          "value": "FILT",
+          "title": "Mood Filter"
+        },
+        {
+          "value": "PAN",
+          "title": "Tremolo/Panner"
+        },
+        {
+          "value": "SUB",
+          "title": "Suboctaver"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/*/fx/type",
+      "title": "Effect in this slot",
+      "description": "Which effect is in this slot, by the board's word for it. Setting it loads another effect with that effect's starting settings, and what the slot was set to is gone. Slots 1 to 4 are fed from a bus and come back on the effect returns, two for each slot: slot 1 on inputs 41 and 42, slot 2 on 43 and 44, slot 3 on 45 and 46, slot 4 on 47 and 48.",
+      "choices": [
+        {
+          "value": "HALL",
+          "title": "Hall Reverb"
+        },
+        {
+          "value": "AMBI",
+          "title": "Ambiance"
+        },
+        {
+          "value": "RPLT",
+          "title": "Rich Plate Reverb"
+        },
+        {
+          "value": "ROOM",
+          "title": "Room Reverb"
+        },
+        {
+          "value": "CHAM",
+          "title": "Chamber Reverb"
+        },
+        {
+          "value": "PLAT",
+          "title": "Plate Reverb"
+        },
+        {
+          "value": "VREV",
+          "title": "Vintage Reverb"
+        },
+        {
+          "value": "VRM",
+          "title": "Vintage Room"
+        },
+        {
+          "value": "GATE",
+          "title": "Gated Reverb"
+        },
+        {
+          "value": "RVRS",
+          "title": "Reverse Reverb"
+        },
+        {
+          "value": "DLY",
+          "title": "Stereo Delay"
+        },
+        {
+          "value": "3TAP",
+          "title": "3-Tap Delay"
+        },
+        {
+          "value": "4TAP",
+          "title": "Rhythm Delay"
+        },
+        {
+          "value": "CRS",
+          "title": "Stereo Chorus"
+        },
+        {
+          "value": "FLNG",
+          "title": "Stereo Flanger"
+        },
+        {
+          "value": "PHAS",
+          "title": "Stereo Phaser"
+        },
+        {
+          "value": "DIMC",
+          "title": "Dimension-C"
+        },
+        {
+          "value": "FILT",
+          "title": "Mood Filter"
+        },
+        {
+          "value": "ROTA",
+          "title": "Rotary Speaker"
+        },
+        {
+          "value": "PAN",
+          "title": "Tremolo/Panner"
+        },
+        {
+          "value": "SUB",
+          "title": "Suboctaver"
+        },
+        {
+          "value": "D/RV",
+          "title": "Delay+Chamber"
+        },
+        {
+          "value": "CR/R",
+          "title": "Chorus+Chamber"
+        },
+        {
+          "value": "FL/R",
+          "title": "Flanger+Chamber"
+        },
+        {
+          "value": "D/CR",
+          "title": "Delay+Chorus"
+        },
+        {
+          "value": "D/FL",
+          "title": "Delay+Flanger"
+        },
+        {
+          "value": "MODD",
+          "title": "Modulation Delay"
+        },
+        {
+          "value": "GEQ2",
+          "title": "Dual Graphic EQ"
+        },
+        {
+          "value": "GEQ",
+          "title": "Stereo Graphic EQ"
+        },
+        {
+          "value": "TEQ2",
+          "title": "Dual TrueEQ"
+        },
+        {
+          "value": "TEQ",
+          "title": "Stereo TrueEQ"
+        },
+        {
+          "value": "DES2",
+          "title": "Dual DeEsser"
+        },
+        {
+          "value": "DES",
+          "title": "Stereo DeEsser"
+        },
+        {
+          "value": "P1A",
+          "title": "Stereo Xtec EQ1"
+        },
+        {
+          "value": "P1A2",
+          "title": "Dual Xtec EQ1"
+        },
+        {
+          "value": "PQ5",
+          "title": "Stereo Xtec EQ5"
+        },
+        {
+          "value": "PQ5S",
+          "title": "Dual Xtec EQ5"
+        },
+        {
+          "value": "WAVD",
+          "title": "Wave Designer"
+        },
+        {
+          "value": "LIM",
+          "title": "Precision Limiter"
+        },
+        {
+          "value": "CMB",
+          "title": "Combinator"
+        },
+        {
+          "value": "CMB2",
+          "title": "Dual Combinator"
+        },
+        {
+          "value": "FAC",
+          "title": "Fair Comp"
+        },
+        {
+          "value": "FAC1M",
+          "title": "M/S Fair Comp"
+        },
+        {
+          "value": "FAC2",
+          "title": "Dual Fair Comp"
+        },
+        {
+          "value": "LEC",
+          "title": "Leisure Comp"
+        },
+        {
+          "value": "LEC2",
+          "title": "Dual Leisure Comp"
+        },
+        {
+          "value": "ULC",
+          "title": "Ultimo Comp"
+        },
+        {
+          "value": "ULC2",
+          "title": "Dual Ultimo Comp"
+        },
+        {
+          "value": "ENH2",
+          "title": "Dual Enhancer"
+        },
+        {
+          "value": "ENH",
+          "title": "Stereo Enhancer"
+        },
+        {
+          "value": "EXC2",
+          "title": "Dual Exciter"
+        },
+        {
+          "value": "EXC",
+          "title": "Stereo Exciter"
+        },
+        {
+          "value": "IMG",
+          "title": "Stereo Imager"
+        },
+        {
+          "value": "EDI",
+          "title": "Edison EX1"
+        },
+        {
+          "value": "SON",
+          "title": "Sound Maxer"
+        },
+        {
+          "value": "AMP2",
+          "title": "Dual Guitar Amp"
+        },
+        {
+          "value": "AMP",
+          "title": "Stereo Guitar Amp"
+        },
+        {
+          "value": "DRV2",
+          "title": "Dual Tube Stage"
+        },
+        {
+          "value": "DRV",
+          "title": "Stereo Tube Stage"
+        },
+        {
+          "value": "PIT2",
+          "title": "Dual Pitch Shifter"
+        },
+        {
+          "value": "PIT",
+          "title": "Stereo Pitch"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/*/source/*",
+      "title": "Effect fed by",
+      "description": "What feeds this side of the effect, l the left and r the right: a mix bus, the mono main, or INS when the slot is used in a strip's path instead, chosen in that strip's insert setting. To put a voice in a reverb, send its input to the bus that feeds the reverb's slot.",
+      "choices": [
+        {
+          "value": "INS",
+          "title": "In a strip's path"
+        },
+        {
+          "value": "MIX1",
+          "title": "Mix bus 1"
+        },
+        {
+          "value": "MIX2",
+          "title": "Mix bus 2"
+        },
+        {
+          "value": "MIX3",
+          "title": "Mix bus 3"
+        },
+        {
+          "value": "MIX4",
+          "title": "Mix bus 4"
+        },
+        {
+          "value": "MIX5",
+          "title": "Mix bus 5"
+        },
+        {
+          "value": "MIX6",
+          "title": "Mix bus 6"
+        },
+        {
+          "value": "MIX7",
+          "title": "Mix bus 7"
+        },
+        {
+          "value": "MIX8",
+          "title": "Mix bus 8"
+        },
+        {
+          "value": "MIX9",
+          "title": "Mix bus 9"
+        },
+        {
+          "value": "MIX10",
+          "title": "Mix bus 10"
+        },
+        {
+          "value": "MIX11",
+          "title": "Mix bus 11"
+        },
+        {
+          "value": "MIX12",
+          "title": "Mix bus 12"
+        },
+        {
+          "value": "MIX13",
+          "title": "Mix bus 13"
+        },
+        {
+          "value": "MIX14",
+          "title": "Mix bus 14"
+        },
+        {
+          "value": "MIX15",
+          "title": "Mix bus 15"
+        },
+        {
+          "value": "MIX16",
+          "title": "Mix bus 16"
+        },
+        {
+          "value": "M/C",
+          "title": "Mono main"
+        }
+      ]
+    },
+    {
+      "key": "console/section/fx/*/par/pre-delay",
+      "title": "Pre-delay",
+      "description": "How long after the sound the reverb starts, in ms."
+    },
+    {
+      "key": "console/section/fx/*/par/decay",
+      "title": "Decay",
+      "description": "How long the reverb takes to die away. On the reverbs it is in seconds."
+    },
+    {
+      "key": "console/section/fx/*/par/size",
+      "title": "Size",
+      "description": "How large a room the reverb imitates."
+    },
+    {
+      "key": "console/section/fx/*/par/damping",
+      "title": "Damping",
+      "description": "The frequency above which the reverb dies away faster, in Hz. The board writes 5k74 for 5,740 Hz."
+    },
+    {
+      "key": "console/section/fx/*/par/lo-cut",
+      "title": "Low cut",
+      "description": "The effect's sound below this frequency is cut, in Hz."
+    },
+    {
+      "key": "console/section/fx/*/par/hi-cut",
+      "title": "High cut",
+      "description": "The effect's sound above this frequency is cut, in Hz. The board writes 7k20 for 7,200 Hz."
+    },
+    {
+      "key": "console/section/fx/*/par/time",
+      "title": "Time",
+      "description": "On the delays, the time between repeats in ms, from 1 to 3000. On a compressor it is one of a few fixed speeds."
+    },
+    {
+      "key": "console/section/fx/*/par/feedback",
+      "title": "Feedback",
+      "description": "How much of a delay's output is fed back in, which is how many repeats there are, in percent."
+    },
+    {
+      "key": "console/section/fx/*/par/mix",
+      "title": "Mix",
+      "description": "How much of the effect there is against the sound that went in, in percent. 100 is the effect alone."
+    },
+    {
+      "key": "console/section/fx/*/par/*",
+      "title": "Effect setting",
+      "description": "One setting of the effect in this slot, under the board's label for it and written as the board writes it: 1.57, 5k74 for 5,740 Hz, ON. Which settings a slot has depends on the effect in it. One named by a number alone was handed over in a way this driver's table of labels does not cover, so it is numbered as the board counts them."
     }
   ]
 }

@@ -5,15 +5,19 @@
 // arrives, so the tests can put a pretend board on the other end with no network at all. It uses nothing of
 // the program it runs in but timers, so it can be moved to another runtime as it is.
 
+import { effectsFor, settingNames } from "./effects.ts";
 import { type Arg, decode, encode, whole } from "./osc.ts";
 import type { CommandError, HealthStatus, Mode, Sets, Value, Values } from "./sdk.ts";
 import {
   ADDRESSES,
+  effectGroup,
+  effectPart,
   expected,
   FED,
   fedAt,
   fedIn,
   fedInput,
+  FEEDS,
   GAIN,
   gainAt,
   gainIn,
@@ -52,6 +56,8 @@ import {
   placesAt,
   preampAt,
   range,
+  sendable,
+  SIDES,
   TAKE,
   take,
   tiedIn,
@@ -178,6 +184,12 @@ export class X32 {
   readonly #fed = new Map<number, number>();
   /** What the mains' meters last read, and when. They come in a set of their own. */
   #mains: { values: Record<string, number>; at: number } | undefined;
+  /** An effect's line of several values, as the board last handed it over: what feeds it, or its settings. */
+  readonly #lines = new Map<Group, string>();
+  /** The hub's names for the values in such a line, in the line's order. */
+  readonly #parts = new Map<Group, string[]>();
+  /** Things that are set by reading first and writing after, waiting their turn so that no two cross. */
+  readonly #turns = new Map<string, Promise<unknown>>();
   /** Groups to read again because the board said something in them changed. */
   #again = new Set<Group>();
   #againTimer: Timer | undefined;
@@ -247,7 +259,7 @@ export class X32 {
       // A group of settings, handed over whole.
       const handed = handedIn(m.args);
       if (!handed) return;
-      this.#keep(handed.group.key, handed.line);
+      this.#handed(handed.group, handed.line);
       under = forGroup(handed.group);
     } else {
       const sent = m.args.map((a) => a.type).join("") || "nothing";
@@ -301,7 +313,80 @@ export class X32 {
     // One setting in a group changed. The board says so with a number. What is kept is the group as the
     // board writes it, so the group is read again.
     const group = groupAround(address);
-    if (group && this.#held.has(group.key)) this.#readAgain(group);
+    if (group && (this.#held.has(group.key) || this.#lines.has(group))) this.#readAgain(group);
+  }
+
+  /**
+   * A group arrived as the board writes it. A strip's is kept as that one line. An effect slot's are taken
+   * apart: which effect is in the slot is one word, and what feeds it and its settings are several values,
+   * each told to the hub by itself.
+   */
+  #handed(group: Group, line: string): void {
+    const fx = group.effect;
+    if (!fx) return this.#keep(group.key, line);
+    if (fx.holds !== "effect") {
+      this.#lines.set(group, line);
+      return this.#name(group);
+    }
+    const was = this.#held.get(group.key);
+    // Should a board put the word in quotes, it is kept without them.
+    const word = /^"[^"]*"$/.test(line) ? line.slice(1, -1) : line;
+    if (was === word) return;
+    this.#keep(group.key, word);
+    const settings = effectGroup(fx.slot, "settings")!;
+    // The first time, its settings may have arrived before it did. They can be named now.
+    if (was === undefined) return this.#name(settings);
+    // Another effect is in the slot. The settings held are the last one's: they are let go of, and the
+    // slot's settings are asked for again.
+    for (const key of this.#parts.get(settings) ?? []) this.#drop(key);
+    this.#parts.delete(settings);
+    this.#lines.delete(settings);
+    this.#readAgain(settings, true);
+  }
+
+  /** The values in an effect's line, in order. The board puts spaces between them, sometimes several. */
+  #valuesIn(group: Group): string[] | undefined {
+    const line = this.#lines.get(group)?.trim();
+    return line === undefined ? undefined : line === "" ? [] : line.split(/ +/);
+  }
+
+  /**
+   * Tell the hub of each value in an effect's line under a name of its own, and let go of the ones the slot
+   * no longer has. What feeds an effect is its two sides. Its settings are named by which effect is in the
+   * slot, so they wait until the board has said which.
+   */
+  #name(group: Group): void {
+    const fx = group.effect!;
+    const values = this.#valuesIn(group);
+    if (!values) return;
+    let names: string[];
+    if (fx.holds === "sides") {
+      if (values.length !== SIDES.length) {
+        this.#odd.set(`/${group.node}`, `${values.length} values`);
+        return;
+      }
+      this.#odd.delete(`/${group.node}`);
+      names = SIDES;
+    } else {
+      const effect = this.#held.get(effectGroup(fx.slot, "effect")!.key);
+      if (typeof effect !== "string") return;
+      names = settingNames(effect, values.length);
+    }
+    const keys = names.map((name) => `${group.key}/${name}`);
+    for (const old of this.#parts.get(group) ?? []) if (!keys.includes(old)) this.#drop(old);
+    this.#parts.set(group, keys);
+    keys.forEach((key, i) => this.#keep(key, values[i]));
+  }
+
+  /** Run one read-then-write after any other of the same thing has finished. */
+  #inTurn<T>(what: string, run: () => Promise<T>): Promise<T> {
+    const mine = (this.#turns.get(what) ?? Promise.resolve()).then(run, run);
+    const done = mine.then(() => {}, () => {});
+    this.#turns.set(what, done);
+    void done.then(() => {
+      if (this.#turns.get(what) === done) this.#turns.delete(what);
+    });
+    return mine;
   }
 
   /** Keep what the board said about one value, and pass it on if it is news. */
@@ -329,13 +414,18 @@ export class X32 {
     this.#telling ??= setTimeout(() => this.#tell(), this.#pace.tellMs);
   }
 
-  #readAgain(group: Group): void {
+  #readAgain(group: Group, now = false): void {
+    if (now) return void this.#group(group);
     this.#again.add(group);
     this.#againTimer ??= setTimeout(() => {
       this.#againTimer = undefined;
       const all = [...this.#again];
       this.#again.clear();
-      for (const g of all) void this.#group(g);
+      // Which effect is in a slot is asked first: the names of the slot's settings depend on it.
+      const first = all.filter((g) => g.effect?.holds === "effect");
+      void Promise.all(first.map((g) => this.#group(g))).then(() => {
+        for (const g of all) if (!first.includes(g)) void this.#group(g);
+      });
     }, this.#pace.againMs);
   }
 
@@ -493,8 +583,15 @@ export class X32 {
     const first = Object.entries(sets).filter(([key]) => !second.has(key));
     await each(first, this.#pace.atOnce, async ([key, wanted]) => {
       const group = groupOf(key);
+      const part = effectPart(key);
       const preamp = /^console\/input\/(\d+)\/preamp\/(gain|phantom)$/.exec(key);
-      const r = group
+      // Everything of one effect slot is set one at a time: a slot's settings are one line on the board.
+      const fx = (part?.group ?? group)?.effect;
+      const r = part
+        ? await this.#inTurn(`fx ${fx!.slot}`, () => this.#setPart(part.group, key, wanted))
+        : group && fx
+        ? await this.#inTurn(`fx ${fx.slot}`, () => this.#setGroup(group, wanted))
+        : group
         ? await this.#setGroup(group, wanted)
         : preamp
         ? await this.#setPreamp(key, Number(preamp[1]), preamp[2] as "gain" | "phantom", wanted)
@@ -527,7 +624,7 @@ export class X32 {
           message: "A name is plain text: letters, digits, spaces and common signs.",
         };
       }
-    } else if (place.kind === "tap") {
+    } else if (place.kind === "tap" || place.kind === "count") {
       if (typeof wanted !== "string" || !place.words!.includes(wanted)) {
         return { code: "invalid", message: `This is one of: ${place.words!.join(", ")}.` };
       }
@@ -577,22 +674,28 @@ export class X32 {
       }
       return v === undefined || Array.isArray(v) ? NOT_UNDERSTOOD : v as number | boolean | string;
     };
-    if (place.kind === "bit") {
-      // Which DCAs a strip is in is one number for all eight. It is asked for first, so that the number
-      // sent changes this one and leaves the others as the board has them now, not as they were once read.
+    const settle = async (): Promise<number | boolean | string | CommandError> => {
+      let back = await read();
+      if (typeof back !== "object" && back !== expected(place, wanted as number | boolean | string)) {
+        // This may be a late answer from before the set. Asking once more settles it.
+        const again = await read();
+        if (typeof again !== "object") back = again;
+      }
+      return back;
+    };
+    if (place.kind !== "bit") {
+      this.#send(place.address, toSet(place, wanted as number | boolean | string));
+      return settle();
+    }
+    // Which DCAs a strip is in is one number for all eight. It is asked for first, so that the number
+    // sent changes this one and leaves the others as the board has them now, not as they were once read.
+    // Two of one strip's set in the same breath take turns, or the second would undo the first.
+    return this.#inTurn(place.address, async () => {
       const now = await read();
       if (typeof now === "object") return now;
       this.#send(place.address, [whole(maskWith(place, wanted === true, (k) => this.#held.get(k)))]);
-    } else {
-      this.#send(place.address, toSet(place, wanted as number | boolean | string));
-    }
-    let back = await read();
-    if (typeof back !== "object" && back !== expected(place, wanted as number | boolean | string)) {
-      // This may be a late answer from before the set. Asking once more settles it.
-      const again = await read();
-      if (typeof again !== "object") back = again;
-    }
-    return back;
+      return settle();
+    });
   }
 
   /**
@@ -650,7 +753,14 @@ export class X32 {
     if (!this.#held.has(group.key)) {
       return { code: "unknown_key", message: `${group.key} is not a setting this board has handed over` };
     }
-    if (typeof wanted !== "string" || !writable(wanted)) {
+    const fx = group.effect;
+    if (fx) {
+      // Which effect is in a slot: one of the board's words for the effects that slot can hold.
+      const takes = effectsFor(fx.slot);
+      if (typeof wanted !== "string" || !takes.includes(wanted)) {
+        return { code: "invalid", message: `This slot holds one of: ${takes.join(", ")}.` };
+      }
+    } else if (typeof wanted !== "string" || !writable(wanted)) {
       return {
         code: "invalid",
         message:
@@ -669,6 +779,59 @@ export class X32 {
     let back = await read();
     if (typeof back !== "object" && back !== wanted) {
       // The board may write a value its own way, or this may be a late answer. Once more settles it.
+      const again = await read();
+      if (typeof again !== "object") back = again;
+    }
+    // Another effect has other settings. They are read before this is reported as done, so that whoever
+    // asked finds the slot's new settings there.
+    if (fx && typeof back !== "object") {
+      await this.#group(effectGroup(fx.slot, "settings")!);
+    }
+    return back;
+  }
+
+  /**
+   * Set one value in an effect's line: one of its settings, or what feeds one of its sides. The board takes
+   * the line whole. So it is asked for the line as it is now, and handed it back with the one value changed
+   * and the others as the board just wrote them. Then it is asked again, and what it holds is reported.
+   */
+  async #setPart(group: Group, key: string, wanted: Value): Promise<string | CommandError> {
+    if (!this.#parts.get(group)?.includes(key)) {
+      return { code: "unknown_key", message: `${key} is not a setting this board has handed over` };
+    }
+    if (group.effect!.holds === "sides") {
+      if (typeof wanted !== "string" || !FEEDS.includes(wanted)) {
+        return { code: "invalid", message: `This is one of: ${FEEDS.join(", ")}.` };
+      }
+    } else if (typeof wanted !== "string" || !sendable(wanted)) {
+      return {
+        code: "invalid",
+        message:
+          "A setting of an effect is one number or word as the board writes it, such as 1.5, 5k74, -12 or ON.",
+      };
+    }
+    if (!this.writes) return LISTEN;
+    await this.#waiting.get(forGroup(group))?.promise;
+    if (!(await this.#group(group))) return NO_ANSWER;
+    const at = this.#parts.get(group)?.indexOf(key) ?? -1;
+    const values = this.#valuesIn(group);
+    if (at < 0 || !values || at >= values.length) {
+      return {
+        code: "unknown_key",
+        message: "The effect in this slot has changed, and has no such setting now.",
+      };
+    }
+    values[at] = wanted;
+    // Nothing is handed back that the board could read as anything but the values it handed over.
+    if (!values.every(sendable)) return NOT_UNDERSTOOD;
+    this.#send(TAKE, take(group, values.join(" ")));
+    const read = async (): Promise<string | CommandError> => {
+      if (!(await this.#group(group))) return NO_ANSWER;
+      const now = this.#held.get(key);
+      return typeof now === "string" ? now : NOT_UNDERSTOOD;
+    };
+    let back = await read();
+    if (typeof back !== "object" && back !== wanted) {
       const again = await read();
       if (typeof again !== "object") back = again;
     }
