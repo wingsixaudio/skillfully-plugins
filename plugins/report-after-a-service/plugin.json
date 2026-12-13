@@ -1,0 +1,11 @@
+{
+  "kind": "skill",
+  "id": "report-after-a-service",
+  "name": "Report after a service",
+  "description": "Teaches an agent to write a short report of how a service went: what ran too loud, what was changed and by whom, and what went wrong, without touching anything.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "contract": "1",
+  "entry": "SKILL.md",
+  "uses": { "any": "read", "log": "read" }
+}
