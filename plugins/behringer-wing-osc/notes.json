@@ -271,16 +271,210 @@
       "max": 6
     },
     {
-      "key": "console/*/*/own/strip/col",
-      "title": "Color",
-      "description": "The color of the strip's label on the board, by its number.",
-      "min": 1,
-      "max": 18
+      "key": "console/*/*/color",
+      "title": "Label color",
+      "description": "The color of the label on the board, by the board's number for it, 1 to 18. The names are this driver's own, and the color given for each is read off a printed chart, so it is close to the board's and not measured from it.",
+      "choices": [
+        {
+          "value": "1",
+          "title": "Gray blue",
+          "color": "#4062ce"
+        },
+        {
+          "value": "2",
+          "title": "Medium blue",
+          "color": "#0380ff"
+        },
+        {
+          "value": "3",
+          "title": "Dark blue",
+          "color": "#5c32fe"
+        },
+        {
+          "value": "4",
+          "title": "Turquoise",
+          "color": "#00cdd2"
+        },
+        {
+          "value": "5",
+          "title": "Green",
+          "color": "#01b23e"
+        },
+        {
+          "value": "6",
+          "title": "Olive green",
+          "color": "#96cb00"
+        },
+        {
+          "value": "7",
+          "title": "Yellow",
+          "color": "#f2de01"
+        },
+        {
+          "value": "8",
+          "title": "Orange",
+          "color": "#c06a1f"
+        },
+        {
+          "value": "9",
+          "title": "Red",
+          "color": "#de1f40"
+        },
+        {
+          "value": "10",
+          "title": "Coral",
+          "color": "#ff7a79"
+        },
+        {
+          "value": "11",
+          "title": "Pink",
+          "color": "#ff34f7"
+        },
+        {
+          "value": "12",
+          "title": "Mauve",
+          "color": "#a433fd"
+        },
+        {
+          "value": "13",
+          "title": "Amber",
+          "color": "#fdb81b"
+        },
+        {
+          "value": "14",
+          "title": "Sky blue",
+          "color": "#26c4ff"
+        },
+        {
+          "value": "15",
+          "title": "Orange red",
+          "color": "#ff5a30"
+        },
+        {
+          "value": "16",
+          "title": "Mint",
+          "color": "#33e6a5"
+        },
+        {
+          "value": "17",
+          "title": "Gray",
+          "color": "#707070"
+        },
+        {
+          "value": "18",
+          "title": "White",
+          "color": "#e0e0e0"
+        }
+      ]
     },
     {
-      "key": "console/*/*/own/strip/icon",
-      "title": "Icon",
-      "description": "The picture on the strip's label, by its number.",
+      "key": "console/section/*/*/color",
+      "title": "Label color",
+      "description": "The color of the label on the board, by the board's number for it, 1 to 18. The names are this driver's own, and the color given for each is read off a printed chart, so it is close to the board's and not measured from it.",
+      "choices": [
+        {
+          "value": "1",
+          "title": "Gray blue",
+          "color": "#4062ce"
+        },
+        {
+          "value": "2",
+          "title": "Medium blue",
+          "color": "#0380ff"
+        },
+        {
+          "value": "3",
+          "title": "Dark blue",
+          "color": "#5c32fe"
+        },
+        {
+          "value": "4",
+          "title": "Turquoise",
+          "color": "#00cdd2"
+        },
+        {
+          "value": "5",
+          "title": "Green",
+          "color": "#01b23e"
+        },
+        {
+          "value": "6",
+          "title": "Olive green",
+          "color": "#96cb00"
+        },
+        {
+          "value": "7",
+          "title": "Yellow",
+          "color": "#f2de01"
+        },
+        {
+          "value": "8",
+          "title": "Orange",
+          "color": "#c06a1f"
+        },
+        {
+          "value": "9",
+          "title": "Red",
+          "color": "#de1f40"
+        },
+        {
+          "value": "10",
+          "title": "Coral",
+          "color": "#ff7a79"
+        },
+        {
+          "value": "11",
+          "title": "Pink",
+          "color": "#ff34f7"
+        },
+        {
+          "value": "12",
+          "title": "Mauve",
+          "color": "#a433fd"
+        },
+        {
+          "value": "13",
+          "title": "Amber",
+          "color": "#fdb81b"
+        },
+        {
+          "value": "14",
+          "title": "Sky blue",
+          "color": "#26c4ff"
+        },
+        {
+          "value": "15",
+          "title": "Orange red",
+          "color": "#ff5a30"
+        },
+        {
+          "value": "16",
+          "title": "Mint",
+          "color": "#33e6a5"
+        },
+        {
+          "value": "17",
+          "title": "Gray",
+          "color": "#707070"
+        },
+        {
+          "value": "18",
+          "title": "White",
+          "color": "#e0e0e0"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/icon",
+      "title": "Label icon",
+      "description": "The picture on the label on the board, by the board's number for it. The board keeps them in families: 0 to 14 general, 100 to 114 vocals and microphones, 200 to 224 drums and percussion, 300 to 319 strings and winds, 400 to 409 keys, 500 to 524 speakers, 600 to 614 specials. Which picture each number is, this driver does not know.",
+      "min": 0,
+      "max": 999
+    },
+    {
+      "key": "console/section/*/*/icon",
+      "title": "Label icon",
+      "description": "The picture on the label on the board, by the board's number for it. The board keeps them in families: 0 to 14 general, 100 to 114 vocals and microphones, 200 to 224 drums and percussion, 300 to 319 strings and winds, 400 to 409 keys, 500 to 524 speakers, 600 to 614 specials. Which picture each number is, this driver does not know.",
       "min": 0,
       "max": 999
     },
@@ -1241,13 +1435,6 @@
       "max": 100
     },
     {
-      "key": "console/section/dca/*/dca/col",
-      "title": "Color",
-      "description": "The color of the DCA's label on the board, by its number.",
-      "min": 1,
-      "max": 18
-    },
-    {
       "key": "console/section/dca/*/dca/mon",
       "title": "Monitor bus",
       "description": "Its monitor mode: A, B or both.",
@@ -1262,20 +1449,6 @@
           "value": "A+B"
         }
       ]
-    },
-    {
-      "key": "console/section/main/*/main/col",
-      "title": "Color",
-      "description": "The color of the main's label on the board, by its number.",
-      "min": 1,
-      "max": 18
-    },
-    {
-      "key": "console/section/main/*/main/icon",
-      "title": "Icon",
-      "description": "The picture on the main's label, by its number.",
-      "min": 0,
-      "max": 999
     },
     {
       "key": "console/section/main/*/main/led",
@@ -1324,20 +1497,6 @@
       ]
     },
     {
-      "key": "console/section/mtx/*/mtx/col",
-      "title": "Color",
-      "description": "The color of the matrix's label on the board, by its number.",
-      "min": 1,
-      "max": 18
-    },
-    {
-      "key": "console/section/mtx/*/mtx/icon",
-      "title": "Icon",
-      "description": "The picture on the matrix's label, by its number.",
-      "min": 0,
-      "max": 999
-    },
-    {
       "key": "console/section/mtx/*/mtx/led",
       "title": "Label light",
       "description": "Whether the matrix's label is lit.",
@@ -1382,13 +1541,6 @@
           "value": "A+B"
         }
       ]
-    },
-    {
-      "key": "console/section/dca/*/dca/icon",
-      "title": "Icon",
-      "description": "The picture on the DCA's label, by its number.",
-      "min": 0,
-      "max": 999
     },
     {
       "key": "console/section/dca/*/dca/led",

@@ -55,6 +55,23 @@ const PRE: Words = [["0", "post"], ["1", "pre"]];
 const MONO: Words = [["0", "stereo"], ["1", "mono"]];
 /** An input is what its source is. */
 const MODE: Words = [["M", "mono"], ["ST", "stereo"], ["M/S", "mid-side"]];
+/** Things the board numbers and the hub passes on as the board's own word: the number, written out. */
+const numbered = (from: number, to: number): Words =>
+  Array.from({ length: to - from + 1 }, (_, i) => [String(from + i), String(from + i)]);
+/** A label's color is one of these, and its picture one of these. Not every number is a picture. */
+const COLORS = numbered(1, 18), ICONS = numbered(0, 999);
+
+/**
+ * The color and the picture on a label. The board may leave either out, so neither is promised: nothing is
+ * said of one before the board has.
+ */
+function labels(on: Shared["on"], sorts?: string[]): Shared[] {
+  const one = { on, ...(sorts ? { sorts } : {}), kind: "text" as const, writable: true, loose: true };
+  return [
+    { ...one, key: "color", at: "col", words: COLORS, unread: "1" },
+    { ...one, key: "icon", at: "icon", words: ICONS, unread: "0" },
+  ];
+}
 
 interface Shared {
   /** What it is a setting of. */
@@ -100,6 +117,7 @@ const SHARED: Shared[] = [
   { on: "input", key: "name", at: "name", kind: "text", writable: true, unread: "" },
   { on: "input", key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
   { on: "input", key: "fader", at: "fdr", kind: "number", writable: true, ...LEVEL, unread: LEVEL.min },
+  ...labels("input"),
   // A bus itself has a name, a mute and a fader, written the same way an input's are.
   { on: "bus", key: "name", at: "name", kind: "text", writable: true, unread: "" },
   { on: "bus", key: "mute", at: "mute", kind: "boolean", writable: true, unread: false },
@@ -159,6 +177,9 @@ const SHARED: Shared[] = [
   // has a name and a mute.
   ...strips(["main", "mtx", "dca"], true),
   ...strips(["mgrp"], false),
+  // A bus, a main, a matrix and a DCA have a label as an input does. A mute group has none.
+  ...labels("bus"),
+  ...labels("section", ["main", "mtx", "dca"]),
   {
     on: "section",
     sorts: ["main", "mtx"],

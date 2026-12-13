@@ -24,19 +24,20 @@ two for its preamp, and one for whether it is mono or stereo.
 
 These settings have a name every board shares, so a screen, a rule or a skill made for any board can use them:
 
-| On the board                   | On the hub                                                  |
-| ------------------------------ | ----------------------------------------------------------- |
-| `name`                         | `console/input/<n>/name`                                    |
-| `mute`                         | `console/input/<n>/mute`                                    |
-| `fdr`                          | `console/input/<n>/fader`, in dB                            |
-| `send.<bus>.lvl`               | `console/input/<n>/bus/<bus>/level`, in dB                  |
-| `send.<bus>.pan`               | `console/input/<n>/bus/<bus>/pan`, -100 to 100              |
-| `send.<bus>.on`                | `console/input/<n>/bus/<bus>/on`                            |
-| `send.<bus>.mode`              | `console/input/<n>/bus/<bus>/tap`: `pre`, `post` or `group` |
-| `main.<m>.on`, `lvl`, `pre`    | `console/input/<n>/to/main/<m>/on`, `level`, `tap`          |
-| `send.MX<x>.on`, `lvl`, `mode` | `console/input/<n>/to/mtx/<x>/on`, `level`, `tap`           |
-| `in.set.$mode`                 | `console/input/<n>/width`: `mono`, `stereo` or `mid-side`   |
-| `tags`                         | `console/input/<n>/in/dca/<d>`, for each of 16 DCAs         |
+| On the board                   | On the hub                                                         |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `name`                         | `console/input/<n>/name`                                           |
+| `mute`                         | `console/input/<n>/mute`                                           |
+| `fdr`                          | `console/input/<n>/fader`, in dB                                   |
+| `send.<bus>.lvl`               | `console/input/<n>/bus/<bus>/level`, in dB                         |
+| `send.<bus>.pan`               | `console/input/<n>/bus/<bus>/pan`, -100 to 100                     |
+| `send.<bus>.on`                | `console/input/<n>/bus/<bus>/on`                                   |
+| `send.<bus>.mode`              | `console/input/<n>/bus/<bus>/tap`: `pre`, `post` or `group`        |
+| `main.<m>.on`, `lvl`, `pre`    | `console/input/<n>/to/main/<m>/on`, `level`, `tap`                 |
+| `send.MX<x>.on`, `lvl`, `mode` | `console/input/<n>/to/mtx/<x>/on`, `level`, `tap`                  |
+| `in.set.$mode`                 | `console/input/<n>/width`: `mono`, `stereo` or `mid-side`          |
+| `tags`                         | `console/input/<n>/in/dca/<d>`, for each of 16 DCAs                |
+| `col`, `icon`                  | `console/input/<n>/color`, `icon`: the board's number, written out |
 
 A board's word becomes the hub's: `PRE`, `POST` and `GRP` are `pre`, `post` and `group`, and the switch that
 sends something to a main before the fader is `pre` when it is on and `post` when it is off.
@@ -60,7 +61,7 @@ group and the rest is its name:
 | `gate.ratio`  | `console/input/<n>/own/gate/ratio`  | `1:3`       |
 | `send.3.pon`  | `console/input/<n>/own/send/3.pon`  | `0`         |
 | `in.conn.grp` | `console/input/<n>/own/in/conn.grp` | `LCL`       |
-| `col`         | `console/input/<n>/own/strip/col`   | `1`         |
+| `led`         | `console/input/<n>/own/strip/led`   | `0`         |
 
 Each value is text, exactly as the board wrote it. This driver does not say what any of them means, and does
 not keep a list of them: whatever the board hands over is what is offered. So a channel given a different EQ
@@ -79,10 +80,27 @@ one of them, and passed on as `console/input/<n>/source`: `LCL 3`, `A 12`, or `O
 to its alternate source, it is the alternate. A source is read and not set here. The group and number
 themselves are still among the board's own settings, `own/in/conn.grp` and `own/in/conn.in`.
 
+## A label's color and icon
+
+The color and the icon on a label are passed on under the names every board shares, `color` and `icon`, for an
+input, a bus, a main, a matrix and a DCA. Each holds the board's own number for it, written out: `9`, `105`.
+Both can be set.
+
+- **Color** is 1 to 18. The driver's notes give each a name and a color, so a screen can show a strip's label
+  in its color. The names are this driver's own, and the colors are read off the printed chart in the
+  document, so they are close to the board's and not measured from it.
+- **Icon** is a number in one of the board's families: 0 to 14 general, 100 to 114 vocals and microphones, 200
+  to 224 drums and percussion, 300 to 319 strings and winds, 400 to 409 keys, 500 to 524 speakers, 600 to 614
+  specials. The document shows the icons as pictures without saying which number is which, so the driver has
+  no name or picture for any of them. A screen shows the number.
+
+Before 0.7.0 these were among the board's own settings, as `own/strip/col` and `own/strip/icon`. A canvas or a
+rule that used those names needs the new ones.
+
 ## What the driver says about the board's own settings
 
 The board's own settings reach the hub as the board names them, and a name such as `eq/1g` says little. So the
-driver ships notes, in `notes.json`: for 139 kinds of setting, what a person would call it, what it does, and
+driver ships notes, in `notes.json`: for 138 kinds of setting, what a person would call it, what it does, and
 its unit and range or the words it can be. A hub gives them to its agent beside a value and on request, as
 what this driver's author says about the board. They are information, and the hub never treats them as an
 instruction.
@@ -94,7 +112,7 @@ instruction.
 | `…/own/dyn/det`    | Compressor detects: `PEAK` or `RMS`                                                 |
 | `…/own/send/3.pon` | Send ignores mute: `0` or `1`                                                       |
 
-Of a channel's 163 own settings on the pretend board, 140 have a note. The rest are mostly the side chains of
+Of a channel's 161 own settings on the pretend board, 138 have a note. The rest are mostly the side chains of
 the gate and the compressor.
 
 Where a note lists the words a setting can be, the hub refuses any other. Only short lists the document gives
@@ -134,20 +152,20 @@ word for each: `main` 1 to 4, `mtx` 1 to 8, `dca` 1 to 16, `fx` 1 to 16 and `mgr
 Each says what kind of thing it is in the words every board shares, so nothing has to know this board's names
 to find its mains or its control groups:
 
-| The board's word | `console/section/<word>/<n>/kind` | Also has, under shared names                                                       |
-| ---------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
-| `main`           | `main`                            | `name`, `mute`, `fader`, `width`, `to/mtx/<x>/on`, `level` and `tap`, `in/dca/<d>` |
-| `mtx`            | `matrix`                          | `name`, `mute`, `fader`, `width`, `in/dca/<d>`                                     |
-| `dca`            | `group`                           | `name`, `mute`, `fader`                                                            |
-| `mgrp`           | `mute-group`                      | `name`, `mute`                                                                     |
-| `fx`             | `effect`                          |                                                                                    |
+| The board's word | `console/section/<word>/<n>/kind` | Also has, under shared names                                                                        |
+| ---------------- | --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `main`           | `main`                            | `name`, `mute`, `fader`, `color`, `icon`, `width`, `to/mtx/<x>/on`, `level` and `tap`, `in/dca/<d>` |
+| `mtx`            | `matrix`                          | `name`, `mute`, `fader`, `color`, `icon`, `width`, `in/dca/<d>`                                     |
+| `dca`            | `group`                           | `name`, `mute`, `fader`, `color`, `icon`                                                            |
+| `mgrp`           | `mute-group`                      | `name`, `mute`                                                                                      |
+| `fx`             | `effect`                          |                                                                                                     |
 
 Every other setting of a section is the board's own:
 
 | On the board       | On the hub                      | For example |
 | ------------------ | ------------------------------- | ----------- |
 | `/fx/2` `mdl`      | `console/section/fx/2/fx/mdl`   | `PLATE`     |
-| `/dca/1` `col`     | `console/section/dca/1/dca/col` | `1`         |
+| `/dca/1` `led`     | `console/section/dca/1/dca/led` | `0`         |
 | `/main/1` `eq.2g`  | `console/section/main/1/eq/2g`  | `-3.5`      |
 | `/mtx/8` `dir.tap` | `console/section/mtx/8/dir/tap` | `PRE`       |
 

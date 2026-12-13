@@ -35,7 +35,7 @@ const CHANNEL = [
   "in.set: srcauto=i0 altsrc=i0 inv=i0 trim=f0:-18:18 bal=f0:-9:9 dlymode=sM dly=f0.1:0:500 dlyon=i0",
   "in.conn: grp=sOFF in=i1:1:64 altgrp=sOFF altin=i1:1:64",
   "flt: lc=i0 lcf=hz100.2:20:2000 lcs=s24 hc=i0 hcf=hz10020:50:20000 hcs=s12 tf=i0 mdl=sTILT tilt=f0:-6:6",
-  ": clink=i0 col=i1:1:12 name=s icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 solosafe=i0 mon=sA proc=sGEDI ptap=sIN",
+  ": clink=i0 col=i1:1:18 name=s icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 solosafe=i0 mon=sA proc=sGEDI ptap=sIN",
   `peq: on=i0 ${band("1", "199:20:20000")} ${band("2", "999:20:20000")} ${band("3", "3990:20:20000")}`,
   "gate: on=i0 mdl=sGATE thr=f-40:-80:0 range=f60:3:60 att=f0:0:120 hld=f10:0:200 rel=f199:4:4000 acc=f0:0:100 ratio=s1:3",
   "gatesc: type=sOFF f=hz1000:20:20000 q=f2:0.44:10 src=sSELF tap=sIN",
@@ -60,7 +60,7 @@ const CHANNEL = [
 const AUX_INPUT = [
   CHANNEL[0],
   CHANNEL[1],
-  ": col=i1:1:12 name=s icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 solosafe=i0 mon=sA",
+  ": col=i1:1:18 name=s icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 solosafe=i0 mon=sA",
   CHANNEL[7],
   "dyn: on=i0 thr=f-10:-60:0 depth=f10:0:20 fast=i0 peak=i0 ingain=f0:-6:12",
   CHANNEL[11],
@@ -74,7 +74,7 @@ const AUX_INPUT = [
 // before the mix. Which settings each group holds is taken from the channel's, which is a guess.
 const OUTPUT = (to: string[]) => [
   "in.set: inv=i0 trim=f0:-18:18 bal=f0:-9:9",
-  ": col=i1:1:12 name=s icon=i0:0:999 led=i0 busmono=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 mon=sA",
+  ": col=i1:1:18 name=s icon=i0:0:999 led=i0 busmono=i0 mute=i0 fdr=f-144:-144:10 pan=f0:-100:100 wid=f100:-150:150 mon=sA",
   CHANNEL[7],
   CHANNEL[8],
   CHANNEL[9],
@@ -89,7 +89,7 @@ const OUTPUT = (to: string[]) => [
 const BUS = OUTPUT([...mains, ...onward(numbered(16)), ...onward(numbered(8).map((n) => `MX${n}`))]);
 const MAIN = OUTPUT(onward(numbered(8).map((n) => `MX${n}`)));
 const MATRIX = OUTPUT(["dir: on=i0 lvl=f0:-144:10 inv=i0 in=sOFF tap=sPRE"]);
-const DCA = [": name=s col=i1:1:12 icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 mon=sA"];
+const DCA = [": name=s col=i1:1:18 icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 mon=sA"];
 const MUTE_GROUP = [": name=s mute=i0"];
 // An effect has a model, and settings that depend on the model. The document shows them as plain names and
 // as numbers. An empty slot has only the first two.
