@@ -69,6 +69,32 @@ board, is put in the group `strip`.
 
 That includes the filter, gate, EQ and dynamics, the insert points, and which source feeds the input.
 
+## What the driver says about the board's own settings
+
+The board's own settings reach the hub as the board names them, and a name such as `eq/1g` says little. So the
+driver ships notes, in `notes.json`: for 139 kinds of setting, what a person would call it, what it does, and
+its unit and range or the words it can be. A hub gives them to its agent beside a value and on request, as
+what this driver's author says about the board. They are information, and the hub never treats them as an
+instruction.
+
+| On the hub         | The note                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `…/own/eq/1g`      | EQ band gain, -15 to 15 dB                                                          |
+| `…/own/flt/lcf`    | Low cut frequency, 20 to 2000 Hz. The board writes 1 kHz and above with a k: `1k25` |
+| `…/own/dyn/det`    | Compressor detects: `PEAK` or `RMS`                                                 |
+| `…/own/send/3.pon` | Send ignores mute: `0` or `1`                                                       |
+
+Of a channel's 163 own settings on the pretend board, 140 have a note. The rest are mostly the side chains of
+the gate and the compressor.
+
+Where a note lists the words a setting can be, the hub refuses any other. Only short lists the document gives
+whole are written that way: switches, slopes, and a few two- and three-way choices. A model (of EQ,
+compressor, gate or effect) has a description and no list, since a newer board may have more of them. A range
+is shown and not held: a number past it is sent, and the board holds what it can.
+
+The notes are written from the document, like the driver. A test holds each one to the pretend board: it is
+about something the board hands over, and what the board holds for it fits what the note says.
+
 ## The buses
 
 A bus is handed over whole like an input. Its name, mute and fader have shared names, and so have what it

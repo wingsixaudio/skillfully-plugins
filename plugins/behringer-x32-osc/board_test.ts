@@ -18,6 +18,7 @@ import {
   GROUPS,
   handedIn,
   identityIn,
+  KNOWN,
   LEVEL,
   mainMetersIn,
   METER,
@@ -75,8 +76,33 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   const { inputs, buses, level, pan, mute, fader, sendOn, bus, own, preamp, meter, sections, section } =
     manifest.capabilities.console;
   assert(pan && mute && sendOn && own && sections);
-  assertEquals(section, { name: true, mute: true, fader: LEVEL, meter: METER });
-  assertEquals(bus, { name: true, mute: true, fader: LEVEL, own: true, meter: METER });
+  const onward = { level: LEVEL, taps: ["input", "pre-eq", "post-eq", "pre", "post"] };
+  assertEquals(section, {
+    name: true,
+    mute: true,
+    fader: LEVEL,
+    meter: METER,
+    kind: true,
+    linked: true,
+    width: true,
+    to: onward,
+    groups: true,
+  });
+  assertEquals(bus, {
+    name: true,
+    mute: true,
+    fader: LEVEL,
+    own: true,
+    meter: METER,
+    linked: true,
+    to: onward,
+    groups: true,
+  });
+  // An input's send is taken at any of six places. What goes to a main has no place of its own.
+  assertEquals(
+    [manifest.capabilities.console.taps, manifest.capabilities.console.to],
+    [[...onward.taps, "group"], { level: LEVEL }],
+  );
   // A preamp is offered where the board says an input has one, so it is not among what is promised.
   assertEquals([preamp, meter], [{ ...GAIN, phantom: true }, METER]);
   assertEquals([level, fader], [LEVEL, LEVEL]);
@@ -87,7 +113,7 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   for (let i = 1; i <= inputs; i++) {
     promised.push(`console/input/${i}/name`, `console/input/${i}/mute`, `console/input/${i}/fader`);
     for (let b = 1; b <= buses; b++) {
-      for (const v of ["level", "pan", "on"]) promised.push(`console/input/${i}/bus/${b}/${v}`);
+      for (const v of ["level", "pan", "on", "tap"]) promised.push(`console/input/${i}/bus/${b}/${v}`);
     }
   }
   // Its mains, matrices and DCAs are sections, under the names the board has for them. The hub is promised
@@ -97,8 +123,18 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     sectioned.push(`console/section/${of}/name`, `console/section/${of}/mute`, `console/section/${of}/fader`);
   }
   const held = PLACES.map((p) => p.key);
-  assertEquals(held.filter((k) => !k.startsWith("console/section/")).sort(), promised.sort());
-  assertEquals(held.filter((k) => k.startsWith("console/section/")).length, (2 + 6 + 8) * 3);
+  // What goes where and what is in which group is under names of the board's, so it is told and not
+  // promised either: 3 into the mains and 14 groups for each input, and 18 more into the matrices for a bus.
+  const routed = (k: string) => /\/(to|in)\//.test(k);
+  const strips = held.filter((k) => !k.startsWith("console/section/"));
+  assertEquals(strips.filter((k) => !routed(k)).sort(), promised.sort());
+  assertEquals(strips.filter(routed).length, inputs * (3 + 14) + buses * (3 + 18 + 14));
+  // A main has its three, what it sends to six matrices, and its groups. A matrix has its three and its
+  // groups. A DCA has its three, and a mute group its one switch.
+  assertEquals(
+    held.filter((k) => k.startsWith("console/section/")).length,
+    2 * (3 + 18 + 14) + 6 * (3 + 14) + 8 * 3 + 6,
+  );
   assertEquals(sectioned.filter((k) => !held.includes(k)), []);
   // Channels first, then the aux inputs, then the effect returns. The board counts with two digits.
   assertEquals([strip(1), strip(32), strip(33), strip(40), strip(41), strip(48)], [
@@ -161,10 +197,24 @@ Deno.test("the two buses of a pair share the one pan the board keeps for them", 
   const odd = placeOf(`${IN9}/bus/3/pan`)!, even = placeOf(`${IN9}/bus/4/pan`)!;
   assertEquals([odd.address, even.address], ["/ch/09/mix/03/pan", "/ch/09/mix/03/pan"]);
   assertEquals(placesAt("/ch/09/mix/03/pan").map((p) => p.key), [odd.key, even.key]);
+  // Where a send is taken is kept the same way, and so is where a bus or a main is taken for a matrix.
+  assertEquals(placesAt("/ch/09/mix/03/type").map((p) => p.key), [`${IN9}/bus/3/tap`, `${IN9}/bus/4/tap`]);
+  assertEquals(placesAt("/bus/03/mix/05/type").map((p) => p.key), [
+    "console/bus/3/to/mtx/5/tap",
+    "console/bus/3/to/mtx/6/tap",
+  ]);
+  // Which DCAs a strip is in is one number, a bit for each, and so is which mute groups.
+  assertEquals(placesAt("/ch/09/grp/dca").map((p) => [p.key, p.bit]).slice(0, 2), [
+    [`${IN9}/in/dca/1`, 0],
+    [`${IN9}/in/dca/2`, 1],
+  ]);
+  assertEquals([placesAt("/ch/09/grp/dca").length, placesAt("/mtx/02/grp/mute").length], [8, 6]);
   // Nothing else shares an address.
   assertEquals(
-    ADDRESSES.filter((a) => placesAt(a).length > 1).every((a) => a.endsWith("/pan")),
-    true,
+    ADDRESSES.filter((a) => placesAt(a).length > 1).filter((a) =>
+      !/\/(pan|type|grp\/dca|grp\/mute)$/.test(a)
+    ),
+    [],
   );
 });
 
@@ -260,7 +310,10 @@ Deno.test("in Listen the whole board is read, and nothing that could change it i
     ["Lead Vox", true, 0, -10, true, -50, -50, "Verb R", "Ears 1", 10, -90],
   );
   // Every value with a shared name, every group of the board's own, and a preamp's two for each channel.
-  assertEquals(Object.keys(v).length, PLACES.length + GROUPS.length + 32 * 2);
+  assertEquals(
+    Object.keys(v).length,
+    PLACES.length + GROUPS.length + 32 * 2 + Object.keys(KNOWN).length + PAIRS.length * 2,
+  );
   // Who is there, then one question for each address.
   for (const a of ADDRESSES) assertEquals(sent(a), 1, a);
   assertEquals(board.changes, [], "every message was an address with nothing after it");
@@ -431,7 +484,10 @@ Deno.test("a board that is not there is reported, and found again when it comes 
   await until("it is lost again", () => health()![0] === "down");
   assertEquals(told.events.map(([name]) => name), ["console.connected", "console.disconnected"]);
   // What was last read is kept.
-  assertEquals(Object.keys(x32.values()).length, PLACES.length + GROUPS.length + 32 * 2);
+  assertEquals(
+    Object.keys(x32.values()).length,
+    PLACES.length + GROUPS.length + 32 * 2 + Object.keys(KNOWN).length + PAIRS.length * 2,
+  );
   x32.close();
 });
 
@@ -451,7 +507,7 @@ const EQ1 = `${IN9}/own/eq/1`, GATE = `${IN9}/own/gate/settings`;
 
 Deno.test("each strip's groups of settings are named as the board nests them", () => {
   // 14 for a channel, 7 for an aux input, 6 for an effect return, 11 for a bus, 10 for a main or a matrix.
-  assertEquals(GROUPS.length, 32 * 14 + 8 * 7 + 8 * 6 + 16 * 11 + (2 + 6) * 10);
+  assertEquals(GROUPS.length, 32 * 13 + 8 * 6 + 8 * 5 + 16 * 10 + (2 + 6) * 10);
   // A section has no "own" in its name: everything it has besides its name, mute and fader is the board's.
   assertEquals(
     [
@@ -473,7 +529,9 @@ Deno.test("each strip's groups of settings are named as the board nests them", (
     ["ch/09/eq/1", "ch/09/gate", "ch/09/gate/filter", "ch/09/eq", "bus/03/eq/6"],
   );
   assertEquals(groupAt("auxin/01/preamp")?.key, "console/input/33/own/preamp/settings");
-  assertEquals(groupAt("fxrtn/08/grp")?.key, "console/input/48/own/grp/settings");
+  // Which DCAs and mute groups a strip is in has shared names now, so that line is not also passed on.
+  assertEquals(groupAt("fxrtn/08/grp"), undefined);
+  assertEquals(groupAt("fxrtn/08/eq/4")?.key, "console/input/48/own/eq/4");
   // The groups that hold a value with a shared name are not offered a second time as the board's own.
   assertEquals(
     [
@@ -973,8 +1031,8 @@ Deno.test("in Listen the mains, the matrices and the DCAs are read as sections, 
     ],
     [0, false, true, "Lobby", -10, "Band", true, 10, -90, "PEQ 250.0 -3.50 2.0", DYN],
   );
-  // A DCA has a name, a mute and a fader and nothing more that is read. An effect is not read at all.
-  assertEquals(Object.keys(v).filter((k) => k.startsWith(`${SEC}/dca/2/`)).length, 3);
+  // A DCA has a name, a mute and a fader, and says what kind of thing it is. An effect is not read at all.
+  assertEquals(Object.keys(v).filter((k) => k.startsWith(`${SEC}/dca/2/`)).length, 4);
   assertEquals(Object.keys(v).filter((k) => k.startsWith(`${SEC}/fx/`)), []);
   // Asked to set one, it refuses and sends nothing.
   const out = await x32.set({ [`${SEC}/main/st/fader`]: -20, [`${SEC}/dca/2/mute`]: false });

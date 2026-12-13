@@ -26,6 +26,8 @@ export const PORT = 10023;
 export const CHANNELS = 32, AUX = 8, RETURNS = 8, INPUTS = CHANNELS + AUX + RETURNS, BUSES = 16;
 /** The stereo main and the mono one, six matrices and eight DCAs. Every model has the same ones too. */
 export const MAINS = ["st", "m"], MATRICES = 6, DCAS = 8;
+/** Six mute groups: each a switch that mutes everything put in it. */
+export const MUTE_GROUPS = 6;
 
 /** A level in dB. The board writes its lowest level as -oo, and that is the bottom of its fader: -90. */
 export const LEVEL = { min: -90, max: 10 };
@@ -37,15 +39,24 @@ export const LEVEL = { min: -90, max: 10 };
  *   pan     a position from 0 (left) to 1 (right), in steps
  *   on      a whole number: 1 is on
  *   mute    the board keeps the opposite, "on": 1 is not muted
+ *   tap     a whole number that stands for one of a few places a send is taken from, in the board's order
+ *   bit     one bit of a whole number the board keeps for several things at once: which DCAs a strip is in
  */
-type Kind = "name" | "level" | "pan" | "on" | "mute";
+type Kind = "name" | "level" | "pan" | "on" | "mute" | "tap" | "bit";
+
+/**
+ * Where a send is taken from, in the order the board numbers them: IN/LC, <-EQ, EQ->, PRE, POST and GRP, in
+ * the words every board shares. What a bus or a main sends to a matrix has the first five.
+ */
+export const TAPS = ["input", "pre-eq", "post-eq", "pre", "post", "group"];
+const TAPS_ON = TAPS.slice(0, 5);
 
 /**
  * What a strip is. A main and a matrix keep their name, mute and fader where an input and a bus do. A DCA
  * keeps its mute and fader one step higher, so it is a kind of its own here. On the hub all three are
  * sections.
  */
-type Of = "input" | "bus" | "section" | "dca";
+type Of = "input" | "bus" | "section" | "dca" | "mutegroup";
 
 interface Shared {
   /** What it is a setting of. */
@@ -57,9 +68,35 @@ interface Shared {
   kind: Kind;
   /** One for each bus. */
   perBus?: boolean;
+  /** One for each of this many of something else: {n} in the key, {nn} and {npair} in the address. */
+  each?: number;
+  /** For a section: only the ones whose address starts with this. */
+  under?: string;
   /** How many positions the board has for it. A fader has more than a send. */
   steps?: number;
+  /** For a tap: the hub's word for each of the board's numbers, from 0. */
+  words?: string[];
+  /** For a bit: {n} counts the bits, the first being 1. */
+  bits?: boolean;
 }
+
+/** Which DCAs and which mute groups a strip is in: one bit each of two numbers the board keeps for it. */
+const groups = (of: Of, under?: string): Shared[] => [
+  { of, under, key: "in/dca/{n}", at: "grp/dca", kind: "bit", each: DCAS, bits: true },
+  { of, under, key: "in/mutegroup/{n}", at: "grp/mute", kind: "bit", each: MUTE_GROUPS, bits: true },
+];
+/** Into the stereo main with a switch, and into the mono main with a switch and a level. */
+const toMains = (of: Of): Shared[] => [
+  { of, key: "to/main/st/on", at: "mix/st", kind: "on" },
+  { of, key: "to/main/m/on", at: "mix/mono", kind: "on" },
+  { of, key: "to/main/m/level", at: "mix/mlevel", kind: "level", steps: 161 },
+];
+/** Into each matrix with a switch and a level. Where it is taken is kept for each pair, at the odd one. */
+const toMatrices = (of: Of, under?: string): Shared[] => [
+  { of, under, key: "to/mtx/{n}/on", at: "mix/{nn}/on", kind: "on", each: MATRICES },
+  { of, under, key: "to/mtx/{n}/level", at: "mix/{nn}/level", kind: "level", each: MATRICES, steps: 161 },
+  { of, under, key: "to/mtx/{n}/tap", at: "mix/{npair}/type", kind: "tap", each: MATRICES, words: TAPS_ON },
+];
 
 const SHARED: Shared[] = [
   { of: "input", key: "name", at: "config/name", kind: "name" },
@@ -69,6 +106,17 @@ const SHARED: Shared[] = [
   // The board has one pan for each pair of buses, kept at the odd one. See panAt.
   { of: "input", key: "bus/{bus}/pan", at: "mix/{pair}/pan", kind: "pan", perBus: true, steps: 101 },
   { of: "input", key: "bus/{bus}/on", at: "mix/{bus}/on", kind: "on", perBus: true },
+  // Where a send is taken is kept for each pair of buses too, at the odd one.
+  { of: "input", key: "bus/{bus}/tap", at: "mix/{pair}/type", kind: "tap", perBus: true, words: TAPS },
+  ...toMains("input"),
+  ...groups("input"),
+  ...toMains("bus"),
+  ...toMatrices("bus"),
+  ...groups("bus"),
+  ...toMatrices("section", "/main/"),
+  ...groups("section"),
+  // A mute group is a switch at its own address, and has nothing else.
+  { of: "mutegroup", key: "mute", at: "", kind: "on" },
   { of: "bus", key: "name", at: "config/name", kind: "name" },
   { of: "bus", key: "mute", at: "mix/on", kind: "mute" },
   { of: "bus", key: "fader", at: "mix/fader", kind: "level", steps: 1024 },
@@ -90,6 +138,10 @@ export interface Place {
   steps: number;
   /** What the hub is told before the board has answered. */
   unread: Value;
+  /** For a tap: the hub's word for each of the board's numbers, from 0. */
+  words?: string[];
+  /** For a bit: which one, the first being 0. */
+  bit?: number;
 }
 
 /** The board counts with two digits: /ch/01, /bus/16. */
@@ -109,7 +161,15 @@ export function strip(input: number): string {
  */
 export const pairOf = (bus: number): number => bus - (bus + 1) % 2;
 
-const UNREAD: Record<Kind, Value> = { name: "", level: LEVEL.min, pan: 0, on: false, mute: false };
+const UNREAD: Record<Kind, Value> = {
+  name: "",
+  level: LEVEL.min,
+  pan: 0,
+  on: false,
+  mute: false,
+  tap: "post",
+  bit: false,
+};
 
 /** Every value with a shared name, one input, bus or section at a time. */
 export const PLACES: Place[] = [];
@@ -140,26 +200,61 @@ const strips: { of: Of; at: string; base: string }[] = [
     at: `/dca/${i + 1}`,
     base: `console/section/dca/${i + 1}`,
   })),
+  // A mute group is one switch among the board's general settings. Here it is a section like a DCA.
+  ...Array.from({ length: MUTE_GROUPS }, (_, i) => ({
+    of: "mutegroup" as const,
+    at: `/config/mute/${i + 1}`,
+    base: `console/section/mutegroup/${i + 1}`,
+  })),
 ];
 for (const s of strips) {
   for (const f of SHARED) {
-    if (f.of !== s.of) continue;
-    for (let bus = 1; bus <= (f.perBus ? BUSES : 1); bus++) {
+    if (f.of !== s.of || (f.under && !s.at.startsWith(f.under))) continue;
+    for (let n = 1; n <= (f.perBus ? BUSES : f.each ?? 1); n++) {
+      const within = f.at.replace("{bus}", two(n)).replace("{pair}", two(pairOf(n)))
+        .replace("{nn}", two(n)).replace("{npair}", two(pairOf(n)));
       PLACES.push({
-        key: `${s.base}/${f.key.replace("{bus}", String(bus))}`,
-        address: `${s.at}/${f.at.replace("{bus}", two(bus)).replace("{pair}", two(pairOf(bus)))}`,
+        key: `${s.base}/${f.key.replace("{bus}", String(n)).replace("{n}", String(n))}`,
+        address: within ? `${s.at}/${within}` : s.at,
         kind: f.kind,
         // A name is never set.
         writable: f.kind !== "name",
         steps: f.steps ?? 2,
-        unread: UNREAD[f.kind],
+        unread: f.kind === "tap" && f.words === TAPS_ON ? "post" : UNREAD[f.kind],
+        ...(f.words ? { words: f.words } : {}),
+        ...(f.bits ? { bit: n - 1 } : {}),
       });
     }
   }
 }
 
+/**
+ * What this driver knows of the board without asking: what kind of thing each of its sections is, in the
+ * words every board shares, and that the stereo main is stereo and the mono one mono. Every model of the
+ * board has the same sections, so these are said from the start.
+ */
+export const KNOWN: Values = {
+  ...Object.fromEntries(MAINS.map((which) => [`console/section/main/${which}/kind`, "main"])),
+  "console/section/main/st/width": "stereo",
+  "console/section/main/m/width": "mono",
+  ...Object.fromEntries(
+    Array.from({ length: MATRICES }, (_, i) => [`console/section/mtx/${i + 1}/kind`, "matrix"]),
+  ),
+  ...Object.fromEntries(
+    Array.from({ length: DCAS }, (_, i) => [`console/section/dca/${i + 1}/kind`, "group"]),
+  ),
+  ...Object.fromEntries(
+    Array.from({ length: MUTE_GROUPS }, (_, i) => [`console/section/mutegroup/${i + 1}/kind`, "mute-group"]),
+  ),
+};
+
 /** What the hub is told about every value with a shared name, before the board has answered for it. */
-export const unread = (): Values => Object.fromEntries(PLACES.map((p) => [p.key, p.unread]));
+export const unread = (): Values => ({
+  ...Object.fromEntries(PLACES.map((p) => [p.key, p.unread])),
+  ...KNOWN,
+  // No two strips are taken to be tied until the board says they are.
+  ...Object.assign({}, ...PAIRS.map((p) => linkedAs(p, false))),
+});
 
 const BY_KEY = new Map(PLACES.map((p) => [p.key, p]));
 const BY_ADDRESS = new Map<string, Place[]>();
@@ -221,12 +316,22 @@ export function valueIn(place: Place, args: Arg[]): Value | undefined {
   if (n === undefined) return undefined;
   if (place.kind === "on") return n === 0 || n === 1 ? n === 1 : undefined;
   if (place.kind === "mute") return n === 0 || n === 1 ? n === 0 : undefined;
+  // One of the board's numbers for where a send is taken. A number it has no word for is not passed on.
+  if (place.kind === "tap") return Number.isInteger(n) ? place.words?.[n] : undefined;
+  // One bit of a number that holds several. The number is never more than the bits it has would make.
+  if (place.kind === "bit") {
+    return Number.isInteger(n) && n >= 0 && n < 256 ? ((n >> place.bit!) & 1) === 1 : undefined;
+  }
   if (n < 0 || n > 1) return undefined;
   return place.kind === "level" ? dbAt(n) : Math.round(n * 200 - 100);
 }
 
-/** What to send to a value's address to set it. */
-export function toSet(place: Place, value: number | boolean): Arg[] {
+/**
+ * What to send to a value's address to set it. One bit of a number is not set this way: the whole number is
+ * sent, made from what the board has just said the others are (see maskWith).
+ */
+export function toSet(place: Place, value: number | boolean | string): Arg[] {
+  if (place.kind === "tap") return [whole(place.words!.indexOf(String(value)))];
   if (place.kind === "on") return [whole(value ? 1 : 0)];
   if (place.kind === "mute") return [whole(value ? 0 : 1)];
   const position = place.kind === "level" ? positionAt(Number(value)) : (Number(value) + 100) / 200;
@@ -237,8 +342,9 @@ export function toSet(place: Place, value: number | boolean): Arg[] {
  * What the board should say a value is once it has been set: the nearest of its own steps. An answer that is
  * anything else is either a late answer from before the set, or a board that would not take it.
  */
-export function expected(place: Place, value: number | boolean): Value {
-  if (place.kind === "on" || place.kind === "mute") return value === true;
+export function expected(place: Place, value: number | boolean | string): Value {
+  if (place.kind === "tap") return String(value);
+  if (place.kind === "on" || place.kind === "mute" || place.kind === "bit") return value === true;
   // The position goes to the board as a 32-bit decimal, and that is what the board rounds to a step.
   const sent = Math.fround(place.kind === "level" ? positionAt(Number(value)) : (Number(value) + 100) / 200);
   const position = stepped(sent, place.steps);
@@ -249,7 +355,7 @@ export function expected(place: Place, value: number | boolean): Value {
  * Does the board hold what was wanted, to within one of its own steps? Two requests made a moment apart for
  * the same place on a fader's way somewhere differ by less than that.
  */
-export function near(place: Place, held: Value, wanted: number | boolean): boolean {
+export function near(place: Place, held: Value, wanted: number | boolean | string): boolean {
   const want = expected(place, wanted);
   if (typeof want !== "number" || typeof held !== "number") return held === want;
   const step = 1.5 / (place.steps - 1);
@@ -287,6 +393,35 @@ export const PAIRS: Pair[] = [
   ...odd(BUSES).map((n) => ({ address: `/config/buslink/${n}-${n + 1}`, of: "bus" as const, first: n })),
   ...odd(MATRICES).map((n) => ({ address: `/config/mtxlink/${n}-${n + 1}`, of: "mtx" as const, first: n })),
 ];
+/**
+ * What the hub is told of a pair: for each of the two, the one it is tied to, or that it is tied to none.
+ * An input and a bus say the other's number, and 0 for none. A matrix, which the board names, says the
+ * other's name, and nothing for none.
+ */
+export function linkedAs(pair: Pair, tied: boolean): Record<string, Value> {
+  const a = pair.first, b = pair.first + 1;
+  if (pair.of === "mtx") {
+    return {
+      [`console/section/mtx/${a}/linked`]: tied ? String(b) : "",
+      [`console/section/mtx/${b}/linked`]: tied ? String(a) : "",
+    };
+  }
+  return {
+    [`console/${pair.of}/${a}/linked`]: tied ? b : 0,
+    [`console/${pair.of}/${b}/linked`]: tied ? a : 0,
+  };
+}
+/**
+ * The whole number to send for one bit to be as wanted, with every other bit as the board last said it was.
+ * `held` is what is held of each value by name.
+ */
+export function maskWith(place: Place, wanted: boolean, held: (key: string) => Value | undefined): number {
+  let mask = 0;
+  for (const p of placesAt(place.address)) {
+    if (p.bit !== undefined && (p.key === place.key ? wanted : held(p.key) === true)) mask |= 1 << p.bit;
+  }
+  return mask;
+}
 const PAIR_BY_ADDRESS = new Map(PAIRS.map((p) => [p.address, p]));
 export const pairAt = (address: string): Pair | undefined => PAIR_BY_ADDRESS.get(address);
 /** What names a pair inside this driver: which kind of strip, and the odd one's number. */
@@ -356,12 +491,11 @@ const GROUPS_OF: [starts: string, groups: string[]][] = [
     "dyn/filter",
     "insert",
     ...eq(4),
-    "grp",
     "automix",
   ]],
-  ["/auxin/", ["preamp", ...eq(4), "grp"]],
-  ["/fxrtn/", [...eq(4), "grp"]],
-  ["/bus/", ["dyn", "dyn/filter", "insert", ...eq(6), "grp"]],
+  ["/auxin/", ["preamp", ...eq(4)]],
+  ["/fxrtn/", [...eq(4)]],
+  ["/bus/", ["dyn", "dyn/filter", "insert", ...eq(6)]],
   ["/main/", ["dyn", "dyn/filter", "insert", ...eq(6)]],
   ["/mtx/", ["dyn", "dyn/filter", "insert", ...eq(6)]],
 ];
