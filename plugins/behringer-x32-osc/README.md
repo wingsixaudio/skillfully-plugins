@@ -2,8 +2,9 @@
 
 A driver that lets a Skillfully hub talk to a Behringer X32 or a Midas M32 directly, over OSC. It offers the
 hub's `console` capability: every input's name, mute, fader and sends, every bus's name, mute and fader, the
-name, mute and fader of the mains, the matrices and the DCAs, the preamp that feeds each input, each group of
-settings the board keeps for an input, a bus, a main or a matrix, and the meters.
+name, mute and fader of the mains, the matrices and the DCAs, the color and icon of each one's label, the
+preamp that feeds each input, each group of settings the board keeps for an input, a bus, a main or a matrix,
+the effect in each of the board's eight slots with its settings, and the meters.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Behringer, Midas or Music Tribe,
 and uses their names only to say what it connects to.
@@ -75,6 +76,51 @@ What feeds each channel and aux input is read from `config/source` and passed on
 board's input slots, which its routing fills, so `In 17` is not always socket 17. An effect return is fed by
 one side of an effect, which is known without asking. A source is read and not set.
 
+The color and the icon of a strip's label are the board's own, so they are passed on in the board's words:
+`console/input/<n>/own/config/color` and `.../own/config/icon` for an input, the same under
+`console/bus/<n>/own/` for a bus, and `console/section/<sort>/<which>/config/color` and `.../config/icon` for
+a main, a matrix and a DCA. A color is one of the board's sixteen words: `OFF`, `RD`, `GN`, `YE`, `BL`, `MG`,
+`CY`, `WH`, and each of those with an `i` after it for the label drawn the other way round. An icon is its
+number on the board, `1` to `74`. The driver's notes give each color and each icon its name, so a person or an
+agent can ask for "the handheld mic icon" and find `50`. Both can be set. An icon is set only to one of the
+74. A number the board holds that is not one of them is still passed on as it is.
+
+## The effects
+
+The board has eight slots that each hold one effect. Each is a section on the hub, `fx` 1 to 8, of the kind
+`effect`.
+
+| On the board  | On the hub                              | For example |
+| ------------- | --------------------------------------- | ----------- |
+| `fx/1`        | `console/section/fx/1/fx/type`          | `HALL`      |
+| `fx/1/source` | `console/section/fx/1/source/l` and `r` | `MIX13`     |
+| `fx/1/par`    | `console/section/fx/1/par/decay`        | `1.57`      |
+|               | `console/section/fx/1/par/damping`      | `5k74`      |
+
+- **Which effect** is the board's word for it: `HALL`, `PLAT`, `DLY`, `D/RV` and so on, 61 of them. The notes
+  give each its name in full, such as Hall Reverb.
+- **What feeds it.** The first four slots are fed, a side at a time, from a mix bus (`MIX1` to `MIX16`) or the
+  mono main (`M/C`), and come back on the effect returns: slot 1 on inputs 41 and 42, slot 2 on 43 and 44, and
+  so on. `INS` means the slot is used in a strip's path instead. The last four slots are only ever used that
+  way, and have nothing that feeds them here. So to find the reverb on a voice: the input's send to a bus, the
+  slot that bus feeds, and the effect returns that slot comes back on.
+- **Its settings.** The board hands an effect's settings over as one line of values with no names on them:
+  `20 1.57 46 5k74 25 0.0 83 7k20 0.95 25 50 40` for a hall. Which value is which depends on the effect, and
+  the board does not say. This driver carries a table of each effect's settings, in order, under the labels
+  the board shows for them (`effects.ts`), and tells the hub of each value by itself under its label:
+  `par/pre-delay`, `par/decay`, `par/size`. A value stays as the board wrote it, so 5,740 Hz is `5k74`.
+- **Numbered when unsure.** The names are used only when the board hands over exactly as many values as the
+  table has for that effect. If it hands over more or fewer, or the effect is one the table does not have, the
+  values are numbered as the board counts them, `par/01`, `par/02`: a wrong name would be worse than none.
+- **Another effect, other settings.** When another effect is loaded into a slot, at the board or from the hub,
+  the settings the hub had for that slot are let go of and the new effect's are read.
+- **Kept up to date.** When the board says a setting of an effect changed, that slot's line is read again.
+
+The table is taken from the effect tables in Maillot's document and has not been checked against a real board.
+His document and his stand-in for the board do not agree on how many settings nine of the effects have
+(`VREV`, `FILT`, `FL/R`, `MODD`, `CMB`, `CMB2`, `FAC2`, `FAC1M` and `ENH`). A real board will settle each one:
+where this driver's table is the one that is wrong, that effect's settings show up numbered.
+
 ## How the board is routed
 
 What goes where on the board, and what is in which group, is read and set under names every board shares:
@@ -97,9 +143,9 @@ first asks the board what the number is now, changes the one bit, and sends the 
 not answer, nothing is sent. So putting a channel in DCA 3 never takes it out of another DCA, including one
 someone put it in at the board a moment ago.
 
-Each main, matrix, DCA and mute group says what kind of thing it is (`kind`: `main`, `matrix`, `group` or
-`mute-group`), so nothing has to know this board's names to find them. The stereo main says it is stereo and
-the mono main that it is mono.
+Each main, matrix, DCA, mute group and effect slot says what kind of thing it is (`kind`: `main`, `matrix`,
+`group`, `mute-group` or `effect`), so nothing has to know this board's names to find them. The stereo main
+says it is stereo and the mono main that it is mono.
 
 ## What the driver says about the board
 
@@ -107,7 +153,9 @@ The driver ships notes, in `notes.json`, that a hub gives to its agent as what t
 the board. They say what the board does that a name does not: that a tap and a pan are kept once for a pair of
 buses, that inputs fed by one preamp share its gain, and what is in each line of the board's own settings, in
 order, with its range. A gate's line, for one: on, mode, threshold, range, attack, hold, release, key source.
-They are information, and the hub never treats them as an instruction.
+They name each label color and each of the 74 icons, each effect in full, what can feed an effect, and what
+the commonest settings of a reverb and a delay do. They are information, and the hub never treats them as an
+instruction.
 
 ## Finding the board
 
@@ -217,7 +265,17 @@ Only once the device is put in Act.
   the signs `+ - . %`, up to 160 characters, so a line cannot carry a second one inside it.
 - A preamp is set only by name, one value at a time. Writing a group back never reaches a preamp's gain or
   phantom power: they are not in any group this driver passes on.
-- A name is never set.
+- A name is cut to the 12 characters the board keeps before it is sent.
+- A label's color is set to one of the board's sixteen words, and its icon to one of its 74 numbers.
+- One setting of an effect, or what feeds one side of it, is set by asking the board for that slot's line as
+  it is now and handing the line back with the one value changed. So a setting someone turned at the board a
+  moment ago is not undone. The line is then read again, and what the board holds is reported. A value is one
+  number or word as the board writes them, such as `1.5`, `5k74`, `-12` or `ON`.
+- Loading another effect into a slot is setting `fx/type` to another of the board's words. What the slot was
+  set to is gone, as it is at the board, and the new effect's settings are read before that is reported. The
+  first four slots take any effect. The last four take the 34 made to sit in a strip's path.
+- Things kept as one line or one number on the board are set one at a time, each after reading it: two
+  settings of one effect, or one strip put in two DCAs, asked for in the same breath, both land.
 
 ### Two strips tied as a stereo pair
 
@@ -242,8 +300,8 @@ as one fader. On a board with motor faders the two looked like they were fightin
 
 ## What it does not read yet
 
-- The effects.
-- Where the stereo main is panned, how what goes to a pair of matrices is panned, and a DCA's color and icon.
+- Where the stereo main is panned, and how what goes to a pair of matrices is panned.
+- An effect's own meters, such as how hard a limiter in a slot is working.
 - The other settings kept in the same groups as a fader or a send.
 - Gate and compressor gain reduction, and the board's spectrum analyzer.
 - Routing, and the board's own configuration.
@@ -309,15 +367,23 @@ The driver is still tested both ways.
 Version 0.7.0 has been connected to the same board, and a hub's agent read its values and its notes there.
 Whether every address answered was not looked at that time.
 
+With version 0.8.0 a hub's agent was asked to rename an input on that board, and after a person said yes the
+board showed the new name.
+
 Not yet set on a real board: a group of the board's own settings, and anything versions 0.5.0 to 0.7.0 add,
 which is the mains, the matrices, the DCAs and mute groups and what is in them, where sends are taken, what
-goes to the mains and matrices, and which strips are tied. Not yet tried there at all: what 0.8.0 adds, which
-is setting a name and reading what feeds an input. If a real board does not answer for one of them, the
-device's status says how many answers are missing and the log names them. A set of meters a real board does
-not send is simply not shown.
+goes to the mains and matrices, and which strips are tied. Not yet looked at there: what the board says feeds
+an input. Not yet tried there at all: what 0.9.0 adds, which is the effects and the color and icon of a label.
+For the effects that leaves open whether a real board hands a slot's settings over as the document says,
+whether it takes a line of them back, and how it writes an effect whose word has a slash in it. If a real
+board does not answer for one of them, the device's status says how many answers are missing and the log names
+them. A set of meters a real board does not send is simply not shown.
 
 His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
-real board's meters read and what it says when an input is patched to another source are still to be seen.
+real board's meters read and what it says when an input is patched to another source are still to be seen. It
+hands over 64 values for whatever is in one of the last four effect slots, and starts every icon at 0, which
+is not one of the board's 74. Against it, version 0.9.0 read all eight slots, set a setting, what feeds a
+side, a color and an icon, and loaded another effect, one with a slash in its word among them.
 
 To try it without a board:
 
@@ -338,4 +404,5 @@ seconds at a time, how a group is handed over and written back, and how the mete
 both. Neither the document nor any of his code is part of this repository.
 
 `x32.ts` holds the values that have shared names, one row each, the names of the groups, where a preamp is
-kept, and the shape of the board's fader. It names no setting inside a group.
+kept, and the shape of the board's fader. It names no setting inside a strip's group. `effects.ts` holds the
+board's effects and the labels of each one's settings, in order, and says where it had to choose.

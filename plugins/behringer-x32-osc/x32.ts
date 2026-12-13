@@ -11,8 +11,10 @@
 //
 // The board's mains, matrices and DCAs are neither inputs nor buses. The hub has one place for whatever a
 // board has besides those, a section, of a sort the board names. Here they are main st and main m, mtx 1
-// to 6 and dca 1 to 8, as the board itself writes them.
+// to 6 and dca 1 to 8, as the board itself writes them. Its six mute groups and its eight effect slots are
+// sections too: mutegroup 1 to 6 and fx 1 to 8.
 
+import { FED_SLOTS, SLOTS } from "./effects.ts";
 import { type Arg, decimal, text, whole } from "./osc.ts";
 import type { Value, Values } from "./sdk.ts";
 
@@ -42,7 +44,7 @@ export const LEVEL = { min: -90, max: 10 };
  *   tap     a whole number that stands for one of a few places a send is taken from, in the board's order
  *   bit     one bit of a whole number the board keeps for several things at once: which DCAs a strip is in
  */
-type Kind = "name" | "level" | "pan" | "on" | "mute" | "tap" | "bit";
+type Kind = "name" | "level" | "pan" | "on" | "mute" | "tap" | "bit" | "count";
 
 /**
  * Where a send is taken from, in the order the board numbers them: IN/LC, <-EQ, EQ->, PRE, POST and GRP, in
@@ -110,6 +112,23 @@ const fedBy = (under: string): Shared => ({
   readOnly: true,
 });
 
+/**
+ * The label a strip shows on the board, beside its name: its color, one of sixteen under the board's own
+ * word for each, the last eight being the first eight with the label's colors the other way round, and its
+ * icon, one of 74 by number. Neither has a shared name on the hub, so each is passed on as one of the
+ * board's own settings, in the board's words. The driver's notes say what each word and number is.
+ */
+export const COLORS = "OFF RD GN YE BL MG CY WH OFFi RDi GNi YEi BLi MGi CYi WHi".split(" ");
+export const ICONS = Array.from({ length: 74 }, (_, i) => String(i + 1));
+const label = (of: Of): Shared[] => {
+  const own = of === "input" || of === "bus" ? "own/" : "";
+  return [
+    { of, key: `${own}config/color`, at: "config/color", kind: "tap", words: COLORS },
+    // A number passed on as the board holds it, and set only to one of the 74 it lists.
+    { of, key: `${own}config/icon`, at: "config/icon", kind: "count", words: ICONS },
+  ];
+};
+
 /** Which DCAs and which mute groups a strip is in: one bit each of two numbers the board keeps for it. */
 const groups = (of: Of, under?: string): Shared[] => [
   { of, under, key: "in/dca/{n}", at: "grp/dca", kind: "bit", each: DCAS, bits: true },
@@ -158,6 +177,10 @@ const SHARED: Shared[] = [
   { of: "dca", key: "name", at: "config/name", kind: "name" },
   { of: "dca", key: "mute", at: "on", kind: "mute" },
   { of: "dca", key: "fader", at: "fader", kind: "level", steps: 1024 },
+  ...label("input"),
+  ...label("bus"),
+  ...label("section"),
+  ...label("dca"),
 ];
 
 /** One value with a shared name: its name on the hub and where it lives on the board. */
@@ -201,6 +224,7 @@ const UNREAD: Record<Kind, Value> = {
   mute: false,
   tap: "post",
   bit: false,
+  count: "",
 };
 
 /** Every value with a shared name, one input, bus or section at a time. */
@@ -251,7 +275,8 @@ for (const s of strips) {
         kind: f.kind,
         writable: !f.readOnly,
         steps: f.steps ?? 2,
-        unread: f.words === SOURCES ? "" : UNREAD[f.kind],
+        // Where a send is taken starts as the hub's usual word. Any other word of the board's starts empty.
+        unread: f.words && f.words !== TAPS && f.words !== TAPS_ON ? "" : UNREAD[f.kind],
         ...(f.words ? { words: f.words } : {}),
         ...(f.bits ? { bit: n - 1 } : {}),
       });
@@ -283,6 +308,9 @@ export const KNOWN: Values = {
   ),
   ...Object.fromEntries(
     Array.from({ length: MUTE_GROUPS }, (_, i) => [`console/section/mutegroup/${i + 1}/kind`, "mute-group"]),
+  ),
+  ...Object.fromEntries(
+    Array.from({ length: SLOTS }, (_, i) => [`console/section/fx/${i + 1}/kind`, "effect"]),
   ),
 };
 
@@ -356,6 +384,8 @@ export function valueIn(place: Place, args: Arg[]): Value | undefined {
   if (place.kind === "mute") return n === 0 || n === 1 ? n === 0 : undefined;
   // One of the board's numbers for where a send is taken. A number it has no word for is not passed on.
   if (place.kind === "tap") return Number.isInteger(n) ? place.words?.[n] : undefined;
+  // A whole number, passed on as the board holds it, written out.
+  if (place.kind === "count") return Number.isInteger(n) && n >= 0 ? String(n) : undefined;
   // One bit of a number that holds several. The number is never more than the bits it has would make.
   if (place.kind === "bit") {
     return Number.isInteger(n) && n >= 0 && n < 256 ? ((n >> place.bit!) & 1) === 1 : undefined;
@@ -371,6 +401,7 @@ export function valueIn(place: Place, args: Arg[]): Value | undefined {
 export function toSet(place: Place, value: number | boolean | string): Arg[] {
   if (place.kind === "name") return [text(String(value).slice(0, NAME_MOST))];
   if (place.kind === "tap") return [whole(place.words!.indexOf(String(value)))];
+  if (place.kind === "count") return [whole(Number(value))];
   if (place.kind === "on") return [whole(value ? 1 : 0)];
   if (place.kind === "mute") return [whole(value ? 0 : 1)];
   const position = place.kind === "level" ? positionAt(Number(value)) : (Number(value) + 100) / 200;
@@ -383,7 +414,7 @@ export function toSet(place: Place, value: number | boolean | string): Arg[] {
  */
 export function expected(place: Place, value: number | boolean | string): Value {
   if (place.kind === "name") return String(value).slice(0, NAME_MOST);
-  if (place.kind === "tap") return String(value);
+  if (place.kind === "tap" || place.kind === "count") return String(value);
   if (place.kind === "on" || place.kind === "mute" || place.kind === "bit") return value === true;
   // The position goes to the board as a 32-bit decimal, and that is what the board rounds to a step.
   const sent = Math.fround(place.kind === "level" ? positionAt(Number(value)) : (Number(value) + 100) / 200);
@@ -545,6 +576,12 @@ export interface Group {
   key: string;
   /** What the board is asked for, with no slash in front: ch/09/eq/1 */
   node: string;
+  /**
+   * For a group that is part of an effect slot: which slot, and what its line holds. The effect in the slot
+   * is one word and one value. What feeds its two sides and its settings are several values in one line, and
+   * the hub is told of each by itself, under `key` and then its own name.
+   */
+  effect?: { slot: number; holds: "effect" | "sides" | "settings" };
 }
 
 /**
@@ -552,12 +589,59 @@ export interface Group {
  * own/gate/filter. The settings a group holds itself, beside its parts, are own/<group>/settings. A section
  * has no "own" in its name, since everything it has is the board's own: section/main/st/eq/1.
  */
-export const GROUPS: Group[] = strips.flatMap((s) =>
+export const GROUPS: Group[] = strips.flatMap((s): Group[] =>
   (GROUPS_OF.find(([starts]) => s.at.startsWith(starts))?.[1] ?? []).map((g) => ({
     key: `${s.base}/${s.of === "section" ? "" : "own/"}${g.includes("/") ? g : `${g}/settings`}`,
     node: `${s.at.slice(1)}/${g}`,
   }))
 );
+
+// --- Effects ---
+
+/**
+ * The board has eight slots that each hold one effect. On the hub a slot is a section, fx 1 to fx 8. The
+ * board keeps three things for a slot, each a line: which effect is in it (fx/1), what feeds its two sides
+ * (fx/1/source, for the first four slots only, which are fed from a bus and come back on the effect
+ * returns), and the effect's settings (fx/1/par). The effects are asked for first, since the names of a
+ * slot's settings depend on which effect is in it.
+ */
+const slots = Array.from({ length: SLOTS }, (_, i) => i + 1);
+export const effectBase = (slot: number): string => `console/section/fx/${slot}`;
+GROUPS.push(
+  ...slots.map((slot): Group => ({
+    key: `${effectBase(slot)}/fx/type`,
+    node: `fx/${slot}`,
+    effect: { slot, holds: "effect" },
+  })),
+  ...slots.filter((slot) => slot <= FED_SLOTS).map((slot): Group => ({
+    key: `${effectBase(slot)}/source`,
+    node: `fx/${slot}/source`,
+    effect: { slot, holds: "sides" },
+  })),
+  ...slots.map((slot): Group => ({
+    key: `${effectBase(slot)}/par`,
+    node: `fx/${slot}/par`,
+    effect: { slot, holds: "settings" },
+  })),
+);
+const EFFECT_GROUPS = new Map(
+  GROUPS.filter((g) => g.effect).map((g) => [`${g.effect!.slot} ${g.effect!.holds}`, g]),
+);
+/** One of the three lines the board keeps for an effect slot. */
+export const effectGroup = (slot: number, holds: "effect" | "sides" | "settings"): Group | undefined =>
+  EFFECT_GROUPS.get(`${slot} ${holds}`);
+/** The two sides of an effect, as the hub names what feeds each. */
+export const SIDES = ["l", "r"];
+/** What can feed a side of an effect: nothing, for one put in a strip's path, a mix bus, or the mono main. */
+export const FEEDS = ["INS", ...Array.from({ length: BUSES }, (_, i) => `MIX${i + 1}`), "M/C"];
+/** The line the board keeps for a slot's settings, or for what feeds it, when the hub's name is one value in it. */
+export function effectPart(key: string): { group: Group; name: string } | undefined {
+  const m = /^(console\/section\/fx\/\d\/(?:source|par))\/([^/]+)$/.exec(key);
+  const group = m && GROUP_BY_KEY.get(m[1]);
+  return group?.effect && group.effect.holds !== "effect" ? { group, name: m![2] } : undefined;
+}
+/** One value in a line, as this driver will send it: a number or a word as the board writes them. */
+export const sendable = (value: string): boolean => /^[A-Za-z0-9+.%/:-]{1,24}$/.test(value);
 const GROUP_BY_KEY = new Map(GROUPS.map((g) => [g.key, g]));
 const GROUP_BY_NODE = new Map(GROUPS.map((g) => [g.node, g]));
 export const groupOf = (key: string): Group | undefined => GROUP_BY_KEY.get(key);
@@ -575,8 +659,11 @@ export const HANDED = "node";
 export const handOver = (g: Group): Arg[] => [text(g.node)];
 export const take = (g: Group, line: string): Arg[] => [text(`${g.node} ${line}`)];
 
-/** The longest line passed on. The board's longest is a little over sixty characters. */
-const LONGEST_LINE = 200;
+/**
+ * The longest line passed on. A strip's longest is a little over sixty characters. An effect's settings are
+ * up to 64 values in one line.
+ */
+const LONGEST_LINE = 200, LONGEST_EFFECT_LINE = 800;
 
 /**
  * What the board handed over: which group, and its line as the board wrote it. Its answer is the group's
@@ -591,7 +678,8 @@ export function handedIn(args: Arg[]): { group: Group; line: string } | undefine
     : undefined;
   const line = space < 0 ? "" : said.slice(space + 1);
   // Plain printable text and nothing else. A line is shown to people and may be sent back to the board.
-  return group && line.length <= LONGEST_LINE && /^[\x20-\x7e]*$/.test(line) ? { group, line } : undefined;
+  const longest = group?.effect ? LONGEST_EFFECT_LINE : LONGEST_LINE;
+  return group && line.length <= longest && /^[\x20-\x7e]*$/.test(line) ? { group, line } : undefined;
 }
 
 /**

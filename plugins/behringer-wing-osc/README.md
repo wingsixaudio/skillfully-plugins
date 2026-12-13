@@ -189,7 +189,7 @@ Only once the device is put in Act.
   reported as what it still holds.
 - Only a setting the board has handed over can be set, and only with plain text of up to 64 characters with no
   comma, quote or equals sign, so a value cannot carry a second setting inside it.
-- A name is never set.
+- A name is cut to the 16 characters the board keeps before it is sent.
 
 ## What it does not read yet
 

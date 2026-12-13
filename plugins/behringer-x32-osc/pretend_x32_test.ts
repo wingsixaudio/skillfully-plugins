@@ -1,5 +1,5 @@
 // A pretend X32: it answers OSC the way Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol"
-// says the board does, for its inputs, its buses, its mains, its matrices and its DCAs. The driver's tests
+// says the board does, for its inputs, its buses, its mains, its matrices, its DCAs and its effect slots. The driver's tests
 // talk to it in memory. Run by itself
 // it answers on the network, so the driver can be tried with no board:
 //
@@ -12,6 +12,7 @@
 // publishes (github.com/pmaillot/X32-Behringer), not against a board. Where those do not settle what a real
 // board does, this file says so at the place it guesses.
 
+import { effectsFor, labelsOf } from "./effects.ts";
 import { type Arg, block, decimal, decode, encode, type Message, text, whole } from "./osc.ts";
 
 type Held =
@@ -30,6 +31,17 @@ export const HEARING_MS = 10_000;
 export const HEARERS = 4;
 
 const two = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * The settings an effect starts with, as one line. A hall and a delay start with lines like the ones a board
+ * writes, the hall's with two spaces in one place, as a board lines its columns up. Any other starts with a
+ * 0 for each setting the driver's table says it has: this file does not know what a board starts them at.
+ */
+export function startsAs(word: string): string {
+  if (word === "HALL") return "20 1.57  46 5k74 25 0.0 83 7k20 0.95 25 50 40";
+  if (word === "DLY") return "25 350 ST 1 1 0 10 20k0 10 50 50 20k0";
+  return Array.from({ length: labelsOf(word)?.length ?? 0 }, () => "0").join(" ");
+}
 
 export class PretendX32 {
   /** Every value it has, by its own address. */
@@ -71,6 +83,9 @@ export class PretendX32 {
   constructor() {
     const strip = (at: string, sends: boolean) => {
       this.tree.set(`${at}/config/name`, { kind: "s", value: "" });
+      // Its label's color, one of sixteen, and its icon, one of 74 that count from 1.
+      this.tree.set(`${at}/config/color`, { kind: "e", value: 0, max: 15 });
+      this.tree.set(`${at}/config/icon`, { kind: "e", value: 1, max: 74 });
       // 1 is on, which is not muted.
       this.tree.set(`${at}/mix/on`, { kind: "i", value: 1 });
       this.tree.set(`${at}/mix/fader`, { kind: "f", value: 0, steps: 1024 });
@@ -92,6 +107,8 @@ export class PretendX32 {
     // A DCA is counted with one digit and keeps its switch and its fader one step higher.
     for (let n = 1; n <= 8; n++) {
       this.tree.set(`/dca/${n}/config/name`, { kind: "s", value: "" });
+      this.tree.set(`/dca/${n}/config/color`, { kind: "e", value: 0, max: 15 });
+      this.tree.set(`/dca/${n}/config/icon`, { kind: "e", value: 1, max: 74 });
       this.tree.set(`/dca/${n}/on`, { kind: "i", value: 1 });
       this.tree.set(`/dca/${n}/fader`, { kind: "f", value: 0, steps: 1024 });
     }
@@ -176,6 +193,13 @@ export class PretendX32 {
     for (let n = 1; n <= 16; n++) kept(`bus/${two(n)}`, [...dyn, ...eq(6), ["grp", "%00000000 %000000"]]);
     for (const which of ["st", "m"]) kept(`main/${which}`, [...dyn, ...eq(6)]);
     for (let n = 1; n <= 6; n++) kept(`mtx/${two(n)}`, [...dyn, ...eq(6)]);
+    // Eight effect slots. Each keeps which effect is in it and that effect's settings. The first four are
+    // also fed, each side from a bus, and start out fed from the last four buses.
+    ["HALL", "PLAT", "DLY", "D/RV", "GEQ2", "GEQ", "DES", "LEC"].forEach((word, i) => {
+      this.groups.set(`fx/${i + 1}`, word);
+      if (i < 4) this.groups.set(`fx/${i + 1}/source`, `MIX${13 + i} MIX${13 + i}`);
+      this.groups.set(`fx/${i + 1}/par`, startsAs(word));
+    });
 
     // The 32 sockets on the board itself each have a preamp, and each channel starts out fed by its own.
     // An aux input is fed by something that has none. The other 96 preamps are on stage boxes.
@@ -278,6 +302,14 @@ export class PretendX32 {
       const space = said.indexOf(" ");
       const group = space < 0 ? said : said.slice(0, space);
       if (!this.groups.has(group) || space < 0) return;
+      const slot = /^fx\/(\d)$/.exec(group);
+      if (slot) {
+        // Another effect in a slot: one the slot can hold, or nothing happens. Its settings start over.
+        const word = said.slice(space + 1);
+        if (!effectsFor(Number(slot[1])).includes(word)) return;
+        reply(packet);
+        return this.#load(Number(slot[1]), word, from);
+      }
       this.groups.set(group, this.writes(group, said.slice(space + 1)));
       reply(packet);
       return this.#tellGroup(group, from);
@@ -323,6 +355,23 @@ export class PretendX32 {
    */
   #tellGroup(group: string, but?: string): void {
     this.#tell(`/${group}/x`, { kind: "f", value: 0.5, steps: 2 }, but);
+  }
+
+  #load(slot: number, word: string, but?: string): void {
+    if (this.groups.get(`fx/${slot}`) === word) return;
+    this.groups.set(`fx/${slot}`, word);
+    this.groups.set(`fx/${slot}/par`, startsAs(word));
+    // The board tells of the effect at fx/1/type, and of a setting at fx/1/par/01: a number each time.
+    this.#tell(`/fx/${slot}/type`, { kind: "e", value: effectsFor(slot).indexOf(word), max: 60 }, but);
+    this.#tellGroup(`fx/${slot}/par`, but);
+  }
+
+  /** Someone loads another effect into a slot at the board itself. */
+  load(slot: number, word: string): void {
+    if (!effectsFor(slot).includes(word)) {
+      throw new Error(`slot ${slot} of the pretend board cannot hold ${word}`);
+    }
+    this.#load(slot, word);
   }
 
   /** Someone changes a group of settings at the board itself. */
