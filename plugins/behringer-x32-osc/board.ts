@@ -30,7 +30,10 @@ import {
   handOver,
   type Identity,
   identityIn,
+  MAIN_METER_SET,
+  mainMetersIn,
   METER_SET,
+  METER_SETS,
   meterRequest,
   METERS,
   metersIn,
@@ -122,6 +125,9 @@ const NOT_UNDERSTOOD: CommandError = {
 /** Sent with nothing after it, this asks the board to tell us of changes for the next ten seconds. */
 export const HEAR = "/xremote";
 
+/** How long a reading of the mains stands for what they read now. The board sends one every 50 ms. */
+const MAINS_FRESH_MS = 500;
+
 /** After this many questions in a row with no answer, the board is asked whether it is still there. */
 const QUIET_RUN = 16;
 /** Up to this many unanswered questions are tried again on every reading: a few can be bad luck. */
@@ -168,6 +174,8 @@ export class X32 {
   readonly #tied = new Set<string>();
   /** Which preamp feeds each input that has one, as the board last said. */
   readonly #fed = new Map<number, number>();
+  /** What the mains' meters last read, and when. They come in a set of their own. */
+  #mains: { values: Record<string, number>; at: number } | undefined;
   /** Groups to read again because the board said something in them changed. */
   #again = new Set<Group>();
   #againTimer: Timer | undefined;
@@ -200,14 +208,14 @@ export class X32 {
   /**
    * The one place a datagram leaves from. A question changes nothing on the board. It is an address with
    * nothing after it, or one of two requests that have to say what they are asking for: a group of settings
-   * this driver knows, by name, to be handed over, and the one set of meters it reads. Anything else with
+   * this driver knows, by name, to be handed over, and one of the two sets of meters it reads. Anything else with
    * something after its address is a change, and in Listen it is not sent, whoever asked for it.
    */
   #send(address: string, args: Arg[] = []): void {
     const named = args.length === 1 && args[0].type === "s" ? args[0].value : undefined;
     const question = args.length === 0 ||
       (address === HAND_OVER && named !== undefined && groupAt(named) !== undefined) ||
-      (address === METERS && named === METER_SET);
+      (address === METERS && named !== undefined && METER_SETS.includes(named));
     if (!question && !this.writes) throw new Error("In Listen, nothing that changes the board is sent.");
     this.#out(encode(address, args));
   }
@@ -217,9 +225,19 @@ export class X32 {
     if (this.#closed) return;
     const m = decode(packet, [HANDED]);
     if (!m) return;
+    if (m.address === MAIN_METER_SET) {
+      // Kept for a moment, and passed on with the next of the larger set: the hub is told of every meter
+      // together, twenty times a second, and not in two halves forty times a second.
+      const mains = this.metering ? mainMetersIn(m.args) : undefined;
+      if (mains) this.#mains = { values: mains, at: Date.now() };
+      return;
+    }
     if (m.address === METER_SET) {
       const readings = this.metering ? metersIn(m.args) : undefined;
-      if (readings) this.#hears.meters(readings);
+      if (!readings) return;
+      // A reading of the mains from a while ago is not what they read now. It is left out.
+      const fresh = this.#mains && Date.now() - this.#mains.at < MAINS_FRESH_MS;
+      this.#hears.meters(fresh ? { ...readings, ...this.#mains!.values } : readings);
       return;
     }
     let under = m.address;
@@ -640,7 +658,7 @@ export class X32 {
   /** Ask to go on hearing changes and meters. The board stops both ten seconds after it was last asked. */
   #renew(): void {
     if (this.subscribe) this.#send(HEAR);
-    if (this.metering) this.#send(METERS, meterRequest());
+    if (this.metering) { for (const set of METER_SETS) this.#send(METERS, meterRequest(set)); }
   }
 
   /** One beat: is the board there, keep hearing from it, and read everything when it is time to. */

@@ -481,21 +481,46 @@ export function gainOut(db: number): { args: Arg[]; expected: number } {
 
 // --- Meters ---
 
-/** One request the board answers twenty times a second for ten seconds, with every meter this driver has. */
+/**
+ * A request the board answers twenty times a second for ten seconds, with one of its sets of meters. This
+ * driver reads two: the set with every input, bus and matrix, and the set that has the mains.
+ */
 export const METERS = "/meters";
 export const METER_SET = "/meters/0";
-export const meterRequest = (): Arg[] => [text(METER_SET)];
+export const MAIN_METER_SET = "/meters/2";
+export const METER_SETS = [METER_SET, MAIN_METER_SET];
+export const meterRequest = (set: string = METER_SET): Arg[] => [text(set)];
 /**
  * A meter in dB below full scale. The board has headroom above it, up to 8 times full scale, which is 18 dB.
  * Nothing at all is the bottom of the range.
  */
 export const METER = { min: -90, max: 18 };
 
-/** The board's readings in the order it sends them: 32 channels, 8 aux inputs, 8 effect returns, 16 buses. */
+/**
+ * The board's readings in the order it sends them: 32 channels, 8 aux inputs, 8 effect returns, 16 buses and
+ * 6 matrices.
+ */
 const METER_KEYS: string[] = [
   ...Array.from({ length: INPUTS }, (_, i) => `console/input/${i + 1}/meter`),
   ...Array.from({ length: BUSES }, (_, i) => `console/bus/${i + 1}/meter`),
+  ...Array.from({ length: MATRICES }, (_, i) => `console/section/mtx/${i + 1}/meter`),
 ];
+
+/** The readings in a block of bytes from the board, or undefined when it is not one or holds too few. */
+function readings(args: Arg[], atLeast: number): DataView | undefined {
+  if (args.length !== 1 || args[0].type !== "b") return undefined;
+  const bytes = args[0].value;
+  if (bytes.length < 4) return undefined;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const count = view.getInt32(0, true);
+  return count < atLeast || count > 1024 || 4 + count * 4 > bytes.length ? undefined : view;
+}
+/** A reading, a fraction of full scale, as dB. Undefined for what is not a number at all. */
+function dbOf(level: number): number | undefined {
+  if (Number.isNaN(level)) return undefined;
+  const db = level > 0 ? 20 * Math.log10(level) : METER.min;
+  return Math.round(Math.min(METER.max, Math.max(METER.min, db)) * 10) / 10 + 0;
+}
 
 /**
  * What the meters read, from the block of bytes the board sends: how many readings, then each as a decimal,
@@ -503,19 +528,37 @@ const METER_KEYS: string[] = [
  * scale. Undefined for anything that is not such a block or holds fewer readings than this driver has meters.
  */
 export function metersIn(args: Arg[]): Record<string, number> | undefined {
-  if (args.length !== 1 || args[0].type !== "b") return undefined;
-  const bytes = args[0].value;
-  if (bytes.length < 4) return undefined;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const count = view.getInt32(0, true);
-  if (count < METER_KEYS.length || count > 1024 || 4 + count * 4 > bytes.length) return undefined;
+  const view = readings(args, METER_KEYS.length);
+  if (!view) return undefined;
   const out: Record<string, number> = {};
   for (let i = 0; i < METER_KEYS.length; i++) {
-    const level = view.getFloat32(4 + i * 4, true);
     // Not a number at all is nothing this driver can show.
-    if (Number.isNaN(level)) return undefined;
-    const db = level > 0 ? 20 * Math.log10(level) : METER.min;
-    out[METER_KEYS[i]] = Math.round(Math.min(METER.max, Math.max(METER.min, db)) * 10) / 10 + 0;
+    const db = dbOf(view.getFloat32(4 + i * 4, true));
+    if (db === undefined) return undefined;
+    out[METER_KEYS[i]] = db;
   }
   return out;
+}
+
+/**
+ * Where the mains are in the board's second set of meters: after 16 buses and 6 matrices come the left and
+ * the right of the stereo main, then the mono one. The rest of the set is how hard each compressor is
+ * working, which this driver does not read.
+ */
+const MAIN_LEFT = BUSES + MATRICES, MAIN_RIGHT = MAIN_LEFT + 1, MAIN_MONO = MAIN_LEFT + 2;
+
+/**
+ * What the mains read, from that set. The stereo main is one section with one meter, so it reads the louder
+ * of its two sides: what matters about a main is whether either side is too much.
+ */
+export function mainMetersIn(args: Arg[]): Record<string, number> | undefined {
+  const view = readings(args, MAIN_MONO + 1);
+  if (!view) return undefined;
+  const at = (i: number) => dbOf(view.getFloat32(4 + i * 4, true));
+  const left = at(MAIN_LEFT), right = at(MAIN_RIGHT), mono = at(MAIN_MONO);
+  if (left === undefined || right === undefined || mono === undefined) return undefined;
+  return {
+    "console/section/main/st/meter": Math.max(left, right),
+    "console/section/main/m/meter": mono,
+  };
 }
