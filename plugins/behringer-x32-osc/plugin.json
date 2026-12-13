@@ -3,7 +3,7 @@
   "id": "behringer-x32-osc",
   "name": "Skillfully Behringer X32 Integration",
   "description": "Talks to a Behringer X32 or Midas M32 directly over OSC. Reads every input, bus, main, matrix, DCA and mute group: names, label colors and icons, mutes, faders, sends and where each is taken, what goes to each main and matrix, tied pairs, which groups each is in, preamps, meters, each group of settings as the board writes it, and the effect in each of its eight slots with its settings. Sets them once the device is in Act. In Listen it only asks. Finds boards on the local network.",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
@@ -61,7 +61,10 @@
           ]
         },
         "groups": true,
-        "rename": true
+        "rename": true,
+        "color": true,
+        "icon": true,
+        "relabel": true
       },
       "sections": true,
       "section": {
@@ -92,7 +95,10 @@
           ]
         },
         "groups": true,
-        "rename": true
+        "rename": true,
+        "color": true,
+        "icon": true,
+        "relabel": true
       },
       "taps": [
         "input",
@@ -111,7 +117,10 @@
       "groups": true,
       "linked": true,
       "rename": true,
-      "source": true
+      "source": true,
+      "color": true,
+      "icon": true,
+      "relabel": true
     }
   },
   "permissions": {

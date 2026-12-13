@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Speaker Array</title>
+  <g transform="rotate(-10 13 4)">
+    <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="2.3" width="9" height="3.4" rx="0.6" />
+    </g>
+    <rect x="10.3" y="3.3" width="5.4" height="1.4" rx="0.4" />
+  </g>
+  <g transform="rotate(-3.5 13 8.2)">
+    <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="6.5" width="9" height="3.4" rx="0.6" />
+    </g>
+    <rect x="10.3" y="7.5" width="5.4" height="1.4" rx="0.4" />
+  </g>
+  <g transform="rotate(3 13 12.4)">
+    <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="10.7" width="9" height="3.4" rx="0.6" />
+    </g>
+    <rect x="10.3" y="11.7" width="5.4" height="1.4" rx="0.4" />
+  </g>
+  <g transform="rotate(9.5 13 16.6)">
+    <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="14.9" width="9" height="3.4" rx="0.6" />
+    </g>
+    <rect x="10.3" y="15.9" width="5.4" height="1.4" rx="0.4" />
+  </g>
+  <g transform="rotate(16 13 20.8)">
+    <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="19.1" width="9" height="3.4" rx="0.6" />
+    </g>
+    <rect x="10.3" y="20.1" width="5.4" height="1.4" rx="0.4" />
+  </g>
+</svg>

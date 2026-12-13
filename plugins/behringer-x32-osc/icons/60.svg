@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Reel to Reel</title>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="3" width="20" height="18" rx="1.2" />
+  </g>
+  <path fill-rule="evenodd"
+    d="M3.2 9a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0zM4.5 9a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" />
+  <circle cx="7.5" cy="9" r="1.1" />
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="7.5" y1="6.2" x2="7.5" y2="7.7" />
+    <line x1="5.1" y1="10.5" x2="6.3" y2="9.7" />
+    <line x1="9.9" y1="10.5" x2="8.7" y2="9.7" />
+  </g>
+  <path fill-rule="evenodd"
+    d="M12.2 9a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0zM13.5 9a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" />
+  <circle cx="16.5" cy="9" r="1.1" />
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="16.5" y1="6.2" x2="16.5" y2="7.7" />
+    <line x1="14.1" y1="10.5" x2="15.3" y2="9.7" />
+    <line x1="18.9" y1="10.5" x2="17.7" y2="9.7" />
+  </g>
+  <rect x="8.5" y="16" width="7" height="2.6" rx="0.6" />
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="7.5" y1="13.3" x2="16.5" y2="13.3" />
+  </g>
+</svg>

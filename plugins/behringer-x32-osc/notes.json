@@ -136,9 +136,9 @@
       "description": "One line of four, in order: the band's shape (LCut, LShv, PEQ, VEQ, HShv or HCut), its frequency in Hz (20 to 20000), its gain in dB (-15 to 15, written with its sign), and its Q (10 is narrowest, 0.3 widest). A channel has four bands. A bus, a main and a matrix have six."
     },
     {
-      "key": "console/*/*/own/config/color",
+      "key": "console/*/*/color",
       "title": "Label color",
-      "description": "The color of the strip's label on the board, under the board's word for it. The words ending in i are the same colors with the label drawn the other way round: colored letters on a dark label.",
+      "description": "The color of the strip's label on the board, under the board's word for it. The words ending in i are the same colors with the label drawn the other way round: colored letters on a dark label. The color given for each word is close to the board's and not measured from it.",
       "choices": [
         {
           "value": "OFF",
@@ -146,31 +146,38 @@
         },
         {
           "value": "RD",
-          "title": "Red"
+          "title": "Red",
+          "color": "#e5383b"
         },
         {
           "value": "GN",
-          "title": "Green"
+          "title": "Green",
+          "color": "#35b24a"
         },
         {
           "value": "YE",
-          "title": "Yellow"
+          "title": "Yellow",
+          "color": "#f5d21f"
         },
         {
           "value": "BL",
-          "title": "Blue"
+          "title": "Blue",
+          "color": "#2f6fe0"
         },
         {
           "value": "MG",
-          "title": "Magenta"
+          "title": "Magenta",
+          "color": "#d43fb0"
         },
         {
           "value": "CY",
-          "title": "Cyan"
+          "title": "Cyan",
+          "color": "#27c4e8"
         },
         {
           "value": "WH",
-          "title": "White"
+          "title": "White",
+          "color": "#f2f2f2"
         },
         {
           "value": "OFFi",
@@ -178,38 +185,45 @@
         },
         {
           "value": "RDi",
-          "title": "Red, inverted"
+          "title": "Red, inverted",
+          "color": "#e5383b"
         },
         {
           "value": "GNi",
-          "title": "Green, inverted"
+          "title": "Green, inverted",
+          "color": "#35b24a"
         },
         {
           "value": "YEi",
-          "title": "Yellow, inverted"
+          "title": "Yellow, inverted",
+          "color": "#f5d21f"
         },
         {
           "value": "BLi",
-          "title": "Blue, inverted"
+          "title": "Blue, inverted",
+          "color": "#2f6fe0"
         },
         {
           "value": "MGi",
-          "title": "Magenta, inverted"
+          "title": "Magenta, inverted",
+          "color": "#d43fb0"
         },
         {
           "value": "CYi",
-          "title": "Cyan, inverted"
+          "title": "Cyan, inverted",
+          "color": "#27c4e8"
         },
         {
           "value": "WHi",
-          "title": "White, inverted"
+          "title": "White, inverted",
+          "color": "#f2f2f2"
         }
       ]
     },
     {
-      "key": "console/section/*/*/config/color",
+      "key": "console/section/*/*/color",
       "title": "Label color",
-      "description": "The color of the strip's label on the board, under the board's word for it. The words ending in i are the same colors with the label drawn the other way round: colored letters on a dark label.",
+      "description": "The color of the strip's label on the board, under the board's word for it. The words ending in i are the same colors with the label drawn the other way round: colored letters on a dark label. The color given for each word is close to the board's and not measured from it.",
       "choices": [
         {
           "value": "OFF",
@@ -217,31 +231,38 @@
         },
         {
           "value": "RD",
-          "title": "Red"
+          "title": "Red",
+          "color": "#e5383b"
         },
         {
           "value": "GN",
-          "title": "Green"
+          "title": "Green",
+          "color": "#35b24a"
         },
         {
           "value": "YE",
-          "title": "Yellow"
+          "title": "Yellow",
+          "color": "#f5d21f"
         },
         {
           "value": "BL",
-          "title": "Blue"
+          "title": "Blue",
+          "color": "#2f6fe0"
         },
         {
           "value": "MG",
-          "title": "Magenta"
+          "title": "Magenta",
+          "color": "#d43fb0"
         },
         {
           "value": "CY",
-          "title": "Cyan"
+          "title": "Cyan",
+          "color": "#27c4e8"
         },
         {
           "value": "WH",
-          "title": "White"
+          "title": "White",
+          "color": "#f2f2f2"
         },
         {
           "value": "OFFi",
@@ -249,38 +270,45 @@
         },
         {
           "value": "RDi",
-          "title": "Red, inverted"
+          "title": "Red, inverted",
+          "color": "#e5383b"
         },
         {
           "value": "GNi",
-          "title": "Green, inverted"
+          "title": "Green, inverted",
+          "color": "#35b24a"
         },
         {
           "value": "YEi",
-          "title": "Yellow, inverted"
+          "title": "Yellow, inverted",
+          "color": "#f5d21f"
         },
         {
           "value": "BLi",
-          "title": "Blue, inverted"
+          "title": "Blue, inverted",
+          "color": "#2f6fe0"
         },
         {
           "value": "MGi",
-          "title": "Magenta, inverted"
+          "title": "Magenta, inverted",
+          "color": "#d43fb0"
         },
         {
           "value": "CYi",
-          "title": "Cyan, inverted"
+          "title": "Cyan, inverted",
+          "color": "#27c4e8"
         },
         {
           "value": "WHi",
-          "title": "White, inverted"
+          "title": "White, inverted",
+          "color": "#f2f2f2"
         }
       ]
     },
     {
-      "key": "console/*/*/own/config/icon",
+      "key": "console/*/*/icon",
       "title": "Label icon",
-      "description": "The picture on the strip's label on the board, by the board's number for it, 1 to 74. 1 is no picture.",
+      "description": "The picture on the strip's label on the board, by the board's number for it, 1 to 74. 1 is no picture. The pictures here are this driver's own drawings of the same subjects, not the board's artwork.",
       "choices": [
         {
           "value": "1",
@@ -288,302 +316,375 @@
         },
         {
           "value": "2",
-          "title": "Kick Back"
+          "title": "Kick Back",
+          "image": "icons/02.svg"
         },
         {
           "value": "3",
-          "title": "Kick Front"
+          "title": "Kick Front",
+          "image": "icons/03.svg"
         },
         {
           "value": "4",
-          "title": "Snare Top"
+          "title": "Snare Top",
+          "image": "icons/04.svg"
         },
         {
           "value": "5",
-          "title": "Snare Bottom"
+          "title": "Snare Bottom",
+          "image": "icons/05.svg"
         },
         {
           "value": "6",
-          "title": "High Tom"
+          "title": "High Tom",
+          "image": "icons/06.svg"
         },
         {
           "value": "7",
-          "title": "Mid Tom"
+          "title": "Mid Tom",
+          "image": "icons/07.svg"
         },
         {
           "value": "8",
-          "title": "Floor Tom"
+          "title": "Floor Tom",
+          "image": "icons/08.svg"
         },
         {
           "value": "9",
-          "title": "Hi-Hat"
+          "title": "Hi-Hat",
+          "image": "icons/09.svg"
         },
         {
           "value": "10",
-          "title": "Ride"
+          "title": "Ride",
+          "image": "icons/10.svg"
         },
         {
           "value": "11",
-          "title": "Drum Kit"
+          "title": "Drum Kit",
+          "image": "icons/11.svg"
         },
         {
           "value": "12",
-          "title": "Cowbell"
+          "title": "Cowbell",
+          "image": "icons/12.svg"
         },
         {
           "value": "13",
-          "title": "Bongos"
+          "title": "Bongos",
+          "image": "icons/13.svg"
         },
         {
           "value": "14",
-          "title": "Congas"
+          "title": "Congas",
+          "image": "icons/14.svg"
         },
         {
           "value": "15",
-          "title": "Tambourine"
+          "title": "Tambourine",
+          "image": "icons/15.svg"
         },
         {
           "value": "16",
-          "title": "Vibraphone"
+          "title": "Vibraphone",
+          "image": "icons/16.svg"
         },
         {
           "value": "17",
-          "title": "Electric Bass"
+          "title": "Electric Bass",
+          "image": "icons/17.svg"
         },
         {
           "value": "18",
-          "title": "Acoustic Bass"
+          "title": "Acoustic Bass",
+          "image": "icons/18.svg"
         },
         {
           "value": "19",
-          "title": "Contrabass"
+          "title": "Contrabass",
+          "image": "icons/19.svg"
         },
         {
           "value": "20",
-          "title": "Electric Guitar 1"
+          "title": "Electric Guitar 1",
+          "image": "icons/20.svg"
         },
         {
           "value": "21",
-          "title": "Electric Guitar 2"
+          "title": "Electric Guitar 2",
+          "image": "icons/21.svg"
         },
         {
           "value": "22",
-          "title": "Electric Guitar 3"
+          "title": "Electric Guitar 3",
+          "image": "icons/22.svg"
         },
         {
           "value": "23",
-          "title": "Acoustic Guitar"
+          "title": "Acoustic Guitar",
+          "image": "icons/23.svg"
         },
         {
           "value": "24",
-          "title": "Bass Amp"
+          "title": "Bass Amp",
+          "image": "icons/24.svg"
         },
         {
           "value": "25",
-          "title": "Guitar Amp"
+          "title": "Guitar Amp",
+          "image": "icons/25.svg"
         },
         {
           "value": "26",
-          "title": "Amp Cabinet"
+          "title": "Amp Cabinet",
+          "image": "icons/26.svg"
         },
         {
           "value": "27",
-          "title": "Piano"
+          "title": "Piano",
+          "image": "icons/27.svg"
         },
         {
           "value": "28",
-          "title": "Organ"
+          "title": "Organ",
+          "image": "icons/28.svg"
         },
         {
           "value": "29",
-          "title": "Harpsichord"
+          "title": "Harpsichord",
+          "image": "icons/29.svg"
         },
         {
           "value": "30",
-          "title": "Keyboard"
+          "title": "Keyboard",
+          "image": "icons/30.svg"
         },
         {
           "value": "31",
-          "title": "Synthesizer 1"
+          "title": "Synthesizer 1",
+          "image": "icons/31.svg"
         },
         {
           "value": "32",
-          "title": "Synthesizer 2"
+          "title": "Synthesizer 2",
+          "image": "icons/32.svg"
         },
         {
           "value": "33",
-          "title": "Synthesizer 3"
+          "title": "Synthesizer 3",
+          "image": "icons/33.svg"
         },
         {
           "value": "34",
-          "title": "Keytar"
+          "title": "Keytar",
+          "image": "icons/34.svg"
         },
         {
           "value": "35",
-          "title": "Trumpet"
+          "title": "Trumpet",
+          "image": "icons/35.svg"
         },
         {
           "value": "36",
-          "title": "Trombone"
+          "title": "Trombone",
+          "image": "icons/36.svg"
         },
         {
           "value": "37",
-          "title": "Saxophone"
+          "title": "Saxophone",
+          "image": "icons/37.svg"
         },
         {
           "value": "38",
-          "title": "Clarinet"
+          "title": "Clarinet",
+          "image": "icons/38.svg"
         },
         {
           "value": "39",
-          "title": "Violin"
+          "title": "Violin",
+          "image": "icons/39.svg"
         },
         {
           "value": "40",
-          "title": "Cello"
+          "title": "Cello",
+          "image": "icons/40.svg"
         },
         {
           "value": "41",
-          "title": "Male Vocal"
+          "title": "Male Vocal",
+          "image": "icons/41.svg"
         },
         {
           "value": "42",
-          "title": "Female Vocal"
+          "title": "Female Vocal",
+          "image": "icons/42.svg"
         },
         {
           "value": "43",
-          "title": "Choir"
+          "title": "Choir",
+          "image": "icons/43.svg"
         },
         {
           "value": "44",
-          "title": "Hand Sign"
+          "title": "Hand Sign",
+          "image": "icons/44.svg"
         },
         {
           "value": "45",
-          "title": "Talk A"
+          "title": "Talk A",
+          "image": "icons/45.svg"
         },
         {
           "value": "46",
-          "title": "Talk B"
+          "title": "Talk B",
+          "image": "icons/46.svg"
         },
         {
           "value": "47",
-          "title": "Large Diaphragm Mic"
+          "title": "Large Diaphragm Mic",
+          "image": "icons/47.svg"
         },
         {
           "value": "48",
-          "title": "Condenser Mic Left"
+          "title": "Condenser Mic Left",
+          "image": "icons/48.svg"
         },
         {
           "value": "49",
-          "title": "Condenser Mic Right"
+          "title": "Condenser Mic Right",
+          "image": "icons/49.svg"
         },
         {
           "value": "50",
-          "title": "Handheld Mic"
+          "title": "Handheld Mic",
+          "image": "icons/50.svg"
         },
         {
           "value": "51",
-          "title": "Wireless Mic"
+          "title": "Wireless Mic",
+          "image": "icons/51.svg"
         },
         {
           "value": "52",
-          "title": "Podium Mic"
+          "title": "Podium Mic",
+          "image": "icons/52.svg"
         },
         {
           "value": "53",
-          "title": "Headset Mic"
+          "title": "Headset Mic",
+          "image": "icons/53.svg"
         },
         {
           "value": "54",
-          "title": "XLR Jack"
+          "title": "XLR Jack",
+          "image": "icons/54.svg"
         },
         {
           "value": "55",
-          "title": "TRS Plug"
+          "title": "TRS Plug",
+          "image": "icons/55.svg"
         },
         {
           "value": "56",
-          "title": "TRS Plug Left"
+          "title": "TRS Plug Left",
+          "image": "icons/56.svg"
         },
         {
           "value": "57",
-          "title": "TRS Plug Right"
+          "title": "TRS Plug Right",
+          "image": "icons/57.svg"
         },
         {
           "value": "58",
-          "title": "RCA Plug Left"
+          "title": "RCA Plug Left",
+          "image": "icons/58.svg"
         },
         {
           "value": "59",
-          "title": "RCA Plug Right"
+          "title": "RCA Plug Right",
+          "image": "icons/59.svg"
         },
         {
           "value": "60",
-          "title": "Reel to Reel"
+          "title": "Reel to Reel",
+          "image": "icons/60.svg"
         },
         {
           "value": "61",
-          "title": "FX"
+          "title": "FX",
+          "image": "icons/61.svg"
         },
         {
           "value": "62",
-          "title": "Computer"
+          "title": "Computer",
+          "image": "icons/62.svg"
         },
         {
           "value": "63",
-          "title": "Monitor Wedge"
+          "title": "Monitor Wedge",
+          "image": "icons/63.svg"
         },
         {
           "value": "64",
-          "title": "Left Speaker"
+          "title": "Left Speaker",
+          "image": "icons/64.svg"
         },
         {
           "value": "65",
-          "title": "Right Speaker"
+          "title": "Right Speaker",
+          "image": "icons/65.svg"
         },
         {
           "value": "66",
-          "title": "Speaker Array"
+          "title": "Speaker Array",
+          "image": "icons/66.svg"
         },
         {
           "value": "67",
-          "title": "Speaker on a Pole"
+          "title": "Speaker on a Pole",
+          "image": "icons/67.svg"
         },
         {
           "value": "68",
-          "title": "Amp Rack"
+          "title": "Amp Rack",
+          "image": "icons/68.svg"
         },
         {
           "value": "69",
-          "title": "Controls"
+          "title": "Controls",
+          "image": "icons/69.svg"
         },
         {
           "value": "70",
-          "title": "Faders"
+          "title": "Faders",
+          "image": "icons/70.svg"
         },
         {
           "value": "71",
-          "title": "MixBus"
+          "title": "MixBus",
+          "image": "icons/71.svg"
         },
         {
           "value": "72",
-          "title": "Matrix"
+          "title": "Matrix",
+          "image": "icons/72.svg"
         },
         {
           "value": "73",
-          "title": "Routing"
+          "title": "Routing",
+          "image": "icons/73.svg"
         },
         {
           "value": "74",
-          "title": "Smiley"
+          "title": "Smiley",
+          "image": "icons/74.svg"
         }
       ]
     },
     {
-      "key": "console/section/*/*/config/icon",
+      "key": "console/section/*/*/icon",
       "title": "Label icon",
-      "description": "The picture on the strip's label on the board, by the board's number for it, 1 to 74. 1 is no picture.",
+      "description": "The picture on the strip's label on the board, by the board's number for it, 1 to 74. 1 is no picture. The pictures here are this driver's own drawings of the same subjects, not the board's artwork.",
       "choices": [
         {
           "value": "1",
@@ -591,295 +692,368 @@
         },
         {
           "value": "2",
-          "title": "Kick Back"
+          "title": "Kick Back",
+          "image": "icons/02.svg"
         },
         {
           "value": "3",
-          "title": "Kick Front"
+          "title": "Kick Front",
+          "image": "icons/03.svg"
         },
         {
           "value": "4",
-          "title": "Snare Top"
+          "title": "Snare Top",
+          "image": "icons/04.svg"
         },
         {
           "value": "5",
-          "title": "Snare Bottom"
+          "title": "Snare Bottom",
+          "image": "icons/05.svg"
         },
         {
           "value": "6",
-          "title": "High Tom"
+          "title": "High Tom",
+          "image": "icons/06.svg"
         },
         {
           "value": "7",
-          "title": "Mid Tom"
+          "title": "Mid Tom",
+          "image": "icons/07.svg"
         },
         {
           "value": "8",
-          "title": "Floor Tom"
+          "title": "Floor Tom",
+          "image": "icons/08.svg"
         },
         {
           "value": "9",
-          "title": "Hi-Hat"
+          "title": "Hi-Hat",
+          "image": "icons/09.svg"
         },
         {
           "value": "10",
-          "title": "Ride"
+          "title": "Ride",
+          "image": "icons/10.svg"
         },
         {
           "value": "11",
-          "title": "Drum Kit"
+          "title": "Drum Kit",
+          "image": "icons/11.svg"
         },
         {
           "value": "12",
-          "title": "Cowbell"
+          "title": "Cowbell",
+          "image": "icons/12.svg"
         },
         {
           "value": "13",
-          "title": "Bongos"
+          "title": "Bongos",
+          "image": "icons/13.svg"
         },
         {
           "value": "14",
-          "title": "Congas"
+          "title": "Congas",
+          "image": "icons/14.svg"
         },
         {
           "value": "15",
-          "title": "Tambourine"
+          "title": "Tambourine",
+          "image": "icons/15.svg"
         },
         {
           "value": "16",
-          "title": "Vibraphone"
+          "title": "Vibraphone",
+          "image": "icons/16.svg"
         },
         {
           "value": "17",
-          "title": "Electric Bass"
+          "title": "Electric Bass",
+          "image": "icons/17.svg"
         },
         {
           "value": "18",
-          "title": "Acoustic Bass"
+          "title": "Acoustic Bass",
+          "image": "icons/18.svg"
         },
         {
           "value": "19",
-          "title": "Contrabass"
+          "title": "Contrabass",
+          "image": "icons/19.svg"
         },
         {
           "value": "20",
-          "title": "Electric Guitar 1"
+          "title": "Electric Guitar 1",
+          "image": "icons/20.svg"
         },
         {
           "value": "21",
-          "title": "Electric Guitar 2"
+          "title": "Electric Guitar 2",
+          "image": "icons/21.svg"
         },
         {
           "value": "22",
-          "title": "Electric Guitar 3"
+          "title": "Electric Guitar 3",
+          "image": "icons/22.svg"
         },
         {
           "value": "23",
-          "title": "Acoustic Guitar"
+          "title": "Acoustic Guitar",
+          "image": "icons/23.svg"
         },
         {
           "value": "24",
-          "title": "Bass Amp"
+          "title": "Bass Amp",
+          "image": "icons/24.svg"
         },
         {
           "value": "25",
-          "title": "Guitar Amp"
+          "title": "Guitar Amp",
+          "image": "icons/25.svg"
         },
         {
           "value": "26",
-          "title": "Amp Cabinet"
+          "title": "Amp Cabinet",
+          "image": "icons/26.svg"
         },
         {
           "value": "27",
-          "title": "Piano"
+          "title": "Piano",
+          "image": "icons/27.svg"
         },
         {
           "value": "28",
-          "title": "Organ"
+          "title": "Organ",
+          "image": "icons/28.svg"
         },
         {
           "value": "29",
-          "title": "Harpsichord"
+          "title": "Harpsichord",
+          "image": "icons/29.svg"
         },
         {
           "value": "30",
-          "title": "Keyboard"
+          "title": "Keyboard",
+          "image": "icons/30.svg"
         },
         {
           "value": "31",
-          "title": "Synthesizer 1"
+          "title": "Synthesizer 1",
+          "image": "icons/31.svg"
         },
         {
           "value": "32",
-          "title": "Synthesizer 2"
+          "title": "Synthesizer 2",
+          "image": "icons/32.svg"
         },
         {
           "value": "33",
-          "title": "Synthesizer 3"
+          "title": "Synthesizer 3",
+          "image": "icons/33.svg"
         },
         {
           "value": "34",
-          "title": "Keytar"
+          "title": "Keytar",
+          "image": "icons/34.svg"
         },
         {
           "value": "35",
-          "title": "Trumpet"
+          "title": "Trumpet",
+          "image": "icons/35.svg"
         },
         {
           "value": "36",
-          "title": "Trombone"
+          "title": "Trombone",
+          "image": "icons/36.svg"
         },
         {
           "value": "37",
-          "title": "Saxophone"
+          "title": "Saxophone",
+          "image": "icons/37.svg"
         },
         {
           "value": "38",
-          "title": "Clarinet"
+          "title": "Clarinet",
+          "image": "icons/38.svg"
         },
         {
           "value": "39",
-          "title": "Violin"
+          "title": "Violin",
+          "image": "icons/39.svg"
         },
         {
           "value": "40",
-          "title": "Cello"
+          "title": "Cello",
+          "image": "icons/40.svg"
         },
         {
           "value": "41",
-          "title": "Male Vocal"
+          "title": "Male Vocal",
+          "image": "icons/41.svg"
         },
         {
           "value": "42",
-          "title": "Female Vocal"
+          "title": "Female Vocal",
+          "image": "icons/42.svg"
         },
         {
           "value": "43",
-          "title": "Choir"
+          "title": "Choir",
+          "image": "icons/43.svg"
         },
         {
           "value": "44",
-          "title": "Hand Sign"
+          "title": "Hand Sign",
+          "image": "icons/44.svg"
         },
         {
           "value": "45",
-          "title": "Talk A"
+          "title": "Talk A",
+          "image": "icons/45.svg"
         },
         {
           "value": "46",
-          "title": "Talk B"
+          "title": "Talk B",
+          "image": "icons/46.svg"
         },
         {
           "value": "47",
-          "title": "Large Diaphragm Mic"
+          "title": "Large Diaphragm Mic",
+          "image": "icons/47.svg"
         },
         {
           "value": "48",
-          "title": "Condenser Mic Left"
+          "title": "Condenser Mic Left",
+          "image": "icons/48.svg"
         },
         {
           "value": "49",
-          "title": "Condenser Mic Right"
+          "title": "Condenser Mic Right",
+          "image": "icons/49.svg"
         },
         {
           "value": "50",
-          "title": "Handheld Mic"
+          "title": "Handheld Mic",
+          "image": "icons/50.svg"
         },
         {
           "value": "51",
-          "title": "Wireless Mic"
+          "title": "Wireless Mic",
+          "image": "icons/51.svg"
         },
         {
           "value": "52",
-          "title": "Podium Mic"
+          "title": "Podium Mic",
+          "image": "icons/52.svg"
         },
         {
           "value": "53",
-          "title": "Headset Mic"
+          "title": "Headset Mic",
+          "image": "icons/53.svg"
         },
         {
           "value": "54",
-          "title": "XLR Jack"
+          "title": "XLR Jack",
+          "image": "icons/54.svg"
         },
         {
           "value": "55",
-          "title": "TRS Plug"
+          "title": "TRS Plug",
+          "image": "icons/55.svg"
         },
         {
           "value": "56",
-          "title": "TRS Plug Left"
+          "title": "TRS Plug Left",
+          "image": "icons/56.svg"
         },
         {
           "value": "57",
-          "title": "TRS Plug Right"
+          "title": "TRS Plug Right",
+          "image": "icons/57.svg"
         },
         {
           "value": "58",
-          "title": "RCA Plug Left"
+          "title": "RCA Plug Left",
+          "image": "icons/58.svg"
         },
         {
           "value": "59",
-          "title": "RCA Plug Right"
+          "title": "RCA Plug Right",
+          "image": "icons/59.svg"
         },
         {
           "value": "60",
-          "title": "Reel to Reel"
+          "title": "Reel to Reel",
+          "image": "icons/60.svg"
         },
         {
           "value": "61",
-          "title": "FX"
+          "title": "FX",
+          "image": "icons/61.svg"
         },
         {
           "value": "62",
-          "title": "Computer"
+          "title": "Computer",
+          "image": "icons/62.svg"
         },
         {
           "value": "63",
-          "title": "Monitor Wedge"
+          "title": "Monitor Wedge",
+          "image": "icons/63.svg"
         },
         {
           "value": "64",
-          "title": "Left Speaker"
+          "title": "Left Speaker",
+          "image": "icons/64.svg"
         },
         {
           "value": "65",
-          "title": "Right Speaker"
+          "title": "Right Speaker",
+          "image": "icons/65.svg"
         },
         {
           "value": "66",
-          "title": "Speaker Array"
+          "title": "Speaker Array",
+          "image": "icons/66.svg"
         },
         {
           "value": "67",
-          "title": "Speaker on a Pole"
+          "title": "Speaker on a Pole",
+          "image": "icons/67.svg"
         },
         {
           "value": "68",
-          "title": "Amp Rack"
+          "title": "Amp Rack",
+          "image": "icons/68.svg"
         },
         {
           "value": "69",
-          "title": "Controls"
+          "title": "Controls",
+          "image": "icons/69.svg"
         },
         {
           "value": "70",
-          "title": "Faders"
+          "title": "Faders",
+          "image": "icons/70.svg"
         },
         {
           "value": "71",
-          "title": "MixBus"
+          "title": "MixBus",
+          "image": "icons/71.svg"
         },
         {
           "value": "72",
-          "title": "Matrix"
+          "title": "Matrix",
+          "image": "icons/72.svg"
         },
         {
           "value": "73",
-          "title": "Routing"
+          "title": "Routing",
+          "image": "icons/73.svg"
         },
         {
           "value": "74",
-          "title": "Smiley"
+          "title": "Smiley",
+          "image": "icons/74.svg"
         }
       ]
     },

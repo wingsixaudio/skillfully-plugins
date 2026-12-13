@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Routing</title>
+  <g fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 12h6M8.5 12c3 0 3.5 -6.5 6.5 -6.5h3M8.5 12h9.5M8.5 12c3 0 3.5 6.5 6.5 6.5h3" />
+  </g>
+  <polygon points="17.5,2.9 21.5,5.5 17.5,8.1" />
+  <polygon points="17.5,9.4 21.5,12 17.5,14.6" />
+  <polygon points="17.5,15.9 21.5,18.5 17.5,21.1" />
+</svg>

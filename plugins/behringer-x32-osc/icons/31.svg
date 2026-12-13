@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Synthesizer 1</title>
+  <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="5" width="20" height="14" rx="1.2" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="11.5" width="17" height="6" rx="0.5" />
+    <line x1="5.39" y1="14.98" x2="5.39" y2="17.5" />
+    <line x1="7.28" y1="14.98" x2="7.28" y2="17.5" />
+    <line x1="9.17" y1="14.98" x2="9.17" y2="17.5" />
+    <line x1="11.06" y1="14.98" x2="11.06" y2="17.5" />
+    <line x1="12.94" y1="14.98" x2="12.94" y2="17.5" />
+    <line x1="14.83" y1="14.98" x2="14.83" y2="17.5" />
+    <line x1="16.72" y1="14.98" x2="16.72" y2="17.5" />
+    <line x1="18.61" y1="14.98" x2="18.61" y2="17.5" />
+  </g>
+  <rect x="4.86" y="11.5" width="1.06" height="3.48" />
+  <rect x="6.75" y="11.5" width="1.06" height="3.48" />
+  <rect x="10.53" y="11.5" width="1.06" height="3.48" />
+  <rect x="12.42" y="11.5" width="1.06" height="3.48" />
+  <rect x="14.3" y="11.5" width="1.06" height="3.48" />
+  <rect x="18.08" y="11.5" width="1.06" height="3.48" />
+  <circle cx="5" cy="8.2" r="1" />
+  <circle cx="7.8" cy="8.2" r="1" />
+  <circle cx="10.6" cy="8.2" r="1" />
+  <circle cx="13.4" cy="8.2" r="1" />
+  <circle cx="16.2" cy="8.2" r="1" />
+  <circle cx="19" cy="8.2" r="1" />
+</svg>

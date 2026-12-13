@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Clarinet</title>
+  <g transform="rotate(35 12 12)">
+    <rect x="11.1" y="3" width="1.8" height="15" rx="0.6" />
+    <polygon points="11.1,18 12.9,18 14.5,22 9.5,22" />
+    <rect x="11.4" y="1.2" width="1.2" height="2.2" rx="0.4" />
+    <circle cx="13.8" cy="7" r="0.8" />
+    <circle cx="13.8" cy="9.6" r="0.8" />
+    <circle cx="13.8" cy="12.2" r="0.8" />
+    <circle cx="13.8" cy="14.8" r="0.8" />
+  </g>
+</svg>

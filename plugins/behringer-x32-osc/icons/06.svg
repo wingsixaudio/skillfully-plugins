@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>High Tom</title>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9.5v6.5a6 2.4 0 0 0 12 0v-6.5" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="9.5" rx="6" ry="2.4" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="9" y1="12.26" x2="9" y2="17.44" />
+    <line x1="15" y1="12.26" x2="15" y2="17.44" />
+  </g>
+</svg>

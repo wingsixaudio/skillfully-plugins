@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Controls</title>
+  <path fill-rule="evenodd"
+    d="M3.2 7.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0zM4.6 7.5a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0z" />
+  <g transform="rotate(-40 6.5 7.5)">
+    <rect x="5.95" y="4.2" width="1.1" height="2.6" rx="0.5" />
+  </g>
+  <path fill-rule="evenodd"
+    d="M14.2 7.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0zM15.6 7.5a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0z" />
+  <g transform="rotate(30 17.5 7.5)">
+    <rect x="16.95" y="4.2" width="1.1" height="2.6" rx="0.5" />
+  </g>
+  <path fill-rule="evenodd"
+    d="M3.2 17a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0zM4.6 17a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0z" />
+  <g transform="rotate(60 6.5 17)">
+    <rect x="5.95" y="13.7" width="1.1" height="2.6" rx="0.5" />
+  </g>
+  <path fill-rule="evenodd"
+    d="M14.2 17a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0zM15.6 17a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0z" />
+  <g transform="rotate(-10 17.5 17)">
+    <rect x="16.95" y="13.7" width="1.1" height="2.6" rx="0.5" />
+  </g>
+</svg>

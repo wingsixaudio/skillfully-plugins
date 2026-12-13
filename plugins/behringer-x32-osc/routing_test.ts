@@ -369,42 +369,42 @@ Deno.test("the color and the icon of a strip's label are read in the board's wor
   board.tree.set("/ch/02/config/icon", { kind: "e", value: 0, max: 74 });
   await x32.start(5000);
   const v = x32.values();
-  assertEquals(v["console/input/2/own/config/icon"], "0");
-  // An input's and a bus's are among its own settings. A section's are beside its name.
+  assertEquals(v["console/input/2/icon"], "0");
+  // Each is under the hub's name for it, beside the strip's name, and holds the board's own word.
   assertEquals(
     [
-      v["console/input/17/own/config/color"],
-      v["console/input/17/own/config/icon"],
-      v["console/input/1/own/config/color"],
-      v["console/input/1/own/config/icon"],
-      v[`${BUS3}/own/config/color`],
-      v[`${SEC}/main/st/config/icon`],
-      v[`${SEC}/dca/4/config/color`],
-      v[`${SEC}/mtx/2/config/icon`],
-      v[`${SEC}/mutegroup/1/config/color`],
+      v["console/input/17/color"],
+      v["console/input/17/icon"],
+      v["console/input/1/color"],
+      v["console/input/1/icon"],
+      v[`${BUS3}/color`],
+      v[`${SEC}/main/st/icon`],
+      v[`${SEC}/dca/4/color`],
+      v[`${SEC}/mtx/2/icon`],
+      v[`${SEC}/mutegroup/1/color`],
     ],
     ["RD", "50", "OFF", "1", "BLi", "66", "WH", "1", undefined],
   );
   const done = await x32.set({
-    "console/input/17/own/config/color": "GNi",
-    "console/input/17/own/config/icon": "47",
-    [`${SEC}/dca/4/config/icon`]: "74",
+    "console/input/17/color": "GNi",
+    "console/input/17/icon": "47",
+    [`${SEC}/dca/4/icon`]: "74",
     // Not a color or an icon the board has.
-    "console/input/18/own/config/color": "PURPLE",
-    "console/input/18/own/config/icon": "0",
-    "console/input/19/own/config/icon": "75",
-    "console/input/20/own/config/icon": 3,
+    "console/input/18/color": "PURPLE",
+    "console/input/18/icon": "0",
+    "console/input/19/icon": "75",
+    "console/input/20/icon": 3,
   });
   assertEquals(done.values, {
-    "console/input/17/own/config/color": "GNi",
-    "console/input/17/own/config/icon": "47",
-    [`${SEC}/dca/4/config/icon`]: "74",
+    "console/input/17/color": "GNi",
+    "console/input/17/icon": "47",
+    [`${SEC}/dca/4/icon`]: "74",
   });
   assertEquals(
-    [18, 19, 20].map((n) => done.errors[`console/input/${n}/own/config/icon`]?.code),
+    [18, 19, 20].map((n) => done.errors[`console/input/${n}/icon`]?.code),
     ["invalid", "invalid", "invalid"],
   );
-  assertEquals(done.errors["console/input/18/own/config/color"].code, "invalid");
+  assertEquals(done.errors["console/input/18/color"].code, "invalid");
   assertEquals(
     [board.at("/ch/17/config/color"), board.at("/ch/17/config/icon"), board.at("/dca/4/config/icon")],
     [10, 47, 74],

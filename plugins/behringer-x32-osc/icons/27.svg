@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Piano</title>
+  <path fill-rule="evenodd"
+    d="M3 19v-9.5c0 -3.6 2.4 -6 5.5 -6 3.8 0 4.3 3.6 6.8 4.8 2.3 1.1 5.7 .7 5.7 5.2v5.5zM4.5 14.5v3h1.5v-3zm2.7 0v3h1.5v-3zm2.7 0v3h1.5v-3zm2.7 0v3h1.5v-3zm2.7 0v3h1.5v-3zm2.7 0v3h1.5v-3z" />
+  <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="5" y1="19" x2="5" y2="22" />
+    <line x1="19" y1="19" x2="19" y2="22" />
+    <line x1="12" y1="19" x2="12" y2="21.5" />
+  </g>
+</svg>

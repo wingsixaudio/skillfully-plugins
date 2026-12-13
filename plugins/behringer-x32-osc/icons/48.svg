@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Condenser Mic Left</title>
+  <g transform="rotate(-45 12 12)">
+    <rect x="10.8" y="2" width="2.4" height="15" rx="1.2" />
+    <g fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="10.8" y1="6.5" x2="13.2" y2="6.5" />
+    </g>
+    <rect x="11.3" y="17" width="1.4" height="4.5" />
+  </g>
+</svg>

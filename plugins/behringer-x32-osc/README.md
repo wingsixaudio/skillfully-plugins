@@ -76,14 +76,20 @@ What feeds each channel and aux input is read from `config/source` and passed on
 board's input slots, which its routing fills, so `In 17` is not always socket 17. An effect return is fed by
 one side of an effect, which is known without asking. A source is read and not set.
 
-The color and the icon of a strip's label are the board's own, so they are passed on in the board's words:
-`console/input/<n>/own/config/color` and `.../own/config/icon` for an input, the same under
-`console/bus/<n>/own/` for a bus, and `console/section/<sort>/<which>/config/color` and `.../config/icon` for
-a main, a matrix and a DCA. A color is one of the board's sixteen words: `OFF`, `RD`, `GN`, `YE`, `BL`, `MG`,
-`CY`, `WH`, and each of those with an `i` after it for the label drawn the other way round. An icon is its
-number on the board, `1` to `74`. The driver's notes give each color and each icon its name, so a person or an
-agent can ask for "the handheld mic icon" and find `50`. Both can be set. An icon is set only to one of the
-74. A number the board holds that is not one of them is still passed on as it is.
+The color and the icon of a strip's label are under the hub's shared names for them: `console/input/<n>/color`
+and `.../icon` for an input, the same under `console/bus/<n>/` for a bus, and
+`console/section/<sort>/<which>/color` and `.../icon` for a main, a matrix and a DCA. What is under each is
+the board's own word. A color is one of sixteen: `OFF`, `RD`, `GN`, `YE`, `BL`, `MG`, `CY`, `WH`, and each of
+those with an `i` after it for the label drawn the other way round. An icon is its number on the board, `1` to
+`74`. Both can be set. An icon is set only to one of the 74. A number the board holds that is not one of them
+is still passed on as it is.
+
+The driver's notes say what each word looks like, for a screen to show: the color of each of the board's
+words, and a picture of each icon, in `icons/`. The colors are close to the board's and not measured from it.
+The pictures are this driver's own drawings of the same 73 subjects, a kick drum, a handheld mic, a monitor
+wedge, and are not the board's artwork or copies of it. They are plain shapes, and a screen shows one in
+whatever color suits where it is. The label drawn the other way round has the same color as the label it
+reverses: nothing yet tells a screen to swap the two.
 
 ## The effects
 
@@ -153,9 +159,9 @@ The driver ships notes, in `notes.json`, that a hub gives to its agent as what t
 the board. They say what the board does that a name does not: that a tap and a pan are kept once for a pair of
 buses, that inputs fed by one preamp share its gain, and what is in each line of the board's own settings, in
 order, with its range. A gate's line, for one: on, mode, threshold, range, attack, hold, release, key source.
-They name each label color and each of the 74 icons, each effect in full, what can feed an effect, and what
-the commonest settings of a reverb and a delay do. They are information, and the hub never treats them as an
-instruction.
+They name each label color and each of the 74 icons, with the color and a picture of each, each effect in
+full, what can feed an effect, and what the commonest settings of a reverb and a delay do. They are
+information, and the hub never treats them as an instruction.
 
 ## Finding the board
 
@@ -368,16 +374,18 @@ Version 0.7.0 has been connected to the same board, and a hub's agent read its v
 Whether every address answered was not looked at that time.
 
 With version 0.8.0 a hub's agent was asked to rename an input on that board, and after a person said yes the
-board showed the new name.
+board showed the new name. With 0.9.0 it read the color of that input's label and set its icon, and the board
+took the icon.
 
 Not yet set on a real board: a group of the board's own settings, and anything versions 0.5.0 to 0.7.0 add,
 which is the mains, the matrices, the DCAs and mute groups and what is in them, where sends are taken, what
 goes to the mains and matrices, and which strips are tied. Not yet looked at there: what the board says feeds
-an input. Not yet tried there at all: what 0.9.0 adds, which is the effects and the color and icon of a label.
-For the effects that leaves open whether a real board hands a slot's settings over as the document says,
-whether it takes a line of them back, and how it writes an effect whose word has a slash in it. If a real
-board does not answer for one of them, the device's status says how many answers are missing and the log names
-them. A set of meters a real board does not send is simply not shown.
+an input. Not yet tried there at all: the effects that 0.9.0 adds, and the label's color and icon under the
+names 0.10.0 gives them, with its pictures. For the effects that leaves open whether a real board hands a
+slot's settings over as the document says, whether it takes a line of them back, and how it writes an effect
+whose word has a slash in it. If a real board does not answer for one of them, the device's status says how
+many answers are missing and the log names them. A set of meters a real board does not send is simply not
+shown.
 
 His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
 real board's meters read and what it says when an input is patched to another source are still to be seen. It

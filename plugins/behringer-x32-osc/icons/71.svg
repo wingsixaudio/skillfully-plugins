@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>MixBus</title>
+  <g fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 5h5c3 0 3.5 7 6.5 7M2.5 12h11.5M2.5 19h5c3 0 3.5 -7 6.5 -7M14 12h6" />
+  </g>
+  <polygon points="18.5,8.8 22.5,12 18.5,15.2" />
+</svg>
