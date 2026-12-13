@@ -7,10 +7,15 @@
 import { type Arg, decode, encode, text } from "./osc.ts";
 import type { CommandError, HealthStatus, Mode, Sets, Value, Values } from "./sdk.ts";
 import {
+  DCAS,
+  grouped,
+  groupsIn,
   HAND_OVER,
   handOver,
   type Identity,
   identityIn,
+  KIND,
+  MEMBER,
   ownAt,
   ownKey,
   type Place,
@@ -20,6 +25,7 @@ import {
   placesOf,
   settingsIn,
   settingsOut,
+  sortOf,
   type Strip,
   stripAt,
   STRIPS,
@@ -27,6 +33,7 @@ import {
   unread,
   valueIn,
   valueShown,
+  wordToSet,
   writable,
 } from "./wing.ts";
 
@@ -237,19 +244,36 @@ export class Wing {
     const own = new Set<string>();
     for (const [within, shown] of settings) {
       const key = ownKey(strip, within);
-      if (key) {
+      if (key && shown.length <= LONGEST_OWN) {
         // Passed on as the board wrote it. What it means is not this driver's to say.
-        if (shown.length > LONGEST_OWN) continue;
         own.add(key);
         this.#keep(key, shown);
-      } else {
-        const place = placeAt(`${at}/${within.replaceAll(".", "/")}`);
-        if (place && !place.sometimes) this.#take(place, valueShown(place, shown), "handed over as text");
+      }
+      // A setting the hub has a shared name for. A few are passed on both ways.
+      const place = placeAt(`${at}/${within.replaceAll(".", "/")}`);
+      if (place && !place.apart) {
+        this.#take(place, valueShown(place, shown), "handed over as text");
+        // One that is not promised is let go of with the board's own, if the board stops handing it over.
+        if (place.loose && this.#held.has(place.key)) own.add(place.key);
       }
     }
     for (const p of placesOf(at)) {
-      if (!p.sometimes && !settings.has(p.within)) {
+      if (!p.apart && !p.loose && !settings.has(p.within)) {
         this.#odd.set(p.address, "not in what the board handed over");
+      }
+    }
+    // What kind of thing a section is, in the words every board shares, whatever this board calls it.
+    if (strip.sort === "section" && KIND[sortOf(strip)]) {
+      own.add(`${strip.base}/kind`);
+      this.#keep(`${strip.base}/kind`, KIND[sortOf(strip)]);
+    }
+    // Which control groups it is in, from its tags.
+    const tags = grouped(strip) ? settings.get("tags") : undefined;
+    if (tags !== undefined) {
+      const among = groupsIn(tags);
+      for (let n = 1; n <= DCAS; n++) {
+        own.add(`${strip.base}/in/dca/${n}`);
+        this.#keep(`${strip.base}/in/dca/${n}`, among.has(n));
       }
     }
     // A setting it had and no longer has is gone from the hub too.
@@ -366,7 +390,7 @@ export class Wing {
       if (handed) return;
       // Not handed over: the values with shared names are asked for one at a time.
       for (const place of placesOf(at)) {
-        if (!place.sometimes && !this.#silent.has(place.address)) await asked(place.address);
+        if (!place.apart && !place.loose && !this.#silent.has(place.address)) await asked(place.address);
       }
     });
     // Then the board's other sections. Nothing about one is promised, so one the board says nothing for,
@@ -392,6 +416,10 @@ export class Wing {
         this.#fewer = true;
       }
     });
+    // And what every input has that the board does not hand over with it: whether it is mono or stereo.
+    // One the board does not answer for is counted as missing, like any other value the hub is promised.
+    const apart = PLACES.filter((p) => p.apart && !p.sometimes && !this.#silent.has(p.address));
+    await each(apart, this.#pace.atOnce, (place) => asked(place.address));
     if (pass.gone) this.#silent.clear();
     // An input that was read one value at a time is not also reported as not handed over.
     if (!this.#hands) {
@@ -410,6 +438,15 @@ export class Wing {
     for (const [key, wanted] of Object.entries(sets)) {
       if (placeOf(key)) {
         shared.push([key, wanted]);
+        continue;
+      }
+      if (MEMBER.test(key)) {
+        out.errors[key] = this.#held.has(key)
+          ? {
+            code: "read_only",
+            message: "Which groups something is in cannot be set from here yet. Set it at the board.",
+          }
+          : { code: "unknown_key", message: `${key} does not exist on this board` };
         continue;
       }
       const at = ownAt(key);
@@ -456,14 +493,21 @@ export class Wing {
     return out;
   }
 
-  async #setOne(key: string, wanted: Value): Promise<number | boolean | CommandError> {
+  async #setOne(key: string, wanted: Value): Promise<number | boolean | string | CommandError> {
     const place = placeOf(key);
     if (!place) return { code: "unknown_key", message: `${key} does not exist on this board` };
     if (!place.writable) return { code: "read_only", message: "This cannot be set from here." };
-    if (place.sometimes && !this.#held.has(key)) {
-      return { code: "unknown_key", message: "The board reports no preamp for this input." };
+    if ((place.sometimes || place.loose) && !this.#held.has(key)) {
+      return { code: "unknown_key", message: "The board does not report this here." };
     }
-    if (place.kind === "boolean") {
+    if (place.words) {
+      if (typeof wanted !== "string" || !wordToSet(place, wanted)) {
+        return {
+          code: "invalid",
+          message: `This is one of: ${place.words.map(([, hub]) => hub).join(", ")}.`,
+        };
+      }
+    } else if (place.kind === "boolean") {
       if (typeof wanted !== "boolean") return { code: "invalid", message: "This must be true or false." };
     } else if (typeof wanted !== "number" || !Number.isFinite(wanted)) {
       return { code: "invalid", message: "This must be a number." };
@@ -475,11 +519,11 @@ export class Wing {
     if (!this.writes) return LISTEN;
     // An answer already on its way would be to the old value. Let it land first.
     await this.#waiting.get(place.address)?.promise;
-    const sent = toSet(wanted as number | boolean);
+    const sent = place.words ? wordToSet(place, wanted as string)! : toSet(wanted as number | boolean);
     this.#send(place.address, sent);
     // The board does not answer a set. Ask what it holds now, and report that.
     let back = await this.#read(place);
-    if (typeof back !== "object" && back !== (typeof wanted === "boolean" ? wanted : sent[0].value)) {
+    if (typeof back !== "object" && back !== (typeof wanted === "number" ? sent[0].value : wanted)) {
       // It may have rounded the value, or this may be a late answer from before the set. Asking once
       // more settles which.
       const again = await this.#read(place);
@@ -488,14 +532,14 @@ export class Wing {
     return back;
   }
 
-  async #read(place: Place): Promise<number | boolean | CommandError> {
+  async #read(place: Place): Promise<number | boolean | string | CommandError> {
     const args = await this.ask(place.address);
     if (!args) return { code: "timeout", message: "The board did not say what it is set to now." };
     const v = this.#take(place, valueIn(place, args), args.map((a) => a.type).join("") || "nothing");
-    if (typeof v !== "number" && typeof v !== "boolean") {
+    if (v === undefined || (typeof v === "string" && !place.words)) {
       return { code: "internal", message: "The board answered in a way this driver does not understand." };
     }
-    return v;
+    return v as number | boolean | string;
   }
 
   // --- Keeping up with the board ---

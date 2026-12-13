@@ -25,6 +25,8 @@ export const SUBSCRIPTION_MS = 10_000;
 // with a range after colons for a number: i a whole number, f a decimal, hz a frequency, s text.
 const sends = (names: string[]) =>
   names.map((n) => `send.${n}: on=i0 lvl=f-144:-144:10 pon=i0 mode=sPRE plink=i0 pan=f0:-100:100`);
+// What a bus or a main sends on has a switch for before or after the fader, where an input's send has a word.
+const onward = (names: string[]) => names.map((n) => `send.${n}: on=i0 lvl=f-144:-144:10 pre=i0`);
 const mains = [1, 2, 3, 4].map((n) => `main.${n}: on=i${n === 1 ? 1 : 0} lvl=f0:-144:10 pre=i0`);
 const band = (n: string, hz: string) => `${n}g=f0:-15:15 ${n}f=hz${hz} ${n}q=f2:0.44:10`;
 const numbered = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1));
@@ -83,8 +85,9 @@ const OUTPUT = (to: string[]) => [
   "dly: on=i0 mode=sMS dly=f0.1:0:500",
   ": tags=s",
 ];
-const BUS = OUTPUT([...mains, ...sends(numbered(8).map((n) => `MX${n}`))]);
-const MAIN = OUTPUT(sends(numbered(8).map((n) => `MX${n}`)));
+// A bus goes to the mains, to other buses and to the matrices. A main goes to the matrices.
+const BUS = OUTPUT([...mains, ...onward(numbered(16)), ...onward(numbered(8).map((n) => `MX${n}`))]);
+const MAIN = OUTPUT(onward(numbered(8).map((n) => `MX${n}`)));
 const MATRIX = OUTPUT(["dir: on=i0 lvl=f0:-144:10 inv=i0 in=sOFF tap=sPRE"]);
 const DCA = [": name=s col=i1:1:12 icon=i0:0:999 led=i0 mute=i0 fdr=f-144:-144:10 mon=sA"];
 const MUTE_GROUP = [": name=s mute=i0"];
@@ -144,6 +147,10 @@ export class PretendWing {
       this.tree.set(`/ch/${n}/in/set/$vph`, { kind: "i", value: 0, min: 0, max: 1 });
     }
     for (let n = 1; n <= 8; n++) build(`/aux/${n}`, AUX_INPUT);
+    // Whether an input is mono, stereo or mid-side follows its source. The board says so at an address of
+    // its own and does not hand it over. Here the channels are mono and the aux inputs stereo.
+    for (let n = 1; n <= 40; n++) this.tree.set(`/ch/${n}/in/set/$mode`, { kind: "s", value: "M" });
+    for (let n = 1; n <= 8; n++) this.tree.set(`/aux/${n}/in/set/$mode`, { kind: "s", value: "ST" });
     for (let n = 1; n <= 16; n++) build(`/bus/${n}`, BUS);
     for (let n = 1; n <= 4; n++) build(`/main/${n}`, MAIN);
     for (let n = 1; n <= 8; n++) build(`/mtx/${n}`, MATRIX);
@@ -212,8 +219,9 @@ export class PretendWing {
       let same = 0;
       while (same < node.length && same < parts.length - 1 && node[same] === parts[same]) same++;
       const shown = this.#shown(this.tree.get(`${strip}/${parts.join("/")}`)!);
-      // The document shows a value with a colon in it in single quotes. A space is quoted here too: a guess.
-      const written = /[: ]/.test(shown) ? `'${shown}'` : shown;
+      // The document shows a value with a colon in it in single quotes. A space and a comma are quoted here
+      // too: a guess. A comma left bare would end the value early, so the board has to write it some way.
+      const written = /[: ,]/.test(shown) ? `'${shown}'` : shown;
       out += ".".repeat(node.length - same) + parts.slice(same).join(".") + "=" + written + ",";
       node = parts.slice(0, -1);
     }

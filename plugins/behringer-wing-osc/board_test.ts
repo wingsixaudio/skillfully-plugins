@@ -53,8 +53,11 @@ const IN9 = "console/input/9";
 /** The ninth input, the third bus and the second effect, as the driver knows them. */
 const CH9 = stripAt("/ch/9")!, BUS3 = stripAt("/bus/3")!, FX2 = stripAt("/fx/2")!;
 /** The values the hub is promised: every one with a shared name except a preamp's, which not every input has. */
-const PROMISED = PLACES.filter((p) => !p.sometimes);
-const preampQuestion = (m: { address: string }) => /\/in\/set\/\$(g|vph)$/.test(m.address);
+// What the hub is promised: not what the board has only here and there, and not what goes under names of
+// the board's own choosing.
+const PROMISED = PLACES.filter((p) => !p.sometimes && !p.loose);
+/** What the board is asked for at an address of its own, since it does not hand it over with the input. */
+const preampQuestion = (m: { address: string }) => /\/in\/set\/\$(g|vph|mode)$/.test(m.address);
 const LEVEL_9_1 = `${IN9}/bus/1/level`;
 const handover = (m: { args: { value: unknown }[] }) => m.args.length === 1 && m.args[0].value === "*";
 
@@ -63,16 +66,27 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     manifest.capabilities.console;
   assert(pan && mute && sendOn && own && sections);
   const promised: string[] = [];
-  // A bus itself has a name, a mute and a fader, and settings of its own.
-  assertEquals(bus, { name: true, mute: true, fader: LEVEL, own: true });
+  // A bus itself has a name, a mute and a fader, and settings of its own. It is stereo unless it is switched
+  // to mono, it goes on to the mains and the matrices, and it can be in a control group.
+  assertEquals(bus, {
+    name: true,
+    mute: true,
+    fader: LEVEL,
+    own: true,
+    width: true,
+    to: { level: LEVEL, taps: ["pre", "post"] },
+    groups: true,
+  });
   for (let b = 1; b <= buses; b++) {
     promised.push(`console/bus/${b}/name`, `console/bus/${b}/mute`, `console/bus/${b}/fader`);
+    promised.push(`console/bus/${b}/width`);
   }
   assertEquals(placeOf("console/bus/3/fader")!.address, "/bus/3/fdr");
   for (let i = 1; i <= inputs; i++) {
     promised.push(`console/input/${i}/name`, `console/input/${i}/mute`, `console/input/${i}/fader`);
+    promised.push(`console/input/${i}/width`);
     for (let b = 1; b <= buses; b++) {
-      for (const v of ["level", "pan", "on"]) promised.push(`console/input/${i}/bus/${b}/${v}`);
+      for (const v of ["level", "pan", "on", "tap"]) promised.push(`console/input/${i}/bus/${b}/${v}`);
     }
   }
   assertEquals(PROMISED.map((p) => p.key).sort(), promised.sort());
@@ -80,6 +94,8 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   // A preamp is offered where the board answers for one, so it is not among what is promised.
   assertEquals(preamp, { ...GAIN, phantom: true });
   assertEquals(PLACES.filter((p) => p.sometimes).length, inputs * 2);
+  // Whether an input is mono or stereo is promised, and the board says it at an address of its own too.
+  assertEquals(placeOf(`${IN9}/width`)!.address, "/ch/9/in/set/$mode");
   assertEquals(placeOf(`${IN9}/preamp/gain`)!.address, "/ch/9/in/set/$g");
   assertEquals(placeOf("console/input/41/preamp/phantom")!.address, "/aux/1/in/set/$vph");
   assertEquals(new Set(PLACES.map((p) => p.address)).size, PLACES.length, "no two values share an address");
@@ -214,11 +230,25 @@ Deno.test("a whole input handed over is read name by name, each from where the l
 
 Deno.test("the board's own settings are named by their group and the rest, and nothing with a shared name is", () => {
   assertEquals(ownKey(CH9, "eq.1g"), `${IN9}/own/eq/1g`);
-  assertEquals(ownKey(CH9, "send.3.mode"), `${IN9}/own/send/3.mode`);
-  assertEquals(ownKey(CH9, "send.MX1.on"), `${IN9}/own/send/MX1.on`);
+  assertEquals(ownKey(CH9, "send.3.pon"), `${IN9}/own/send/3.pon`);
+  assertEquals(ownKey(CH9, "send.MX1.plink"), `${IN9}/own/send/MX1.plink`);
   assertEquals(ownKey(CH9, "in.set.trim"), `${IN9}/own/in/set.trim`);
   assertEquals(ownKey(CH9, "col"), `${IN9}/own/strip/col`);
-  for (const shared of ["name", "mute", "fdr", "send.1.lvl", "send.16.pan", "send.3.on"]) {
+  for (
+    const shared of [
+      "name",
+      "mute",
+      "fdr",
+      "send.1.lvl",
+      "send.16.pan",
+      "send.3.on",
+      "send.3.mode",
+      "main.1.on",
+      "main.4.pre",
+      "send.MX1.lvl",
+      "send.MX8.mode",
+    ]
+  ) {
     assertEquals(ownKey(CH9, shared), undefined, shared);
   }
   // A name with a $ is one of the board's passing values. It is read past, and never offered or written.
@@ -231,7 +261,7 @@ Deno.test("the board's own settings are named by their group and the rest, and n
   assertEquals(ownAt(`${IN9}/own/in/set.$g`), undefined);
   assertThrows(() => settingsOut([["in.set.$g", "10"]]));
   // And back again.
-  for (const within of ["eq.1g", "send.3.mode", "send.MX1.on", "in.set.trim", "col", "tags"]) {
+  for (const within of ["eq.1g", "send.3.pon", "send.MX1.plink", "in.set.trim", "col", "tags"]) {
     assertEquals(ownAt(ownKey(CH9, within)!), { strip: CH9, within });
   }
   // A bus's own settings are named the same way, under the bus. Its name, mute and fader have shared names.
@@ -242,13 +272,19 @@ Deno.test("the board's own settings are named by their group and the rest, and n
     undefined,
     undefined,
   ]);
-  // A send has a shared name on an input. On a bus it is one more of the board's own.
-  assertEquals(ownKey(BUS3, "send.MX1.lvl"), "console/bus/3/own/send/MX1.lvl");
+  // What a bus sends to a matrix has a shared name. What it sends to another bus is one more of the board's own.
+  assertEquals(ownKey(BUS3, "send.MX1.lvl"), undefined);
+  assertEquals(ownKey(BUS3, "send.4.lvl"), "console/bus/3/own/send/4.lvl");
   // In another section everything is the board's own, straight under the section. What the board gives no
   // group goes under the board's word for the section.
   assertEquals(ownKey(FX2, "mdl"), "console/section/fx/2/fx/mdl");
   assertEquals(ownKey(FX2, "1"), "console/section/fx/2/fx/1");
-  assertEquals(ownKey(stripAt("/dca/1")!, "fdr"), "console/section/dca/1/dca/fdr");
+  // A DCA's name, mute and fader have shared names. The rest of it is the board's own.
+  assertEquals(ownKey(stripAt("/dca/1")!, "col"), "console/section/dca/1/dca/col");
+  assertEquals(ownKey(stripAt("/dca/1")!, "fdr"), undefined);
+  assertEquals(ownKey(stripAt("/mgrp/1")!, "mute"), undefined);
+  // An effect has no mute or fader of that meaning, so whatever it calls by those names stays its own.
+  assertEquals(ownKey(FX2, "mute"), "console/section/fx/2/fx/mute");
   assertEquals(ownKey(stripAt("/main/1")!, "eq.1g"), "console/section/main/1/eq/1g");
   assertEquals(ownKey(FX2, "$esrc"), undefined);
   // A group the board named like that one could not be told from it on the way back, so it is not offered.
@@ -313,8 +349,8 @@ Deno.test("it reads every input, bus and section with one question each, and in 
   assertEquals(v[`${IN9}/own/eq/mdl`], "STD");
   assertEquals(v[`${IN9}/own/flt/hcf`], "10k02", "a frequency stays as the board wrote it");
   assertEquals(v[`${IN9}/own/gate/ratio`], "1:3");
-  assertEquals(v[`${IN9}/own/send/3.mode`], "PRE");
-  assertEquals(v[`${IN9}/own/send/MX1.lvl`], "-oo");
+  assertEquals(v[`${IN9}/own/send/3.pon`], "0");
+  assertEquals(v[`${IN9}/own/send/MX1.plink`], "0");
   assertEquals(v[`${IN9}/own/strip/col`], "1");
   assertEquals(v[`${IN9}/own/in/conn.grp`], "OFF");
   // Nothing is offered twice, and an aux input has no gate to offer.
@@ -328,7 +364,7 @@ Deno.test("it reads every input, bus and section with one question each, and in 
     -3,
     false,
   ]);
-  assertEquals([v["console/bus/3/own/eq/2g"], v["console/bus/3/own/send/MX1.lvl"]], ["2.5", "-oo"]);
+  assertEquals([v["console/bus/3/own/eq/2g"], v["console/bus/3/own/send/4.lvl"]], ["2.5", "-oo"]);
   assert(!("console/bus/3/own/strip/fdr" in v) && "console/bus/3/own/strip/busmono" in v);
   // The board's other sections, each under the board's word for it. An effect has whatever its model has.
   assertEquals(
@@ -343,18 +379,22 @@ Deno.test("it reads every input, bus and section with one question each, and in 
   );
   assertEquals(
     [
-      v["console/section/dca/1/dca/mute"],
-      v["console/section/dca/1/dca/fdr"],
-      v["console/section/mgrp/8/mgrp/mute"],
+      v["console/section/dca/1/dca/col"],
       v["console/section/main/1/eq/on"],
       v["console/section/mtx/8/dir/tap"],
     ],
-    ["1", "-oo", "0", "0", "PRE"],
+    ["1", "0", "PRE"],
   );
-  // Everything promised, everything else the board handed over, and a preamp's two for the 24 channels that
-  // have one. Of what it hands over, 51 settings of each input and 3 of each bus have shared names.
+  // Every setting the board handed over is one value, under a shared name or the board's own. The mono
+  // switch of a bus, a main and a matrix is two: the board's own, and whether the strip is mono or stereo.
+  // Then what the driver works out or asks for apart: what kind of thing each section is, which of 16
+  // control groups each strip that carries sound is in, a preamp's two for the 24 channels that have one,
+  // and whether each input is mono or stereo.
   const handed = [...board.strips.values()].reduce((n, names) => n + names.length, 0);
-  assertEquals(Object.keys(v).length, PROMISED.length + handed - 48 * 51 - 16 * 3 + 24 * 2);
+  assertEquals(
+    Object.keys(v).length,
+    handed + (16 + 4 + 8) + 52 + 16 * (48 + 16 + 4 + 8) + 24 * 2 + 48,
+  );
   assertEquals(health(), ["ok"]);
   assertEquals(told.events, [["console.connected", {
     model: "ngc-full",
@@ -591,7 +631,7 @@ Deno.test("a bus and an effect are set like an input: a shared value by its addr
     "console/bus/3/own/eq/on": "1",
     "console/section/fx/2/fx/dcy": "3",
     "console/section/fx/2/fx/mdl": "HALL",
-    "console/section/dca/1/dca/mute": "1",
+    "console/section/dca/1/mute": true,
     "console/bus/3/name": "Mine",
     "console/section/fx/2/fx/no-such": "1",
     "console/section/fx/2/par/time": "1",
@@ -605,7 +645,7 @@ Deno.test("a bus and an effect are set like an input: a shared value by its addr
     "console/bus/3/own/eq/on": "1",
     "console/section/fx/2/fx/dcy": "3.0",
     "console/section/fx/2/fx/mdl": "HALL",
-    "console/section/dca/1/dca/mute": "1",
+    "console/section/dca/1/mute": true,
   });
   assertEquals(
     Object.fromEntries(Object.entries(done.errors).map(([k, e]) => [k, e.code])),
@@ -624,7 +664,6 @@ Deno.test("a bus and an effect are set like an input: a shared value by its addr
   ) => [m.address, m.args[0].value]);
   assertEquals(written.sort(), [
     ["/bus/3", "eq.2g=2.54,on=1"],
-    ["/dca/1", "mute=1"],
     ["/fx/2", "dcy=3,mdl=HALL"],
   ]);
   assertEquals([sent("/bus/3/fdr"), sent("/bus/3/mute")], [2, 2], "each set, then asked what it holds");
@@ -637,7 +676,7 @@ Deno.test("a section the board does not hand over is left out, and nothing is sa
   board.ignores = (a) => a.startsWith("/mgrp/") || /^\/fx\/(9|1[0-6])$/.test(a);
   await wing.start(20000);
   const v = wing.values();
-  assert("console/section/fx/8/fx/mdl" in v && "console/section/dca/16/dca/fdr" in v);
+  assert("console/section/fx/8/fx/mdl" in v && "console/section/dca/16/fader" in v);
   assert(
     !Object.keys(v).some((k) =>
       k.startsWith("console/section/mgrp/") || k.startsWith("console/section/fx/9/")

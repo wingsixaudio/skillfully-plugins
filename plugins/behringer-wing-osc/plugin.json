@@ -2,8 +2,8 @@
   "kind": "driver",
   "id": "behringer-wing-osc",
   "name": "Skillfully Behringer WING Integration",
-  "description": "Talks to a Behringer WING directly over OSC. Reads every input whole: its name, mute, fader and sends, every other setting the board keeps for it under the board's own names, and its preamp's gain and phantom power. Reads every bus the same way, and the mains, matrices, DCAs, effects and mute groups under the board's own names. Sets them once the device is put in Act. In Listen it only asks the board questions: nothing that changes the board is sent.",
-  "version": "0.3.0",
+  "description": "Talks to a Behringer WING directly over OSC. Reads every input and bus whole: name, mute, fader, sends and where each is taken, what goes to each main and matrix, whether it is stereo, which DCAs it is in, and every other setting under the board's own names. Reads the mains, matrices, DCAs, effects and mute groups, and says what each is. Sets them once the device is put in Act. In Listen it only asks the board questions.",
+  "version": "0.4.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
@@ -36,9 +36,60 @@
           "min": -144,
           "max": 10
         },
-        "own": true
+        "own": true,
+        "width": true,
+        "to": {
+          "level": {
+            "min": -144,
+            "max": 10
+          },
+          "taps": [
+            "pre",
+            "post"
+          ]
+        },
+        "groups": true
       },
-      "sections": true
+      "sections": true,
+      "taps": [
+        "pre",
+        "post",
+        "group"
+      ],
+      "to": {
+        "level": {
+          "min": -144,
+          "max": 10
+        },
+        "taps": [
+          "pre",
+          "post",
+          "group"
+        ]
+      },
+      "groups": true,
+      "width": true,
+      "section": {
+        "name": true,
+        "mute": true,
+        "fader": {
+          "min": -144,
+          "max": 10
+        },
+        "kind": true,
+        "width": true,
+        "to": {
+          "level": {
+            "min": -144,
+            "max": 10
+          },
+          "taps": [
+            "pre",
+            "post"
+          ]
+        },
+        "groups": true
+      }
     }
   },
   "permissions": {
