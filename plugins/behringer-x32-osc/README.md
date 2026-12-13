@@ -2,7 +2,8 @@
 
 A driver that lets a Skillfully hub talk to a Behringer X32 or a Midas M32 directly, over OSC. It offers the
 hub's `console` capability: every input's name, mute, fader and sends, every bus's name, mute and fader, the
-preamp that feeds each input, each group of settings the board keeps for an input or a bus, and the meters.
+name, mute and fader of the mains, the matrices and the DCAs, the preamp that feeds each input, each group of
+settings the board keeps for an input, a bus, a main or a matrix, and the meters.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Behringer, Midas or Music Tribe,
 and uses their names only to say what it connects to.
@@ -39,8 +40,29 @@ device in Listen either. This is the same rule held a second time, at the board.
   between the two once they are linked as a stereo bus. Both buses of a pair show the same pan here, and
   setting either sets both. It moves in steps of 2.
 
-Reading the whole board is about 2,900 questions: who is there, one for each value above, one for each group
-of the board's own settings, and up to three for each input's preamp.
+### The mains, the matrices and the DCAs
+
+These are neither inputs nor buses. The hub has one place for whatever a board has besides those, a
+**section**, of a sort the board names. This driver uses the board's own names for them:
+
+| On the board              | On the hub                                            |
+| ------------------------- | ----------------------------------------------------- |
+| `/main/st` `mix/fader`    | `console/section/main/st/fader`, in dB                |
+| `/main/st` `mix/on`       | `console/section/main/st/mute`, the other way round   |
+| `/main/st` `config/name`  | `console/section/main/st/name`                        |
+| `/main/m`, the same three | `console/section/main/m/...`                          |
+| `/mtx/<01-06>`, the same  | `console/section/mtx/<1-6>/...`                       |
+| `/dca/<1-8>/fader`        | `console/section/dca/<1-8>/fader`, in dB              |
+| `/dca/<1-8>/on`           | `console/section/dca/<1-8>/mute`, the other way round |
+| `/dca/<1-8>/config/name`  | `console/section/dca/<1-8>/name`                      |
+
+- **Main st** is the stereo main, the one most boards call LR. **Main m** is the mono one.
+- They are set, and move in steps, as an input's fader and mute do.
+- A hub too old to know that a section can have a fader refuses this driver, and says it needs a newer version
+  of Skillfully.
+
+Reading the whole board is about 3,100 questions: who is there, one for each value above, one for each group
+of the board's own settings, up to three for each input's preamp, and one for each pair that can be tied.
 
 ## Finding the board
 
@@ -66,8 +88,8 @@ is typed, by its name, model and firmware.
 
 ## The board's own settings
 
-The board keeps the rest of what an input or a bus is set to in groups, and hands a group over as one line of
-text. Each group is passed on as that line, exactly as the board wrote it:
+The board keeps the rest of what an input, a bus, a main or a matrix is set to in groups, and hands a group
+over as one line of text. Each group is passed on as that line, exactly as the board wrote it:
 
 | On the board        | On the hub                            | For example                        |
 | ------------------- | ------------------------------------- | ---------------------------------- |
@@ -77,11 +99,16 @@ text. Each group is passed on as that line, exactly as the board wrote it:
 | `ch/09/gate/filter` | `console/input/9/own/gate/filter`     | `OFF 3.0 990.9`                    |
 | `ch/09/preamp`      | `console/input/9/own/preamp/settings` | `+0.0 OFF OFF 24 120`              |
 | `bus/03/dyn/filter` | `console/bus/3/own/dyn/filter`        | `OFF 3.0 990.9`                    |
+| `main/st/eq/1`      | `console/section/main/st/eq/1`        | `PEQ 124.7 +0.00 2.0`              |
+| `mtx/02/dyn`        | `console/section/mtx/2/dyn/settings`  | `OFF COMP RMS LOG -20.0 3.0 ...`   |
 
 - **Which groups.** A channel has its delay, preamp settings (trim, polarity and low cut), gate and its
   filter, dynamics and its filter, insert, EQ and its four bands, DCA and mute groups, and automix. An aux
   input has its preamp settings, EQ and groups. An effect return has its EQ and groups. A bus has its dynamics
-  and filter, insert, EQ and its six bands, and groups.
+  and filter, insert, EQ and its six bands, and groups. A main and a matrix have their dynamics and filter,
+  insert, and EQ and its six bands. A DCA has no groups: its name, mute and fader are all of it.
+- **A section has no `own` in its name.** Everything a section has besides its name, mute and fader is the
+  board's own, so a group of a main is `section/main/st/eq/1`.
 - **What a line means is the board's.** This driver does not say what is in a line and keeps no list of
   settings. A group's settings are in the order the board writes them.
 - **Not offered a second time.** The groups that hold a name, mute, fader or send are not passed on as the
@@ -137,11 +164,13 @@ Only once the device is put in Act.
 
 ### Two strips tied as a stereo pair
 
-The board can tie two neighbouring strips together: channels 1 and 2, aux inputs 1 and 2, buses 3 and 4. Tied,
-it moves some of what the two have together by itself. Set one fader and the other follows.
+The board can tie two neighbouring strips together: channels 1 and 2, aux inputs 1 and 2, buses 3 and 4,
+matrices 5 and 6. Tied, it moves some of what the two have together by itself. Set one fader and the other
+follows.
 
 Nobody using the hub has to know which strips are tied. The driver reads that from the board
-(`/config/chlink`, `/config/auxlink`, `/config/fxlink`, `/config/buslink`) and hears when it changes.
+(`/config/chlink`, `/config/auxlink`, `/config/fxlink`, `/config/buslink`, `/config/mtxlink`) and hears when
+it changes.
 
 - Asked to set the same value on both strips of a tied pair, it sets **one** and looks at the other. If the
   board has moved the other to within one of its own steps of what was wanted, nothing more is sent. Both are
@@ -156,7 +185,9 @@ as one fader. On a board with motor faders the two looked like they were fightin
 
 ## What it does not read yet
 
-- The mains, matrices, DCAs, effects and mute groups.
+- The effects and the mute groups.
+- A meter for a main or a matrix. The board sends them, and the hub has no place for a section's meter yet.
+- Where the stereo main is panned, what a bus or a main sends to each matrix, and a DCA's color and icon.
 - Whether a send is taken before or after the fader, and the other settings kept in the same groups as a fader
   or a send.
 - Gate and compressor gain reduction, and the board's spectrum analyzer.
@@ -208,13 +239,21 @@ network connection on one computer. It has also been run, on one computer, again
 that Patrick-Gilles Maillot publishes: the conformance test, and a reading and setting of groups, preamps and
 meters. The pretend board answers the way his document says the board does, and the way his stand-in does.
 Where those do not settle what a real board does, the pretend board guesses, and says so in its code: what the
-board does when one more program asks to hear changes than it can tell, and whether it tells the one who set a
-value that the other strip of a tied pair moved with it. The driver is tested both ways.
+board does when one more program asks to hear changes than it can tell. Whether the board tells the one who
+set a value that the other strip of a tied pair moved with it was a guess too, until a real board answered it.
+The driver is still tested both ways.
 
-**It has been run against one real board**, an X32 Compact on firmware 4.09. In Listen the whole board was
-read and every address answered. Its meters are read and move. In Act, a rule has faded faders on it, which is
-where two tied strips were first seen to fight. Not yet tried on a real board: setting a group of its own
-settings, setting a preamp, and this version's handling of tied pairs.
+**It has been run against one real board**, an X32 Compact on firmware 4.09, up to version 0.4.0:
+
+- In Listen the whole board was read and every address answered. Its meters are read and move.
+- In Act, a rule has faded faders on it, which is where two tied strips were first seen to fight.
+- With 0.4.0, the same rule on a tied pair of inputs sent moves to one strip only. The board moved the other,
+  and told this driver so unasked. Both came back to the same level every time.
+- A preamp's gain has been set from a screen, and the board held what was asked for.
+
+Not yet tried on a real board: setting a group of the board's own settings, and everything this version adds,
+which is the mains, the matrices, the DCAs and their groups. If a real board does not answer for one of them,
+the device's status says how many answers are missing and the log names them.
 
 His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
 real board's meters read and what it says when an input is patched to another source are still to be seen.

@@ -8,6 +8,10 @@
 //
 // A value the hub has a shared name for is a row of SHARED. Beyond those, this file names the groups of
 // settings the board keeps for a strip, since the board does not list them itself, and nothing inside a group.
+//
+// The board's mains, matrices and DCAs are neither inputs nor buses. The hub has one place for whatever a
+// board has besides those, a section, of a sort the board names. Here they are main st and main m, mtx 1
+// to 6 and dca 1 to 8, as the board itself writes them.
 
 import { type Arg, decimal, text, whole } from "./osc.ts";
 import type { Value, Values } from "./sdk.ts";
@@ -20,6 +24,8 @@ export const PORT = 10023;
  * 16. Every model of the board has the same ones, whatever sockets and faders it has.
  */
 export const CHANNELS = 32, AUX = 8, RETURNS = 8, INPUTS = CHANNELS + AUX + RETURNS, BUSES = 16;
+/** The stereo main and the mono one, six matrices and eight DCAs. Every model has the same ones too. */
+export const MAINS = ["st", "m"], MATRICES = 6, DCAS = 8;
 
 /** A level in dB. The board writes its lowest level as -oo, and that is the bottom of its fader: -90. */
 export const LEVEL = { min: -90, max: 10 };
@@ -34,10 +40,17 @@ export const LEVEL = { min: -90, max: 10 };
  */
 type Kind = "name" | "level" | "pan" | "on" | "mute";
 
+/**
+ * What a strip is. A main and a matrix keep their name, mute and fader where an input and a bus do. A DCA
+ * keeps its mute and fader one step higher, so it is a kind of its own here. On the hub all three are
+ * sections.
+ */
+type Of = "input" | "bus" | "section" | "dca";
+
 interface Shared {
   /** What it is a setting of. */
-  of: "input" | "bus";
-  /** The end of the hub's key, after console/input/<n>/ or console/bus/<n>/. */
+  of: Of;
+  /** The end of the hub's key, after console/input/<n>/, console/bus/<n>/ or console/section/<sort>/<which>/. */
   key: string;
   /** Where it lives on the board, from the input or bus down. */
   at: string;
@@ -59,6 +72,12 @@ const SHARED: Shared[] = [
   { of: "bus", key: "name", at: "config/name", kind: "name" },
   { of: "bus", key: "mute", at: "mix/on", kind: "mute" },
   { of: "bus", key: "fader", at: "mix/fader", kind: "level", steps: 1024 },
+  { of: "section", key: "name", at: "config/name", kind: "name" },
+  { of: "section", key: "mute", at: "mix/on", kind: "mute" },
+  { of: "section", key: "fader", at: "mix/fader", kind: "level", steps: 1024 },
+  { of: "dca", key: "name", at: "config/name", kind: "name" },
+  { of: "dca", key: "mute", at: "on", kind: "mute" },
+  { of: "dca", key: "fader", at: "fader", kind: "level", steps: 1024 },
 ];
 
 /** One value with a shared name: its name on the hub and where it lives on the board. */
@@ -92,9 +111,9 @@ export const pairOf = (bus: number): number => bus - (bus + 1) % 2;
 
 const UNREAD: Record<Kind, Value> = { name: "", level: LEVEL.min, pan: 0, on: false, mute: false };
 
-/** Every value with a shared name, one input or bus at a time. */
+/** Every value with a shared name, one input, bus or section at a time. */
 export const PLACES: Place[] = [];
-const strips: { of: "input" | "bus"; at: string; base: string }[] = [
+const strips: { of: Of; at: string; base: string }[] = [
   ...Array.from({ length: INPUTS }, (_, i) => ({
     of: "input" as const,
     at: strip(i + 1),
@@ -104,6 +123,22 @@ const strips: { of: "input" | "bus"; at: string; base: string }[] = [
     of: "bus" as const,
     at: `/bus/${two(i + 1)}`,
     base: `console/bus/${i + 1}`,
+  })),
+  ...MAINS.map((which) => ({
+    of: "section" as const,
+    at: `/main/${which}`,
+    base: `console/section/main/${which}`,
+  })),
+  ...Array.from({ length: MATRICES }, (_, i) => ({
+    of: "section" as const,
+    at: `/mtx/${two(i + 1)}`,
+    base: `console/section/mtx/${i + 1}`,
+  })),
+  // The board counts its DCAs with one digit: /dca/1.
+  ...Array.from({ length: DCAS }, (_, i) => ({
+    of: "dca" as const,
+    at: `/dca/${i + 1}`,
+    base: `console/section/dca/${i + 1}`,
   })),
 ];
 for (const s of strips) {
@@ -123,7 +158,7 @@ for (const s of strips) {
   }
 }
 
-/** What the hub is told about every value it is promised, before the board has answered for it. */
+/** What the hub is told about every value with a shared name, before the board has answered for it. */
 export const unread = (): Values => Object.fromEntries(PLACES.map((p) => [p.key, p.unread]));
 
 const BY_KEY = new Map(PLACES.map((p) => [p.key, p]));
@@ -232,8 +267,8 @@ export function near(place: Place, held: Value, wanted: number | boolean): boole
 export interface Pair {
   /** Where the board says whether these two are tied: /config/auxlink/1-2 */
   address: string;
-  of: "input" | "bus";
-  /** The odd one of the two, counted as the hub counts inputs and buses. */
+  of: "input" | "bus" | "mtx";
+  /** The odd one of the two, counted as the hub counts inputs and buses, and as the board counts matrices. */
   first: number;
 }
 const odd = (count: number) => Array.from({ length: count / 2 }, (_, i) => 2 * i + 1);
@@ -250,11 +285,12 @@ export const PAIRS: Pair[] = [
     first: CHANNELS + AUX + n,
   })),
   ...odd(BUSES).map((n) => ({ address: `/config/buslink/${n}-${n + 1}`, of: "bus" as const, first: n })),
+  ...odd(MATRICES).map((n) => ({ address: `/config/mtxlink/${n}-${n + 1}`, of: "mtx" as const, first: n })),
 ];
 const PAIR_BY_ADDRESS = new Map(PAIRS.map((p) => [p.address, p]));
 export const pairAt = (address: string): Pair | undefined => PAIR_BY_ADDRESS.get(address);
 /** What names a pair inside this driver: which kind of strip, and the odd one's number. */
-export const pairId = (of: "input" | "bus", first: number): string => `${of} ${first}`;
+export const pairId = (of: Pair["of"], first: number): string => `${of} ${first}`;
 /** Whether the board says a pair is tied. Undefined when the answer is not one this driver understands. */
 export function tiedIn(args: Arg[]): boolean | undefined {
   const n = args.length === 1 ? number(args[0]) : undefined;
@@ -262,14 +298,16 @@ export function tiedIn(args: Arg[]): boolean | undefined {
 }
 /**
  * The same value on the other strip of a pair: an input's fader and the fader of the input beside it. With
- * the pair it belongs to. Undefined for a name that is not a value of an input or a bus.
+ * the pair it belongs to. Undefined for a name that is not a value of an input, a bus or a matrix: a main
+ * and a DCA are never one of a pair.
  */
 export function otherHalf(key: string): { key: string; pair: string } | undefined {
-  const m = /^console\/(input|bus)\/(\d+)(\/.+)$/.exec(key);
+  const m = /^console\/(input|bus|section\/mtx)\/(\d+)(\/.+)$/.exec(key);
   if (!m) return undefined;
   const n = Number(m[2]), first = n - (n + 1) % 2;
   const other = `console/${m[1]}/${n === first ? n + 1 : n - 1}${m[3]}`;
-  return placeOf(other) ? { key: other, pair: pairId(m[1] as "input" | "bus", first) } : undefined;
+  const of = m[1] === "section/mtx" ? "mtx" : m[1] as "input" | "bus";
+  return placeOf(other) ? { key: other, pair: pairId(of, first) } : undefined;
 }
 
 /** The range a value can be set within, where it is a number. */
@@ -324,6 +362,8 @@ const GROUPS_OF: [starts: string, groups: string[]][] = [
   ["/auxin/", ["preamp", ...eq(4), "grp"]],
   ["/fxrtn/", [...eq(4), "grp"]],
   ["/bus/", ["dyn", "dyn/filter", "insert", ...eq(6), "grp"]],
+  ["/main/", ["dyn", "dyn/filter", "insert", ...eq(6)]],
+  ["/mtx/", ["dyn", "dyn/filter", "insert", ...eq(6)]],
 ];
 
 /** One group of one strip's own settings: its name on the hub and what the board calls it. */
@@ -335,11 +375,12 @@ export interface Group {
 
 /**
  * On the hub a group is own/<group>/<part>, as the board nests them: eq/1 is own/eq/1 and gate/filter is
- * own/gate/filter. The settings a group holds itself, beside its parts, are own/<group>/settings.
+ * own/gate/filter. The settings a group holds itself, beside its parts, are own/<group>/settings. A section
+ * has no "own" in its name, since everything it has is the board's own: section/main/st/eq/1.
  */
 export const GROUPS: Group[] = strips.flatMap((s) =>
   (GROUPS_OF.find(([starts]) => s.at.startsWith(starts))?.[1] ?? []).map((g) => ({
-    key: `${s.base}/own/${g.includes("/") ? g : `${g}/settings`}`,
+    key: `${s.base}/${s.of === "section" ? "" : "own/"}${g.includes("/") ? g : `${g}/settings`}`,
     node: `${s.at.slice(1)}/${g}`,
   }))
 );

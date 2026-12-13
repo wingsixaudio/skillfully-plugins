@@ -1,5 +1,6 @@
 // A pretend X32: it answers OSC the way Patrick-Gilles Maillot's "Unofficial X32/M32 OSC Remote Protocol"
-// says the board does, for its inputs and its buses. The driver's tests talk to it in memory. Run by itself
+// says the board does, for its inputs, its buses, its mains, its matrices and its DCAs. The driver's tests
+// talk to it in memory. Run by itself
 // it answers on the network, so the driver can be tried with no board:
 //
 //   deno run --allow-net plugins/behringer-x32-osc/pretend_x32_test.ts
@@ -52,10 +53,11 @@ export class PretendX32 {
   /** How it writes a line it is given, where that is not as it was given. */
   writes: (group: string, line: string) => string = (_, line) => line;
   /**
-   * Does it tell the one who set a value that the other strip of a tied pair moved with it? What a real board
-   * does is not known here, so a driver has to be right either way.
+   * Does it tell the one who set a value that the other strip of a tied pair moved with it? An X32 Compact
+   * on firmware 4.09 does. The document does not say, and another firmware might not, so a driver has to be
+   * right either way.
    */
-  tellsOfTheOther = false;
+  tellsOfTheOther = true;
   /** What its 70 meters read, each as a fraction of full scale. */
   readonly levels = new Float32Array(70);
 
@@ -77,8 +79,17 @@ export class PretendX32 {
     for (let n = 1; n <= 8; n++) strip(`/auxin/${two(n)}`, true);
     for (let n = 1; n <= 8; n++) strip(`/fxrtn/${two(n)}`, true);
     for (let n = 1; n <= 16; n++) strip(`/bus/${two(n)}`, false);
+    // The stereo main, the mono one and six matrices keep a name, a switch and a fader where a bus does.
+    for (const which of ["st", "m"]) strip(`/main/${which}`, false);
+    for (let n = 1; n <= 6; n++) strip(`/mtx/${two(n)}`, false);
+    // A DCA is counted with one digit and keeps its switch and its fader one step higher.
+    for (let n = 1; n <= 8; n++) {
+      this.tree.set(`/dca/${n}/config/name`, { kind: "s", value: "" });
+      this.tree.set(`/dca/${n}/on`, { kind: "i", value: 1 });
+      this.tree.set(`/dca/${n}/fader`, { kind: "f", value: 0, steps: 1024 });
+    }
     // Whether each pair of neighbours is tied as a stereo pair. None is, to begin with.
-    for (const [kind, count] of [["ch", 32], ["aux", 8], ["fx", 8], ["bus", 16]] as const) {
+    for (const [kind, count] of [["ch", 32], ["aux", 8], ["fx", 8], ["bus", 16], ["mtx", 6]] as const) {
       for (let n = 1; n < count; n += 2) {
         this.tree.set(`/config/${kind}link/${n}-${n + 1}`, { kind: "i", value: 0 });
       }
@@ -116,6 +127,8 @@ export class PretendX32 {
       kept(`fxrtn/${two(n)}`, [...eq(4), ["grp", "%00000000 %000000"]]);
     }
     for (let n = 1; n <= 16; n++) kept(`bus/${two(n)}`, [...dyn, ...eq(6), ["grp", "%00000000 %000000"]]);
+    for (const which of ["st", "m"]) kept(`main/${which}`, [...dyn, ...eq(6)]);
+    for (let n = 1; n <= 6; n++) kept(`mtx/${two(n)}`, [...dyn, ...eq(6)]);
 
     // The 32 sockets on the board itself each have a preamp, and each channel starts out fed by its own.
     // An aux input is fed by something that has none. The other 96 preamps are on stage boxes.
@@ -237,10 +250,10 @@ export class PretendX32 {
    * each sits between left and right, and what each is called, stay their own.
    */
   #together(address: string, h: Held, but?: string): void {
-    const m = /^\/(ch|auxin|fxrtn|bus)\/(\d\d)\/mix\/(fader|on|\d\d\/level|\d\d\/on)$/.exec(address);
+    const m = /^\/(ch|auxin|fxrtn|bus|mtx)\/(\d\d)\/mix\/(fader|on|\d\d\/level|\d\d\/on)$/.exec(address);
     if (!m) return;
     const n = Number(m[2]), first = n - (n + 1) % 2;
-    const kind = { ch: "ch", auxin: "aux", fxrtn: "fx", bus: "bus" }[m[1]];
+    const kind = { ch: "ch", auxin: "aux", fxrtn: "fx", bus: "bus", mtx: "mtx" }[m[1]];
     if (this.tree.get(`/config/${kind}link/${first}-${first + 1}`)?.value !== 1) return;
     const beside = `/${m[1]}/${two(n === first ? n + 1 : n - 1)}/mix/${m[3]}`;
     const other = this.tree.get(beside);
@@ -326,6 +339,10 @@ if (import.meta.main) {
   board.move("/auxin/01/config/name", "Track L");
   board.move("/bus/01/config/name", "Ears 1");
   board.move("/bus/01/mix/fader", 0.75);
+  board.move("/main/st/mix/fader", 0.75);
+  board.move("/mtx/01/config/name", "Lobby");
+  board.move("/dca/1/config/name", "Band");
+  board.move("/dca/1/fader", 0.75);
   board.moveGroup("ch/09/eq/1", "PEQ 250.0 -3.50 2.0");
   board.move("/headamp/008/gain", 0.5);
   // A little signal on the first few inputs and the first bus, so a meter has something to show.
