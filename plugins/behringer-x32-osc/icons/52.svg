@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Podium Mic</title>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 20v-7c0 -4 2 -6.5 5.5 -8" />
+  </g>
+  <g transform="rotate(-24 18 3.6)">
+    <rect x="15.5" y="2" width="5.2" height="3.2" rx="1.6" />
+  </g>
+  <rect x="5.5" y="19.5" width="13" height="2.5" rx="1.2" />
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Large Diaphragm Mic</title>
+  <path fill-rule="evenodd"
+    d="M8 3.5a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2zM9.5 4.5v1.2h5v-1.2zm0 2.6v1.2h5v-1.2zm0 2.6v1.2h5v-1.2z" />
+  <g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.5 9v3a6.5 6.5 0 0 0 13 0v-3M12 18.5v3M8.5 21.8h7" />
+  </g>
+</svg>

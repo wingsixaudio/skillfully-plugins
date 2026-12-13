@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>TRS Plug</title>
+  <rect x="1.5" y="9.8" width="7.5" height="4.4" rx="1" />
+  <rect x="9" y="10.7" width="6.5" height="2.6" />
+  <g fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="11.2" y1="10.2" x2="11.2" y2="13.8" />
+    <line x1="13.4" y1="10.2" x2="13.4" y2="13.8" />
+  </g>
+  <path d="M15.5 10.7h3.3l2.2 -.6c1.4 0 1.4 3.8 0 3.8l-2.2 -.6h-3.3z" />
+</svg>

@@ -115,19 +115,16 @@ const fedBy = (under: string): Shared => ({
 /**
  * The label a strip shows on the board, beside its name: its color, one of sixteen under the board's own
  * word for each, the last eight being the first eight with the label's colors the other way round, and its
- * icon, one of 74 by number. Neither has a shared name on the hub, so each is passed on as one of the
- * board's own settings, in the board's words. The driver's notes say what each word and number is.
+ * icon, one of 74 by number. The hub has a name for each, and what is under it is the board's own word. The
+ * driver's notes say what each word and number is, with the color itself and a picture of each icon.
  */
 export const COLORS = "OFF RD GN YE BL MG CY WH OFFi RDi GNi YEi BLi MGi CYi WHi".split(" ");
 export const ICONS = Array.from({ length: 74 }, (_, i) => String(i + 1));
-const label = (of: Of): Shared[] => {
-  const own = of === "input" || of === "bus" ? "own/" : "";
-  return [
-    { of, key: `${own}config/color`, at: "config/color", kind: "tap", words: COLORS },
-    // A number passed on as the board holds it, and set only to one of the 74 it lists.
-    { of, key: `${own}config/icon`, at: "config/icon", kind: "count", words: ICONS },
-  ];
-};
+const label = (of: Of): Shared[] => [
+  { of, key: "color", at: "config/color", kind: "tap", words: COLORS },
+  // A number passed on as the board holds it, and set only to one of the 74 it lists.
+  { of, key: "icon", at: "config/icon", kind: "count", words: ICONS },
+];
 
 /** Which DCAs and which mute groups a strip is in: one bit each of two numbers the board keeps for it. */
 const groups = (of: Of, under?: string): Shared[] => [

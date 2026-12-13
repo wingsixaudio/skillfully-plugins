@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Kick Back</title>
+  <path fill-rule="evenodd"
+    d="M3 11.5a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM4.7 11.5a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0z" />
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="5.2" y1="18.4" x2="3.6" y2="21.5" />
+    <line x1="18.8" y1="18.4" x2="20.4" y2="21.5" />
+  </g>
+  <circle cx="12" cy="13" r="2.1" />
+  <rect x="11.3" y="13" width="1.4" height="8.2" />
+  <rect x="8.5" y="20.6" width="7" height="1.6" rx="0.8" />
+</svg>

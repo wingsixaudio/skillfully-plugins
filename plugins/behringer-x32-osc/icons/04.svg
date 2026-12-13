@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Snare Top</title>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 10.5v6a8.5 3.2 0 0 0 17 0v-6" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="10.5" rx="8.5" ry="3.2" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="7.75" y1="13.98" x2="7.75" y2="18.42" />
+    <line x1="16.25" y1="13.98" x2="16.25" y2="18.42" />
+  </g>
+  <g fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="3.5" y1="2.8" x2="10.5" y2="7.6" />
+    <line x1="20.5" y1="2.8" x2="13.5" y2="7.6" />
+  </g>
+</svg>

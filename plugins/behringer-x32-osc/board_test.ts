@@ -101,6 +101,9 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     to: onward,
     groups: true,
     rename: true,
+    color: true,
+    icon: true,
+    relabel: true,
   });
   assertEquals(bus, {
     name: true,
@@ -112,6 +115,9 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
     to: onward,
     groups: true,
     rename: true,
+    color: true,
+    icon: true,
+    relabel: true,
   });
   // An input's send is taken at any of six places. What goes to a main has no place of its own.
   assertEquals(
@@ -124,9 +130,11 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   const promised: string[] = [];
   for (let b = 1; b <= buses; b++) {
     promised.push(`console/bus/${b}/name`, `console/bus/${b}/mute`, `console/bus/${b}/fader`);
+    promised.push(`console/bus/${b}/color`, `console/bus/${b}/icon`);
   }
   for (let i = 1; i <= inputs; i++) {
     promised.push(`console/input/${i}/name`, `console/input/${i}/mute`, `console/input/${i}/fader`);
+    promised.push(`console/input/${i}/color`, `console/input/${i}/icon`);
     // What feeds a channel and an aux input is asked of the board. An effect return's is known.
     if (i <= 40) promised.push(`console/input/${i}/source`);
     for (let b = 1; b <= buses; b++) {
@@ -143,13 +151,13 @@ Deno.test("the values with shared names are the ones its manifest promises", () 
   const held = PLACES.map((p) => p.key);
   // What goes where and what is in which group is under names of the board's, so it is told and not
   // promised either: 3 into the mains and 14 groups for each input, and 18 more into the matrices for a bus.
-  // So are the color and the icon of each strip's label, which are the board's own: 2 more for each.
-  const routed = (k: string) => /\/(to|in)\/|config\/(color|icon)$/.test(k);
+  const routed = (k: string) => /\/(to|in)\//.test(k);
   const strips = held.filter((k) => !k.startsWith("console/section/"));
   assertEquals(strips.filter((k) => !routed(k)).sort(), promised.sort());
-  assertEquals(strips.filter(routed).length, inputs * (3 + 14 + 2) + buses * (3 + 18 + 14 + 2));
-  // A main has its three, what it sends to six matrices, and its groups. A matrix has its three and its
-  // groups. A DCA has its three, and a mute group its one switch.
+  assertEquals(strips.filter(routed).length, inputs * (3 + 14) + buses * (3 + 18 + 14));
+  // A main has its three, its label's color and icon, what it sends to six matrices, and its groups. A
+  // matrix has its three, its label and its groups. A DCA has its three and its label, and a mute group its
+  // one switch.
   assertEquals(
     held.filter((k) => k.startsWith("console/section/")).length,
     2 * (3 + 18 + 14 + 2) + 6 * (3 + 14 + 2) + 8 * (3 + 2) + 6,

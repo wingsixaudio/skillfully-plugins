@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Organ</title>
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="12" width="16" height="3.6" rx="0.5" />
+    <line x1="6" y1="14.09" x2="6" y2="15.6" />
+    <line x1="8" y1="14.09" x2="8" y2="15.6" />
+    <line x1="10" y1="14.09" x2="10" y2="15.6" />
+    <line x1="12" y1="14.09" x2="12" y2="15.6" />
+    <line x1="14" y1="14.09" x2="14" y2="15.6" />
+    <line x1="16" y1="14.09" x2="16" y2="15.6" />
+    <line x1="18" y1="14.09" x2="18" y2="15.6" />
+  </g>
+  <rect x="5.44" y="12" width="1.12" height="2.09" />
+  <rect x="7.44" y="12" width="1.12" height="2.09" />
+  <rect x="11.44" y="12" width="1.12" height="2.09" />
+  <rect x="13.44" y="12" width="1.12" height="2.09" />
+  <rect x="15.44" y="12" width="1.12" height="2.09" />
+  <g fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="16.2" width="16" height="3.6" rx="0.5" />
+    <line x1="6" y1="18.29" x2="6" y2="19.8" />
+    <line x1="8" y1="18.29" x2="8" y2="19.8" />
+    <line x1="10" y1="18.29" x2="10" y2="19.8" />
+    <line x1="12" y1="18.29" x2="12" y2="19.8" />
+    <line x1="14" y1="18.29" x2="14" y2="19.8" />
+    <line x1="16" y1="18.29" x2="16" y2="19.8" />
+    <line x1="18" y1="18.29" x2="18" y2="19.8" />
+  </g>
+  <rect x="5.44" y="16.2" width="1.12" height="2.09" />
+  <rect x="7.44" y="16.2" width="1.12" height="2.09" />
+  <rect x="11.44" y="16.2" width="1.12" height="2.09" />
+  <rect x="13.44" y="16.2" width="1.12" height="2.09" />
+  <rect x="15.44" y="16.2" width="1.12" height="2.09" />
+  <rect x="5" y="6.15" width="1.2" height="4.35" rx="0.6" />
+  <rect x="6.9" y="5.25" width="1.2" height="5.25" rx="0.6" />
+  <rect x="8.8" y="4.35" width="1.2" height="6.15" rx="0.6" />
+  <rect x="10.7" y="3.45" width="1.2" height="7.05" rx="0.6" />
+  <rect x="12.6" y="3.45" width="1.2" height="7.05" rx="0.6" />
+  <rect x="14.5" y="4.35" width="1.2" height="6.15" rx="0.6" />
+  <rect x="16.4" y="5.25" width="1.2" height="5.25" rx="0.6" />
+  <rect x="18.3" y="6.15" width="1.2" height="4.35" rx="0.6" />
+  <g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="3" y1="21.5" x2="21" y2="21.5" />
+  </g>
+</svg>
