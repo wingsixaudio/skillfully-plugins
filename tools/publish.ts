@@ -247,9 +247,11 @@ if (Deno.args.includes("--plan")) {
   // known by the commit that last changed its folder, so a hub sees a newer one only when it changed.
   // Nothing is allowed in advance: the hub asks a superuser about everything it wants to reach.
   //
-  // A plugin that is a skill is listed apart, under "skills". A hub from before skills could be added reads
-  // only "modules", and so is shown nothing it would then refuse.
+  // A plugin that is a skill is listed apart, under "skills", and one that is a screen under "screens". A
+  // hub from before either could be added reads only what it knows, and so is shown nothing it would then
+  // refuse.
   const skills: Record<string, unknown>[] = [];
+  const screens: Record<string, unknown>[] = [];
   const changed: Record<string, string> = await Deno.readTextFile(arg("plugins", "plugins.json")).then(
     JSON.parse,
     () => ({}),
@@ -270,7 +272,7 @@ if (Deno.args.includes("--plan")) {
       if (pkg.about.id !== id) throw new Error(`its plugin.json says it is ${pkg.about.id}`);
       const license = pluginLicenseProblem(pkg);
       if (license) throw new Error(license);
-      (pkg.kind === "skill" ? skills : modules).push({
+      (pkg.kind === "skill" ? skills : pkg.kind === "screen" ? screens : modules).push({
         id,
         name: pkg.about.name,
         description: pkg.about.description,
@@ -313,6 +315,9 @@ if (Deno.args.includes("--plan")) {
     modules,
     // Written ways of doing a job, for a hub's agent. Words only: a skill reaches nothing.
     skills,
+    // Screens a superuser can add. A screen is pages for a browser, shut in a frame that reaches only the
+    // hub, and adding one gives nobody anything until a superuser says what it may use and who may use it.
+    screens,
     // What the store's reviewers say about anything a device asks for, whatever it is.
     advise: await generalAdvice(platform),
     // Kept empty for hubs that read it. Plugins written for Skillfully are listed in modules, by section.
@@ -366,13 +371,24 @@ ${
         }.</small></p></article>`
       ).join("\n")
     }
+${
+      screens.map((k) =>
+        `<article><h2>${esc(k.name)}</h2><p>${
+          esc(k.description)
+        }</p><p><small>A screen for a hub. It can use only what a superuser gives it. Version ${
+          esc(k.version)
+        }${k.license ? `, ${esc(k.license)} license` : ""}.</small></p></article>`
+      ).join("\n")
+    }
 </main></html>
 `,
   );
   console.log(
     `Listed ${listedEntries} of ${entries.length} entries, ${
       modules.length - listedEntries
-    } of this store's own plugins and ${skills.length} ${skills.length === 1 ? "skill" : "skills"}: ${
+    } of this store's own plugins, ${skills.length} ${
+      skills.length === 1 ? "skill" : "skills"
+    } and ${screens.length} ${screens.length === 1 ? "screen" : "screens"}: ${
       Object.keys(plan.kept).length
     } kept as they were, ${
       Object.keys(fresh).length

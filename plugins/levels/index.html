@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Skillfully: Levels</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/_hub/tokens.css">
+    <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      background: var(--chassis);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: var(--size-body);
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      min-height: 100dvh;
+      padding: 20px max(20px, env(safe-area-inset-right)) 48px max(20px, env(safe-area-inset-left));
+    }
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* What this is, and the three things a person chooses: which device, how far back, in what order. */
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      padding-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: var(--size-title);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .lede {
+      margin: 4px 0 0;
+      color: var(--dim);
+      max-width: 60ch;
+      line-height: 1.45;
+    }
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    select,
+    .seg button {
+      font: inherit;
+      font-size: var(--size-small);
+      color: var(--text);
+      height: var(--control);
+    }
+    select {
+      background: var(--panel);
+      border: 1px solid var(--rail);
+      border-radius: var(--round);
+      padding: 0 30px 0 12px;
+    }
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      gap: 2px;
+      background: var(--panel);
+      border: 1px solid var(--rail);
+      border-radius: var(--round);
+    }
+    .seg button {
+      height: calc(var(--control) - 8px);
+      padding: 0 11px;
+      border: 0;
+      border-radius: var(--round-small);
+      background: transparent;
+      color: var(--dim);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button:hover {
+      color: var(--text);
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--well);
+      color: var(--text);
+      font-weight: 500;
+    }
+    /* How far back is five choices: set out side by side where there is room, and a list to pick from where not. */
+    #periodPick {
+      display: none;
+    }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Said in place of the rows: nothing yet, nothing at all, or nothing to read from. */
+    .say {
+      margin: 48px 0;
+      color: var(--dim);
+      line-height: 1.5;
+      max-width: 52ch;
+    }
+    .say strong {
+      display: block;
+      color: var(--text);
+      font-size: var(--size-lead);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .offline {
+      margin: 0 0 16px;
+      padding: 8px 12px;
+      border-radius: var(--round);
+      background: color-mix(in srgb, var(--warn) 12%, var(--panel));
+      color: var(--text);
+      font-size: var(--size-small);
+    }
+
+    /*
+     * One kind of meter: every row on one scale, so they are compared by eye. The scale is drawn once, across
+     * the top, and each row is marks on it. The columns are the same in the heading and in every row.
+     */
+    .group {
+      --cols: minmax(132px, 216px) minmax(0, 1fr) 84px 84px 76px;
+      margin-top: 28px;
+    }
+    .group:first-child {
+      margin-top: 4px;
+    }
+    .head,
+    .line {
+      display: grid;
+      grid-template-columns: var(--cols);
+      column-gap: 18px;
+      align-items: center;
+    }
+    .head {
+      padding: 0 10px 8px;
+      border-bottom: 1px solid var(--rail);
+      color: var(--dim);
+      font-size: var(--size-small);
+    }
+    .head h2 {
+      margin: 0;
+      font-size: var(--size-lead);
+      font-weight: 600;
+      color: var(--text);
+    }
+    .head .col {
+      text-align: right;
+    }
+    .axis {
+      position: relative;
+      height: 18px;
+      font-family: var(--mono);
+      font-size: var(--size-caption);
+      font-variant-numeric: tabular-nums;
+    }
+    .axis span {
+      position: absolute;
+      left: var(--at);
+      bottom: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .axis span:first-child {
+      transform: none;
+    }
+    .axis span.end {
+      transform: translateX(-100%);
+    }
+    .axis .high {
+      color: var(--warn);
+    }
+    .axis .over {
+      color: var(--bad);
+    }
+    .rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .row {
+      border-bottom: 1px solid color-mix(in srgb, var(--rail) 60%, transparent);
+    }
+    .line {
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: var(--round-small);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .line:hover,
+    .row.open > .line {
+      background: var(--panel);
+    }
+
+    /* Who it is: the color and the picture of its label on the board, where the board's driver says, and its name. */
+    .who {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .tint {
+      flex: none;
+      width: 4px;
+      height: 22px;
+      border-radius: 2px;
+      background: var(--tint, var(--rail));
+    }
+    .pic {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      background: var(--dim);
+      -webkit-mask: var(--picture) center / contain no-repeat;
+      mask: var(--picture) center / contain no-repeat;
+    }
+    .name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .name.plain {
+      font-weight: 400;
+      color: var(--dim);
+    }
+
+    /*
+     * The scale under a row: plain up to where its kind says a reading is high, then tinted, then tinted again
+     * where it is too much. On it, the average as a bar from the left, the room between the average and the
+     * peak as a lighter one, and the peak as a mark.
+     */
+    .track {
+      position: relative;
+      height: 10px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: linear-gradient(
+        to right,
+        var(--well) 0 var(--high, 100%),
+        color-mix(in srgb, var(--warn) 16%, var(--well)) var(--high, 100%) var(--over, 100%),
+        color-mix(in srgb, var(--bad) 22%, var(--well)) var(--over, 100%) 100%
+      );
+    }
+    .track i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+    }
+    .avg {
+      left: 0;
+      width: var(--avg);
+      background: color-mix(in srgb, var(--text) 46%, transparent);
+    }
+    .reach {
+      left: var(--avg);
+      width: calc(var(--peak) - var(--avg));
+      background: color-mix(in srgb, var(--text) 16%, transparent);
+    }
+    .peak {
+      left: calc(var(--peak) - 2px);
+      width: 2px;
+      background: var(--text);
+    }
+    .row.high .peak {
+      background: var(--warn);
+    }
+    .row.over .peak {
+      background: var(--bad);
+    }
+    .num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: var(--size-small);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .num small {
+      display: none;
+      font-family: var(--font);
+      font-size: var(--size-caption);
+      color: var(--dim);
+    }
+    .num.time {
+      color: var(--dim);
+    }
+    .row.high .num.pk {
+      color: var(--warn);
+    }
+    .row.over .num.pk {
+      color: var(--bad);
+    }
+
+    /* One of them over time, under its row. */
+    .over-time {
+      padding: 6px 10px 18px;
+      background: var(--panel);
+      border-radius: 0 0 var(--round-small) var(--round-small);
+    }
+    .chart {
+      position: relative;
+      height: 132px;
+      border-radius: var(--round-small);
+      overflow: hidden;
+      background: linear-gradient(
+        to top,
+        var(--well) 0 var(--high, 100%),
+        color-mix(in srgb, var(--warn) 12%, var(--well)) var(--high, 100%) var(--over, 100%),
+        color-mix(in srgb, var(--bad) 16%, var(--well)) var(--over, 100%) 100%
+      );
+    }
+    .chart svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .chart .band {
+      fill: color-mix(in srgb, var(--text) 18%, transparent);
+    }
+    .chart .mean {
+      fill: none;
+      stroke: var(--text);
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+      stroke-linejoin: round;
+    }
+    .chart .top-line {
+      fill: none;
+      stroke: color-mix(in srgb, var(--text) 45%, transparent);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+    .times {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: var(--size-caption);
+    }
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin: 10px 0 0;
+      color: var(--dim);
+      font-size: var(--size-small);
+    }
+    .key b {
+      display: inline-block;
+      width: 14px;
+      height: 0;
+      margin-right: 6px;
+      vertical-align: middle;
+      border-top: 2px solid var(--text);
+    }
+    .key b.band {
+      height: 8px;
+      border: 0;
+      background: color-mix(in srgb, var(--text) 18%, transparent);
+    }
+    .note {
+      margin: 6px 0 0;
+      color: var(--dim);
+      font-size: var(--size-small);
+    }
+
+    /* On a phone: the name over its bar, and the three numbers under it, each saying what it is. */
+    @media (max-width: 640px) {
+      body {
+        padding: 16px max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left));
+      }
+      .top {
+        padding-bottom: 12px;
+      }
+      #period {
+        display: none;
+      }
+      #periodPick {
+        display: block;
+      }
+      .head {
+        grid-template-columns: 1fr;
+        row-gap: 8px;
+        padding: 0 4px 8px;
+      }
+      .head .col {
+        display: none;
+      }
+      .line {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-areas: "who who who" "track track track" "avg pk time";
+        row-gap: 7px;
+        padding: 11px 4px;
+      }
+      .who {
+        grid-area: who;
+      }
+      .track {
+        grid-area: track;
+      }
+      .num {
+        text-align: left;
+      }
+      .num.av {
+        grid-area: avg;
+      }
+      .num.pk {
+        grid-area: pk;
+      }
+      .num.time {
+        grid-area: time;
+        text-align: right;
+      }
+      .num small {
+        display: block;
+      }
+      .over-time {
+        padding: 4px 4px 16px;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .avg,
+      .reach,
+      .peak {
+        transition: width 0.25s ease, left 0.25s ease;
+      }
+    }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div>
+          <h1>Levels</h1>
+          <p
+            class="lede">How loud each thing was while it was playing: its average, its peak, and for how long.</p>
+        </div>
+        <div class="tools">
+          <select id="device" aria-label="Device" hidden></select>
+          <div class="seg" id="period" role="group" aria-label="How far back"></div>
+          <select id="periodPick" aria-label="How far back"></select>
+          <div class="seg" id="order" role="group" aria-label="Order">
+            <button type="button" data-order="counted" aria-pressed="true">In order</button>
+            <button type="button" data-order="loudest" aria-pressed="false">Loudest first</button>
+          </div>
+        </div>
+      </header>
+      <p class="offline" id="offline" hidden>Offline. This is what was read last.</p>
+      <main id="out">
+        <p class="say">Reading…</p>
+      </main>
+    </div>
+    <script src="levels.js"></script>
+    <script>
+    (() => {
+      const L = globalThis.SkillfullyLevels;
+      const $ = (id) => document.getElementById(id);
+      const el = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const toHub = (m) => parent.postMessage(m, "*");
+      const out = $("out");
+
+      // What the hub has said: the devices this screen was given, what kinds of device they are, and what
+      // each holds of the names and labels this screen asked for.
+      let plugins = [], capabilities = {}, values = {};
+      // What a person chose.
+      let device = "", period = L.PERIODS[1], order = "counted", open = "";
+      // What was last read, and the stretch of time it was read for.
+      let totals = null, read = { since: 0, until: 0 };
+      // Questions waiting for the hub's answer, by the number each was sent with.
+      const waiting = new Map();
+      let asked = 0;
+      const ask = (m, then) => {
+        const ref = ++asked;
+        waiting.set(ref, then);
+        toHub({ ...m, ref });
+      };
+      // The pictures a driver ships for its label icons, by device and path, once the hub has handed them over.
+      const pictures = new Map();
+      let watched = "";
+      // The last meter drawn over time, so that drawing the page again does not ask for it again.
+      let drawn = { of: "", points: null, more: false };
+      const STEP = {
+        "30s": [30_000, "30 seconds"],
+        "5m": [300_000, "5 minutes"],
+        "30m": [1_800_000, "30 minutes"],
+        "1h": [3_600_000, "1 hour"],
+        "1d": [86_400_000, "1 day"],
+      };
+
+      const here = () => plugins.find((p) => p.id === device);
+
+      // --- What a label looks like, where the device's driver says ---
+      const fits = (pattern, key) => {
+        const a = pattern.split("/"), b = key.split("/");
+        return a.length === b.length && a.every((part, i) => part === "*" || part === b[i]);
+      };
+      /** How the driver says one word of a value looks: a color, a picture, neither. */
+      function look(key, value) {
+        if (typeof value !== "string") return {};
+        const note = (here()?.notes ?? []).find((n) => fits(String(n.key), key));
+        const choice = (note?.choices ?? []).find((c) => c.value === value);
+        return {
+          color: /^#[0-9a-f]{6}$/i.test(choice?.color ?? "") ? choice.color : "",
+          image: typeof choice?.image === "string" ? choice.image : "",
+        };
+      }
+
+      // --- Asking ---
+      /** Ask how loud everything on the chosen device was, over the chosen stretch of time up to now. */
+      function readTotals() {
+        if (!here()) return draw();
+        const until = Date.now(), since = until - period.ms, of = device;
+        ask({ type: "meter-history", plugin: of, since, until }, (m) => {
+          if (of !== device) return;
+          totals = Array.isArray(m.totals) ? m.totals : [];
+          read = { since, until };
+          watchNames();
+          draw();
+        });
+      }
+      /** Ask to be told the names and labels of whatever played, and for any pictures their labels use. */
+      function watchNames() {
+        const keys = [];
+        for (const t of totals ?? []) {
+          const about = L.about(String(t.meter));
+          keys.push(about.name, about.color, about.icon);
+        }
+        const now = JSON.stringify([device, keys]);
+        if (now === watched) return;
+        watched = now;
+        toHub({ type: "watch", keys: keys.length ? { [device]: keys.slice(0, 1500) } : {} });
+      }
+      function askPictures() {
+        const want = new Set();
+        for (const t of totals ?? []) {
+          const about = L.about(String(t.meter));
+          const image = look(about.icon, values[about.icon]).image;
+          if (image && !pictures.has(`${device}\n${image}`)) want.add(image);
+        }
+        if (!want.size) return;
+        const of = device, images = [...want].slice(0, 128);
+        for (const image of images) pictures.set(`${of}\n${image}`, "");
+        ask({ type: "pictures", plugin: of, images }, (m) => {
+          for (const [path, shown] of Object.entries(m.pictures ?? {})) {
+            if (String(shown).startsWith("data:image/svg+xml;base64,")) pictures.set(`${of}\n${path}`, shown);
+          }
+          draw();
+        });
+      }
+
+      // --- Drawing ---
+      const time = (at, withDay) =>
+        new Date(at).toLocaleString(undefined, {
+          ...(withDay ? { weekday: "short", month: "short", day: "numeric" } : {}),
+          ...(period.ms > 7 * 86_400_000 ? {} : { hour: "numeric", minute: "2-digit" }),
+        });
+
+      function say(strong, rest) {
+        const p = el("p", "say");
+        if (strong) p.append(el("strong", "", strong));
+        p.append(rest);
+        out.replaceChildren(p);
+      }
+
+      /** One meter over the stretch of time, under its row: asked for when the row is opened. */
+      function overTime(group, row) {
+        const box = el("div", "over-time");
+        box.append(el("p", "note", "Reading…"));
+        const { since, until } = read;
+        const every = period.every;
+        const [step, stepWords] = STEP[every];
+        const of = [device, row.meter, since, until, every].join("\n");
+        const show = (m) => {
+          const runs = L.timeline(m.points, since, until, group.scale, step);
+          if (!runs.length) {
+            return box.replaceChildren(el("p", "note", "Nothing to draw for this stretch of time."));
+          }
+          const chart = el("div", "chart");
+          const k = group.kind;
+          if (k.high !== undefined) chart.style.setProperty("--high", L.place(k.high, group.scale) * 100 + "%");
+          if (k.over !== undefined) chart.style.setProperty("--over", L.place(k.over, group.scale) * 100 + "%");
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 1000 100");
+          svg.setAttribute("preserveAspectRatio", "none");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", `${row.name} over time: its average, and its peak above it`);
+          const shape = (cls, d) => {
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("class", cls);
+            path.setAttribute("d", d);
+            svg.append(path);
+          };
+          const xy = (p, which) => `${(p.x * 1000).toFixed(1)} ${((1 - p[which]) * 100).toFixed(1)}`;
+          for (const run of runs) {
+            // A step by itself is drawn as wide as the step, so one half minute of playing can be seen.
+            const half = (step / (until - since || 1)) / 2;
+            const pts = run.length > 1
+              ? run
+              : [{ ...run[0], x: Math.max(0, run[0].x - half) }, { ...run[0], x: Math.min(1, run[0].x + half) }];
+            shape(
+              "band",
+              "M" + pts.map((p) => xy(p, "peak")).join("L") + "L" + [...pts].reverse().map((p) =>
+                xy(p, "average")
+              ).join("L") +
+                "Z",
+            );
+            shape("top-line", "M" + pts.map((p) => xy(p, "peak")).join("L"));
+            shape("mean", "M" + pts.map((p) => xy(p, "average")).join("L"));
+          }
+          chart.append(svg);
+          const times = el("div", "times");
+          times.append(
+            el("span", "", time(since, period.ms > 86_400_000)),
+            el("span", "", time(until, period.ms > 86_400_000)),
+          );
+          const key = el("p", "key");
+          const mean = el("span");
+          mean.append(el("b"), "Average while playing");
+          const band = el("span");
+          band.append(el("b", "band"), "Up to its peak");
+          key.append(mean, band, el("span", "", `One step is ${stepWords}`));
+          box.replaceChildren(chart, times, key);
+          if (m.more) box.append(el("p", "note", "Only the first 500 steps are drawn."));
+        };
+        if (drawn.of === of) show(drawn);
+        else {
+          ask({ type: "meter-history", plugin: device, since, until, meter: row.meter, every }, (m) => {
+            drawn = { of, points: m.points, more: m.more === true };
+            show(drawn);
+          });
+        }
+        return box;
+      }
+
+      function draw() {
+        $("device").hidden = L.withMeters(plugins, capabilities).length < 2;
+        if (!plugins.length) {
+          return say(
+            "No device yet.",
+            "This screen has not been given a device. Whoever runs the hub chooses its devices under Screens.",
+          );
+        }
+        if (!here()) {
+          return say(
+            "Nothing with meters.",
+            "None of the devices this screen was given says how loud anything is.",
+          );
+        }
+        if (totals === null) return say("", "Reading…");
+        const groups = L.rowsOf(totals, capabilities, here(), values, order);
+        if (!groups.length) {
+          return say(
+            "Nothing was playing.",
+            `${here().name} sent no meter above its quiet level in the ${period.title.toLowerCase()}, or the hub was not running.`,
+          );
+        }
+        const all = [];
+        for (const g of groups) {
+          const section = el("section", "group");
+          const pct = (v) => L.place(v, g.scale) * 100 + "%";
+          if (g.kind.high !== undefined) section.style.setProperty("--high", pct(g.kind.high));
+          if (g.kind.over !== undefined) section.style.setProperty("--over", pct(g.kind.over));
+          const head = el("div", "head");
+          const axis = el("div", "axis");
+          g.scale.ticks.forEach((t, i) => {
+            const mark = el(
+              "span",
+              L.zone(t, g.kind) === "fine" ? "" : L.zone(t, g.kind),
+              L.shown(t, "").replace(".0", ""),
+            );
+            if (i === g.scale.ticks.length - 1 && L.place(t, g.scale) > 0.97) mark.classList.add("end");
+            mark.style.setProperty("--at", pct(t));
+            axis.append(mark);
+          });
+          axis.setAttribute("aria-hidden", "true");
+          head.append(
+            el("h2", "", g.title),
+            axis,
+            el("span", "col", "Average"),
+            el("span", "col", "Peak"),
+            el("span", "col", "Played"),
+          );
+          const rows = el("ol", "rows");
+          for (const r of g.rows) {
+            const li = el("li", `row ${r.zone}`);
+            const line = el("button", "line");
+            line.type = "button";
+            line.setAttribute("aria-expanded", String(open === r.meter));
+            const who = el("span", "who");
+            const tint = el("i", "tint");
+            const color = look(r.colorKey, r.color).color;
+            if (color) tint.style.setProperty("--tint", color);
+            who.append(tint);
+            const shown = pictures.get(`${device}\n${look(r.iconKey, r.icon).image}`);
+            if (shown) {
+              const pic = el("i", "pic");
+              pic.style.setProperty("--picture", `url("${shown}")`);
+              who.append(pic);
+            }
+            who.append(el("span", r.named ? "name" : "name plain", r.name));
+            const track = el("span", "track");
+            track.style.setProperty("--avg", pct(r.average));
+            track.style.setProperty("--peak", pct(r.peak));
+            track.append(el("i", "avg"), el("i", "reach"), el("i", "peak"));
+            const num = (cls, label, text) => {
+              const n = el("span", `num ${cls}`);
+              n.append(el("small", "", label), text);
+              return n;
+            };
+            line.append(
+              who,
+              track,
+              num("av", "Average", L.shown(r.average, g.kind.unit)),
+              num("pk", "Peak", L.shown(r.peak, g.kind.unit)),
+              num("time", "Played", L.lasted(r.playing)),
+            );
+            line.title = r.zone === "over"
+              ? "Its peak was past where too much begins"
+              : r.zone === "high"
+              ? "Its peak was high"
+              : "";
+            line.onclick = () => {
+              open = open === r.meter ? "" : r.meter;
+              draw();
+            };
+            li.append(line);
+            if (open === r.meter) {
+              li.classList.add("open");
+              li.append(overTime(g, r));
+            }
+            rows.append(li);
+          }
+          section.append(head, rows);
+          all.push(section);
+        }
+        out.replaceChildren(...all);
+        askPictures();
+      }
+
+      // --- What a person chooses ---
+      const choose = (p) => {
+        period = p;
+        for (const b of $("period").children) b.setAttribute("aria-pressed", String(b.dataset.period === p.id));
+        $("periodPick").value = p.id;
+        totals = null;
+        open = "";
+        draw();
+        readTotals();
+      };
+      for (const p of L.PERIODS) {
+        const b = el("button", "", p.title);
+        b.type = "button";
+        b.dataset.period = p.id;
+        b.setAttribute("aria-pressed", String(p === period));
+        b.onclick = () => choose(p);
+        $("period").append(b);
+        const o = el("option", "", p.title);
+        o.value = p.id;
+        $("periodPick").append(o);
+      }
+      $("periodPick").value = period.id;
+      $("periodPick").onchange = () => choose(L.PERIODS.find((p) => p.id === $("periodPick").value) ?? period);
+      for (const b of $("order").children) {
+        b.onclick = () => {
+          order = b.dataset.order;
+          for (const other of $("order").children) other.setAttribute("aria-pressed", String(other === b));
+          draw();
+        };
+      }
+      $("device").onchange = () => {
+        device = $("device").value;
+        values = {};
+        totals = null;
+        open = "";
+        watched = "";
+        draw();
+        readTotals();
+      };
+
+      /** The devices the hub says this screen has: keep the one chosen if it is still there. */
+      function devicesAre(list) {
+        plugins = Array.isArray(list) ? list : [];
+        const has = L.withMeters(plugins, capabilities);
+        const select = $("device");
+        select.replaceChildren(...has.map((p) => {
+          const o = el("option", "", p.name);
+          o.value = p.id;
+          return o;
+        }));
+        if (!has.some((p) => p.id === device)) {
+          device = has[0]?.id ?? "";
+          values = {};
+          totals = null;
+          watched = "";
+        }
+        select.value = device;
+      }
+
+      addEventListener("message", (e) => {
+        const m = e.data;
+        if (e.source !== parent || !m || typeof m !== "object") return;
+        if (m.type === "link") $("offline").hidden = m.up !== false;
+        else if (m.type === "hello") {
+          capabilities = m.capabilities ?? {};
+          devicesAre(m.plugins);
+          // A connection made again knows nothing of what was asked on the last one.
+          watched = "";
+          waiting.clear();
+          draw();
+          readTotals();
+        } else if (m.type === "plugins") {
+          const was = device;
+          devicesAre(m.plugins);
+          if (device !== was) readTotals();
+          draw();
+        } else if (m.type === "state" && m.plugin === device) {
+          values = m.full ? { ...m.values } : { ...values, ...m.values };
+          draw();
+        } else if ((m.type === "meter-history" || m.type === "pictures") && waiting.has(m.ref)) {
+          const then = waiting.get(m.ref);
+          waiting.delete(m.ref);
+          then(m);
+        }
+      });
+      // What is on the page is read again every half minute, while it can be seen.
+      setInterval(() => {
+        if (document.visibilityState === "visible" && $("offline").hidden && !open) readTotals();
+      }, 30_000);
+      toHub({ type: "ready" });
+    })();
+    </script>
+  </body>
+</html>

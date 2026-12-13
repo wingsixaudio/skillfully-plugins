@@ -1,0 +1,30 @@
+{
+  "kind": "screen",
+  "id": "levels",
+  "name": "Levels",
+  "description": "How loud each thing was while it was playing: its average, its peak and for how long, over the last hour, a service or a month, with how one of them moved over time. It reads the hub's own summaries of the meters of any device this screen is given, and changes nothing.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "contract": "1",
+  "entry": "index.html",
+  "uses": {
+    "any": "read"
+  },
+  "values": "asked",
+  "abilities": [
+    {
+      "id": "see",
+      "title": "See how loud things were",
+      "description": "See the average, the peak and the playing time of every meter on the devices this screen has been given, and their names.",
+      "allows": {
+        "any": "read"
+      }
+    }
+  ],
+  "roles": [
+    {
+      "name": "Sound tech",
+      "abilities": ["see"]
+    }
+  ]
+}
