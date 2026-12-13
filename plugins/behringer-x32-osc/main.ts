@@ -42,7 +42,7 @@ const formWith = (found: Found[]): SettingsField[] => [
     kind: "toggle",
     default: true,
     help:
-      "How loud each input and bus is right now, twenty times a second. Turn it off on a slow or crowded network.",
+      "How loud each input, bus, matrix and main is right now, twenty times a second. Turn it off on a slow or crowded network.",
   },
 ];
 

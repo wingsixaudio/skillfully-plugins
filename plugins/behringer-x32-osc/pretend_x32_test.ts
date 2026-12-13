@@ -46,8 +46,8 @@ export class PretendX32 {
   now: () => number = () => Date.now();
   /** Who is being told of changes, by who they are, and until when. */
   readonly #hearers = new Map<string, { reply: (packet: Uint8Array) => void; until: number }>();
-  /** Who is being sent the meters, and until when. */
-  readonly #metered = new Map<string, { reply: (packet: Uint8Array) => void; until: number }>();
+  /** Who is being sent which set of meters, and until when. */
+  readonly #metered = new Map<string, { set: string; reply: (packet: Uint8Array) => void; until: number }>();
   /** Each group of settings it keeps, by name, as the line it hands over. */
   readonly groups = new Map<string, string>();
   /** How it writes a line it is given, where that is not as it was given. */
@@ -58,8 +58,13 @@ export class PretendX32 {
    * right either way.
    */
   tellsOfTheOther = true;
-  /** What its 70 meters read, each as a fraction of full scale. */
+  /** What its 70 meters read, each as a fraction of full scale. The last six are the matrices. */
   readonly levels = new Float32Array(70);
+  /**
+   * What its second set reads: 16 buses, 6 matrices, the left and the right of the stereo main, the mono
+   * main, and then how hard each of their compressors is working.
+   */
+  readonly mains = new Float32Array(49);
 
   constructor() {
     const strip = (at: string, sends: boolean) => {
@@ -229,9 +234,9 @@ export class PretendX32 {
       return this.#tellGroup(group, from);
     }
     if (m.address === "/meters") {
-      // Only the one set of meters this driver reads. The board has seventeen.
-      if (named !== "/meters/0") return;
-      this.#metered.set(from, { reply, until: this.now() + HEARING_MS });
+      // Only the two sets of meters this driver reads. The board has seventeen. Each is asked for by itself.
+      if (named !== "/meters/0" && named !== "/meters/2") return;
+      this.#metered.set(`${from} ${named}`, { set: named, reply, until: this.now() + HEARING_MS });
       return;
     }
     const h = this.tree.get(m.address);
@@ -290,13 +295,17 @@ export class PretendX32 {
   /** Send the meters once to everyone who asked for them: how many, then each, least significant byte first. */
   meter(): void {
     if (this.off) return;
-    const bytes = new Uint8Array(4 + this.levels.length * 4);
-    const view = new DataView(bytes.buffer);
-    view.setInt32(0, this.levels.length, true);
-    this.levels.forEach((level, i) => view.setFloat32(4 + i * 4, level, true));
+    const blockOf = (levels: Float32Array) => {
+      const bytes = new Uint8Array(4 + levels.length * 4);
+      const view = new DataView(bytes.buffer);
+      view.setInt32(0, levels.length, true);
+      levels.forEach((level, i) => view.setFloat32(4 + i * 4, level, true));
+      return block(bytes);
+    };
+    const sets: Record<string, Arg> = { "/meters/0": blockOf(this.levels), "/meters/2": blockOf(this.mains) };
     for (const [who, wants] of this.#metered) {
       if (this.now() >= wants.until) this.#metered.delete(who);
-      else wants.reply(encode("/meters/0", [block(bytes)]));
+      else wants.reply(encode(wants.set, [sets[wants.set]]));
     }
   }
 
@@ -346,7 +355,9 @@ if (import.meta.main) {
   board.moveGroup("ch/09/eq/1", "PEQ 250.0 -3.50 2.0");
   board.move("/headamp/008/gain", 0.5);
   // A little signal on the first few inputs and the first bus, so a meter has something to show.
-  for (const [i, level] of [[0, 0.5], [1, 0.25], [8, 0.7], [48, 0.5]]) board.levels[i] = level;
+  for (const [i, level] of [[0, 0.5], [1, 0.25], [8, 0.7], [48, 0.5], [64, 0.3]]) board.levels[i] = level;
+  // And on the stereo main, a little louder on the left.
+  [board.mains[22], board.mains[23]] = [0.6, 0.5];
   setInterval(() => board.meter(), 50);
   const socket = createSocket("udp4");
   socket.on("message", (packet: Uint8Array, from: { address: string; port: number }) => {

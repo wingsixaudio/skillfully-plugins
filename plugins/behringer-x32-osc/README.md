@@ -10,10 +10,10 @@ and uses their names only to say what it connects to.
 
 **In Listen it only asks.** A question to the board is an address with nothing after it. Two requests have to
 say what they are asking for: `/node` with the name of one group of settings this driver knows, which asks the
-board to hand that group over, and `/meters` with the one set of meters this driver reads. None of these
-changes anything. There is one place in the code a message leaves from (`#send` in `board.ts`), and while the
-device is in Listen it refuses to send anything else, whoever asked. The hub does not send a command to a
-device in Listen either. This is the same rule held a second time, at the board.
+board to hand that group over, and `/meters` with one of the two sets of meters this driver reads. None of
+these changes anything. There is one place in the code a message leaves from (`#send` in `board.ts`), and
+while the device is in Listen it refuses to send anything else, whoever asked. The hub does not send a command
+to a device in Listen either. This is the same rule held a second time, at the board.
 
 ## What it reads
 
@@ -139,12 +139,24 @@ channel and each aux input.
 
 ## The meters
 
-How loud every input and every bus is right now, before the fader and the mute, 20 times a second:
-`console/input/<n>/meter` and `console/bus/<n>/meter`, in dB below full scale.
+How loud every input, bus, matrix and main is right now, 20 times a second, in dB below full scale:
 
-- One request brings all of them. It lasts ten seconds, so this driver asks again every five.
+| On the hub                        | From the board's                              |
+| --------------------------------- | --------------------------------------------- |
+| `console/input/<n>/meter`         | `/meters/0`, before the fader and the mute    |
+| `console/bus/<n>/meter`           | `/meters/0`                                   |
+| `console/section/mtx/<1-6>/meter` | `/meters/0`                                   |
+| `console/section/main/st/meter`   | `/meters/2`, the louder of its left and right |
+| `console/section/main/m/meter`    | `/meters/2`                                   |
+
+- The board sends its meters in sets. Two requests bring these: one set has every input, bus and matrix, and
+  another has the mains. Each lasts ten seconds, so this driver asks again every five.
+- The stereo main is one section with one meter. What matters about a main is whether either side is too much,
+  so its meter reads the louder side.
 - The board has headroom above full scale, so a meter can read up to 18. Nothing at all is -90.
-- The hub passes the newest readings on to screens that are showing them and keeps none of it.
+- The hub passes the newest readings on to screens that are showing them and keeps no reading. It keeps a
+  short summary of each half minute a meter was playing.
+- A DCA has no meter: no sound goes through one.
 - **Read the meters** in the device's settings turns them off, for a slow or crowded network.
 
 ## What it sets
@@ -186,7 +198,6 @@ as one fader. On a board with motor faders the two looked like they were fightin
 ## What it does not read yet
 
 - The effects and the mute groups.
-- A meter for a main or a matrix. The board sends them, and the hub has no place for a section's meter yet.
 - Where the stereo main is panned, what a bus or a main sends to each matrix, and a DCA's color and icon.
 - Whether a send is taken before or after the fader, and the other settings kept in the same groups as a fader
   or a send.
@@ -251,9 +262,10 @@ The driver is still tested both ways.
   and told this driver so unasked. Both came back to the same level every time.
 - A preamp's gain has been set from a screen, and the board held what was asked for.
 
-Not yet tried on a real board: setting a group of the board's own settings, and everything this version adds,
-which is the mains, the matrices, the DCAs and their groups. If a real board does not answer for one of them,
-the device's status says how many answers are missing and the log names them.
+Not yet tried on a real board: setting a group of the board's own settings, and everything versions 0.5.0 and
+0.6.0 add, which is the mains, the matrices, the DCAs, their groups, and the meters of the mains and the
+matrices. If a real board does not answer for one of them, the device's status says how many answers are
+missing and the log names them. A set of meters a real board does not send is simply not shown.
 
 His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
 real board's meters read and what it says when an input is patched to another source are still to be seen.
