@@ -1,16 +1,21 @@
 // Behringer WING, spoken to directly over OSC.
 //
 // What the board is and where its values live is in wing.ts. The conversation with it is in board.ts.
-// This file is the wiring: the settings, the one network connection, and the link to the hub.
+// What is said about its meters is in meters.ts. This file is the wiring: the settings, the network
+// connections, and the link to the hub.
 
 import { createSocket, type Socket } from "node:dgram";
+import { connect, type Socket as Line } from "node:net";
 import manifest from "./plugin.json" with { type: "json" };
 import { Wing } from "./board.ts";
+import { Meters, NATIVE_PORT } from "./meters.ts";
 import { type CommandOutcome, runPlugin, type SettingsField } from "./sdk.ts";
 import { PORT, unread } from "./wing.ts";
 
 /** The hub wants a full state within three seconds of starting a driver. The first reading gets two. */
 const FIRST_READING_MS = 2000;
+/** How long after the board's own connection is lost, or could not be made, it is tried again. */
+const REDIAL_MS = 5000;
 
 const form: SettingsField[] = [
   {
@@ -27,10 +32,70 @@ const form: SettingsField[] = [
     help:
       "The board lets one program at a time subscribe to its changes over OSC. Turn this on only when nothing else subscribes to this board that way, such as a Companion module for it. Off, every value is read again every 30 seconds.",
   },
+  {
+    id: "meters",
+    label: "Read the meters",
+    kind: "toggle",
+    default: true,
+    help:
+      "How loud each input, bus, main and matrix is right now. The board sends its meters over a second connection, which is one of the few it allows at a time. Turn this off if another program cannot connect to the board, or on a slow or crowded network.",
+  },
 ];
 
 let socket: Socket | undefined;
 let wing: Wing | undefined;
+/** Ends the reading of meters: both of its connections, and any wait to try again. */
+let stopMeters: (() => void) | undefined;
+
+/**
+ * Read the board's meters. They do not come over OSC: they are asked for on the board's own connection and
+ * arrive as datagrams at a port of this driver's. Asking changes nothing on the board, so it is done in
+ * Listen too. A board that cannot be reached that way is tried again, and everything else goes on without.
+ */
+async function readMeters(host: string): Promise<void> {
+  // Reaching somewhere the hub has not allowed would end this program, so it is asked about first. A hub
+  // that allowed an earlier version of this driver has not allowed this, and is asking a superuser now.
+  const may = await Deno.permissions.query({ name: "net", host: `${host}:${NATIVE_PORT}` });
+  if (may.state !== "granted") return link.event("console.meters.waiting");
+  const udp = createSocket("udp4");
+  let line: Line | undefined;
+  let again: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const meters = new Meters(
+    (bytes) => {
+      try {
+        line?.write(bytes);
+      } catch { /* not sent is the same as a lost connection, which is dialed again */ }
+    },
+    { meters: (values) => link.meters(values), event: (name, data) => link.event(name, data) },
+  );
+  udp.on("message", (datagram: Uint8Array) => meters.receive(new Uint8Array(datagram)));
+  udp.on("error", () => {});
+  await new Promise<void>((ready) => udp.bind(0, ready));
+  const dial = () => {
+    if (stopped) return;
+    const made = connect({ host, port: NATIVE_PORT });
+    line = made;
+    made.setNoDelay(true);
+    made.on("connect", () => meters.open(udp.address().port));
+    // Whatever the board says on this connection is not for this driver. It is read so that it does not pile up.
+    made.on("data", () => {});
+    made.on("error", () => {});
+    made.on("close", () => {
+      meters.shut();
+      if (line === made) line = undefined;
+      if (!stopped) again = setTimeout(dial, REDIAL_MS);
+    });
+  };
+  dial();
+  stopMeters = () => {
+    stopped = true;
+    clearTimeout(again);
+    meters.shut();
+    line?.destroy();
+    udp.close();
+  };
+}
 
 const refusal = (message: string): CommandOutcome["errors"][string] => ({
   code: "device_unreachable",
@@ -75,6 +140,7 @@ const link = runPlugin(manifest, {
     await new Promise<void>((ready) => udp.bind(0, ready));
     // After that, not being able to send is the board not being reachable. The beat reports it.
     udp.on("error", () => {});
+    if (settings.meters !== false) await readMeters(host);
     await board.start(FIRST_READING_MS);
   },
 
@@ -90,6 +156,7 @@ const link = runPlugin(manifest, {
   mode: (mode) => wing?.setMode(mode),
 
   stop() {
+    stopMeters?.();
     wing?.close();
     socket?.close();
   },

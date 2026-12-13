@@ -2,8 +2,8 @@
   "kind": "driver",
   "id": "behringer-wing-osc",
   "name": "Skillfully Behringer WING Integration",
-  "description": "Talks to a Behringer WING directly over OSC. Reads every input and bus whole: name, mute, fader, sends and where each is taken, what goes to each main and matrix, whether it is stereo, which DCAs it is in, and every other setting under the board's own names. Reads the mains, matrices, DCAs, effects and mute groups, and says what each is. Sets them once the device is put in Act. In Listen it only asks the board questions.",
-  "version": "0.7.0",
+  "description": "Talks to a Behringer WING directly over OSC. Reads every input and bus whole: name, label, mute, fader, sends and where each is taken, what goes to each main and matrix, whether it is stereo, which DCAs it is in, and every other setting under the board's own names. Reads the mains, matrices, DCAs, effects and mute groups, says what each is, and reads the meters. Sets them once the device is put in Act. In Listen it only asks the board questions.",
+  "version": "0.8.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
@@ -53,7 +53,11 @@
         "rename": true,
         "color": true,
         "icon": true,
-        "relabel": true
+        "relabel": true,
+        "meter": {
+          "min": -90,
+          "max": 18
+        }
       },
       "sections": true,
       "taps": [
@@ -97,18 +101,27 @@
         "rename": true,
         "color": true,
         "icon": true,
-        "relabel": true
+        "relabel": true,
+        "meter": {
+          "min": -90,
+          "max": 18
+        }
       },
       "rename": true,
       "source": true,
       "color": true,
       "icon": true,
-      "relabel": true
+      "relabel": true,
+      "meter": {
+        "min": -90,
+        "max": 18
+      }
     }
   },
   "permissions": {
     "network": [
       "{host}:2223",
+      "{host}:2222",
       "listen"
     ]
   },
@@ -120,6 +133,9 @@
         "type": "string"
       },
       "subscribe": {
+        "type": "boolean"
+      },
+      "meters": {
         "type": "boolean"
       }
     }

@@ -1,10 +1,11 @@
 # Skillfully Behringer WING Integration
 
-A driver that lets a Skillfully hub talk to a Behringer WING directly, over OSC. It offers the hub's `console`
-capability: every input's name, mute, fader and sends, and every other setting the board keeps for an input,
-under the board's own names. It reads every bus the same way, and the board's mains, matrices, DCAs, effects
-and mute groups. It says what each of those is, where each send is taken, what goes to what, which strips are
-stereo and which control groups each is in, in the words every board shares.
+A driver that lets a Skillfully hub talk to a Behringer WING directly, over OSC, and read its meters over the
+board's own connection. It offers the hub's `console` capability: every input's name, mute, fader and sends,
+and every other setting the board keeps for an input, under the board's own names. It reads every bus the same
+way, and the board's mains, matrices, DCAs, effects and mute groups. It says what each of those is, where each
+send is taken, what goes to what, which strips are stereo and which control groups each is in, in the words
+every board shares. It reports how loud each input, bus, main and matrix is right now.
 
 This plugin is part of Skillfully. It is not made, endorsed or supported by Behringer or Music Tribe, and uses
 their names only to say what it connects to.
@@ -13,7 +14,8 @@ their names only to say what it connects to.
 input, a bus or another section with the one word `*`, which asks the board to hand it over. Neither changes
 anything. There is one place in the code a message leaves from (`#send` in `board.ts`), and while the device
 is in Listen it refuses to send anything else, whoever asked. The hub does not send a command to a device in
-Listen either. This is the same rule held a second time, at the board.
+Listen either. This is the same rule held a second time, at the board. Asking for meters is the one thing said
+outside that place, on the board's other connection, and it is a question too.
 
 ## What it reads
 
@@ -209,9 +211,38 @@ Only once the device is put in Act.
   comma, quote or equals sign, so a value cannot carry a second setting inside it.
 - A name is cut to the 16 characters the board keeps before it is sent.
 
+## The meters
+
+How loud each input, bus, main and matrix is right now, in dB:
+
+| On the hub                         | What it reads                                        |
+| ---------------------------------- | ---------------------------------------------------- |
+| `console/input/<n>/meter`          | What comes into the input, before its fader and mute |
+| `console/bus/<n>/meter`            | What goes out of the bus                             |
+| `console/section/main/<1-4>/meter` | What goes out of the main                            |
+| `console/section/mtx/<1-8>/meter`  | What goes out of the matrix                          |
+
+- **They do not come over OSC.** The board sends its meters only to a program that connects to its own port,
+  2222, and asks for them there. The driver opens that connection for this and nothing else. It says where to
+  send the meters and which ones, and asks again every two seconds, since the board stops five seconds after
+  it was last asked. The readings then arrive as datagrams at a port of the driver's own.
+- **Asking changes nothing on the board,** so meters are read in Listen too.
+- **One connection of a few.** The board takes a limited number of such connections at a time. If another
+  program cannot connect to the board, turn **Read the meters** off for this device.
+- **Everything else goes on without them.** If the board cannot be reached that way, or the hub has not yet
+  allowed it, the driver reads and sets everything else as before and tries the connection again every five
+  seconds.
+- A stereo strip has one meter, which reads its louder side.
+- A meter is held to -90 to 18. The board sends each reading in 256ths of a dB and the document does not say
+  how low or how high one goes, so this is the range the hub already draws for another board: nothing at all
+  is -90.
+- A DCA has no meter: no sound goes through one. An effect's meters and the gate and dynamics meters of a
+  strip are not read.
+- Readings are passed on at most twenty times a second. The hub keeps none of them, only its short summary of
+  each half minute a meter was playing.
+
 ## What it does not read yet
 
-- Meters.
 - Routing, the board's own configuration, and anything else that is not an input, a bus or one of the sections
   above.
 
@@ -220,8 +251,10 @@ Only once the device is put in Act.
 1. Put the board and the hub's computer on the same network. A cable is better than Wi-Fi: OSC messages are
    not sent again by the network if one is lost. This driver asks again itself, once.
 2. On the hub, open the device's page and type the board's address under **Board address**.
-3. Allow its two network requests: the board's address on port 2223, and listening for incoming connections.
-   The second is the port the board sends its answers to.
+3. Allow its three network requests: the board's address on port 2223, the board's address on port 2222, and
+   listening for incoming connections. The second is for the meters, and the third is the ports the board
+   sends its answers and its meters to. A hub that already runs an earlier version of this driver asks again
+   for port 2222 when it is updated. Until that is allowed there are no meters, and nothing else is affected.
 4. Leave it in Listen until what it shows matches the board.
 
 ## Hearing changes as they happen
@@ -272,8 +305,11 @@ Version 0.4.0 rests on the document in these places, and on a guess where it say
   quotes. If a real board does not, that strip is not handed over whole, the device's status says so, and its
   names, mutes, faders and sends are still read one at a time.
 - **Mute groups.** What puts a strip in a mute group is not in the document, so it is not read.
-- **Meters.** The board does not send them over OSC. They come over its other connection, which this driver
-  does not open yet.
+- **Meters.** Version 0.8.0 reads them, and all of it rests on the document: the connection on port 2222, the
+  bytes that ask, that each of these strips sends eight readings of two bytes, and which of the eight is
+  which. The document does not say how often the board sends, what it sends for silence, or whether an answer
+  this long comes in one datagram. If what arrives is not the length the document says, nothing is made of it
+  and the device's log says so once, under `console.meters.unread`, with the length that came.
 
 To try it without a board:
 
@@ -281,11 +317,13 @@ To try it without a board:
 deno run --allow-net plugins/behringer-wing-osc/pretend_wing_test.ts
 ```
 
-Then give the device the address of the computer that is running on.
+Then give the device the address of the computer that is running on. It answers OSC on port 2223 and sends
+meters to whoever asks on port 2222, with a few strips playing so a meter can be seen to move.
 
 ## Where the addresses come from
 
 Patrick-Gilles Maillot's "WING Remote Protocols", written for firmware 3.0.5 and later. The document is not
 part of this repository. `wing.ts` holds the settings that have shared names, one row each, the sorts of
 section the board has and how many of each, and the form the board hands one over in. It names no other
-setting.
+setting. `meters.ts` holds what is said on the board's own connection to ask for meters, and how the answer is
+read.
