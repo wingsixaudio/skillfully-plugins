@@ -14,8 +14,9 @@ their names only to say what it connects to.
 input, a bus or another section with the one word `*`, which asks the board to hand it over. Neither changes
 anything. There is one place in the code a message leaves from (`#send` in `board.ts`), and while the device
 is in Listen it refuses to send anything else, whoever asked. The hub does not send a command to a device in
-Listen either. This is the same rule held a second time, at the board. Asking for meters is the one thing said
-outside that place, on the board's other connection, and it is a question too.
+Listen either. This is the same rule held a second time, at the board. Two things are said outside that place,
+and both are questions too: asking for meters, on the board's other connection, and asking the network who is
+a board.
 
 ## What it reads
 
@@ -250,12 +251,31 @@ How loud each input, bus, main and matrix is right now, in dB:
 
 1. Put the board and the hub's computer on the same network. A cable is better than Wi-Fi: OSC messages are
    not sent again by the network if one is lost. This driver asks again itself, once.
-2. On the hub, open the device's page and type the board's address under **Board address**.
-3. Allow its three network requests: the board's address on port 2223, the board's address on port 2222, and
-   listening for incoming connections. The second is for the meters, and the third is the ports the board
-   sends its answers and its meters to. A hub that already runs an earlier version of this driver asks again
-   for port 2222 when it is updated. Until that is allowed there are no meters, and nothing else is affected.
+2. On the hub, open the device's page. Allow it to listen for incoming connections and to broadcast to the
+   local network on port 2222, and a board that answers is offered under **Board address**: choose it. Or type
+   the board's address there, from its network settings.
+3. Allow its other two network requests: the board's address on port 2223, and on port 2222. The second is for
+   the meters. Listening is the ports the board sends its answers and its meters to. A hub that already runs
+   an earlier version of this driver asks again for port 2222 when it is updated. Until that is allowed there
+   are no meters, and nothing else is affected.
 4. Leave it in Listen until what it shows matches the board.
+
+## Finding the board
+
+With no address yet, the driver asks the whole local network who is a WING, every ten seconds, and offers
+whoever answers where the address is typed, by name, model and firmware. With an address it asks once, so the
+boards on the network are still offered if the address needs changing.
+
+- The question is five letters, `WING?`, sent to everyone on the board's own port, 2222. It is the same bytes
+  every time and changes nothing. Nothing else is ever sent to everyone.
+- A board is listed by where its answer came from, not by the address it says it has, and only its name, its
+  model and its firmware are kept, as plain text. Its serial number is not kept.
+- **A person chooses.** The driver never fills in an address by itself, and the hub still asks a superuser
+  before the driver may reach the address that was chosen.
+- Looking is a network request of its own, and a superuser may leave it off. Then nothing is looked for and
+  the address is typed.
+- A board on another network, or behind a router that does not pass broadcasts on, does not hear the question.
+  Type its address.
 
 ## Hearing changes as they happen
 
@@ -272,6 +292,7 @@ the place of the one before. So this is a setting, off to begin with.
 
 | Status                                                   | What it means                                                                                                        |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Settings incomplete. Found (a board): choose it.         | A board answered on this network. Choose it under **Board address**.                                                 |
 | Settings incomplete. Type the board's address.           | There is nothing to talk to yet.                                                                                     |
 | Waiting to be allowed to listen for the board's answers. | Allow the request on the device's page.                                                                              |
 | No answer from the board.                                | Nothing at that address says it is a WING. What was last read is kept, and it keeps asking every 5 seconds.          |
@@ -305,6 +326,9 @@ Version 0.4.0 rests on the document in these places, and on a guess where it say
   quotes. If a real board does not, that strip is not handed over whole, the device's status says so, and its
   names, mutes, faders and sends are still read one at a time.
 - **Mute groups.** What puts a strip in a mute group is not in the document, so it is not read.
+- **Finding the board.** The document says the question is sent to a board's address, and that the maker's own
+  library finds a board by asking the whole network. That a board answers when everyone is asked at once is
+  taken from that. If a real one does not, none is offered and the address is typed.
 - **Meters.** Version 0.8.0 reads them, and all of it rests on the document: the connection on port 2222, the
   bytes that ask, that each of these strips sends eight readings of two bytes, and which of the eight is
   which. The document does not say how often the board sends, what it sends for silence, or whether an answer
@@ -317,8 +341,9 @@ To try it without a board:
 deno run --allow-net plugins/behringer-wing-osc/pretend_wing_test.ts
 ```
 
-Then give the device the address of the computer that is running on. It answers OSC on port 2223 and sends
-meters to whoever asks on port 2222, with a few strips playing so a meter can be seen to move.
+Then give the device the address of the computer that is running on, or let the driver find it. It answers OSC
+on port 2223, says who it is on port 2222, and sends meters to whoever asks there, with a few strips playing
+so a meter can be seen to move.
 
 ## Where the addresses come from
 
