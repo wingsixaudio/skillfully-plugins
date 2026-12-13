@@ -1,0 +1,1397 @@
+{
+  "notes": [
+    {
+      "key": "console/input/*/bus/*/tap",
+      "description": "On this board group means the input goes to the bus as a subgroup. A send taken before the fader stops when the input is muted unless its own/send/<bus>.pon is on."
+    },
+    {
+      "key": "console/input/*/to/main/*/tap",
+      "description": "A send to a main is taken before or after the fader. It cannot be a group."
+    },
+    {
+      "key": "console/*/*/in/dca/*",
+      "description": "Read from the strip's tags. This driver does not set it yet: put a strip in a DCA at the board."
+    },
+    {
+      "key": "console/section/*/*/in/dca/*",
+      "description": "Read from the section's tags. This driver does not set it yet: put it in a DCA at the board."
+    },
+    {
+      "key": "console/input/*/width",
+      "description": "What the input's source is: mono, stereo or mid-side. It changes when the source does and cannot be set by itself."
+    },
+    {
+      "key": "console/input/*/preamp/gain",
+      "description": "The gain of the socket the input is fed from, not of the input: two inputs fed from one socket share it. Only inputs fed from a socket with a preamp have one."
+    },
+    {
+      "key": "console/*/*/own/in/set.inv",
+      "title": "Polarity invert",
+      "description": "Flips the polarity of what comes in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/in/set.trim",
+      "title": "Input trim",
+      "description": "A digital trim on what comes in, after the preamp.",
+      "unit": "dB",
+      "min": -18,
+      "max": 18
+    },
+    {
+      "key": "console/*/*/own/in/set.bal",
+      "title": "Input balance",
+      "description": "Balance between the two sides of a stereo source.",
+      "unit": "dB",
+      "min": -9,
+      "max": 9
+    },
+    {
+      "key": "console/*/*/own/in/set.srcauto",
+      "title": "Follow source",
+      "description": "Whether the input switches between its main and its alternate source by itself.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/in/set.altsrc",
+      "title": "Use alternate source",
+      "description": "Off: the input is fed by its main source. On: by its alternate source.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/in/set.dlyon",
+      "title": "Input delay on",
+      "description": "Whether the input is delayed.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/in/set.dlymode",
+      "title": "Input delay measured in",
+      "description": "What the input's delay is counted in.",
+      "choices": [
+        {
+          "value": "M",
+          "title": "Meters"
+        },
+        {
+          "value": "FT",
+          "title": "Feet"
+        },
+        {
+          "value": "MS",
+          "title": "Milliseconds"
+        },
+        {
+          "value": "SMP",
+          "title": "Samples"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/in/set.dly",
+      "title": "Input delay",
+      "description": "How long the input is delayed, in whatever its delay is counted in."
+    },
+    {
+      "key": "console/*/*/own/in/conn.grp",
+      "title": "Source group",
+      "description": "Which group of sockets or streams the input's main source is in: LCL is the board's own sockets, AUX its aux sockets, A, B and C its AES50 ports, SC StageConnect, OFF none. The number of the source within the group is beside it, as in/conn.in."
+    },
+    {
+      "key": "console/*/*/own/in/conn.in",
+      "title": "Source number",
+      "description": "Which source within its group feeds the input.",
+      "min": 1,
+      "max": 64
+    },
+    {
+      "key": "console/*/*/own/in/conn.altgrp",
+      "title": "Alternate source group",
+      "description": "The group the input's alternate source is in, named as the main source's group is."
+    },
+    {
+      "key": "console/*/*/own/in/conn.altin",
+      "title": "Alternate source number",
+      "description": "Which source within its group is the input's alternate.",
+      "min": 1,
+      "max": 64
+    },
+    {
+      "key": "console/*/*/own/flt/lc",
+      "title": "Low cut on",
+      "description": "Whether the low cut filter is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/flt/lcf",
+      "title": "Low cut frequency",
+      "description": "Sound below this is turned down. The board writes 1 kHz and above with a k where the point would be: 1k25 is 1,250 Hz.",
+      "unit": "Hz",
+      "min": 20,
+      "max": 2000
+    },
+    {
+      "key": "console/*/*/own/flt/lcs",
+      "title": "Low cut slope",
+      "description": "How steeply the low cut turns down, in dB for each octave.",
+      "choices": [
+        {
+          "value": "6"
+        },
+        {
+          "value": "12"
+        },
+        {
+          "value": "18"
+        },
+        {
+          "value": "24"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/flt/hc",
+      "title": "High cut on",
+      "description": "Whether the high cut filter is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/flt/hcf",
+      "title": "High cut frequency",
+      "description": "Sound above this is turned down. The board writes 1 kHz and above with a k where the point would be: 10k02 is 10,020 Hz.",
+      "unit": "Hz",
+      "min": 50,
+      "max": 20000
+    },
+    {
+      "key": "console/*/*/own/flt/hcs",
+      "title": "High cut slope",
+      "description": "How steeply the high cut turns down, in dB for each octave.",
+      "choices": [
+        {
+          "value": "6"
+        },
+        {
+          "value": "12"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/flt/tf",
+      "title": "Tool filter on",
+      "description": "Whether the input's extra filter is in. Which filter it is, is flt/mdl.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/flt/mdl",
+      "title": "Tool filter model",
+      "description": "Which extra filter the input has: a tilt EQ, a maximizer or an all-pass. Its other settings depend on which."
+    },
+    {
+      "key": "console/*/*/own/flt/tilt",
+      "title": "Tilt",
+      "description": "For the tilt filter: turns the highs up and the lows down, or the other way.",
+      "unit": "dB",
+      "min": -6,
+      "max": 6
+    },
+    {
+      "key": "console/*/*/own/strip/col",
+      "title": "Color",
+      "description": "The color of the strip's label on the board, by its number.",
+      "min": 1,
+      "max": 18
+    },
+    {
+      "key": "console/*/*/own/strip/icon",
+      "title": "Icon",
+      "description": "The picture on the strip's label, by its number.",
+      "min": 0,
+      "max": 999
+    },
+    {
+      "key": "console/*/*/own/strip/led",
+      "title": "Label light",
+      "description": "Whether the strip's label is lit.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/strip/pan",
+      "title": "Pan",
+      "description": "Where the strip sits between left and right in the mains: -100 is hard left, 100 hard right.",
+      "min": -100,
+      "max": 100
+    },
+    {
+      "key": "console/*/*/own/strip/wid",
+      "title": "Stereo width",
+      "description": "How wide a stereo strip is, as a percentage.",
+      "unit": "%",
+      "min": -150,
+      "max": 150
+    },
+    {
+      "key": "console/*/*/own/strip/busmono",
+      "title": "Mono",
+      "description": "Whether this bus, main or matrix is summed to mono. The hub also gives this as width.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/strip/solosafe",
+      "title": "Solo safe",
+      "description": "Whether the strip stays on when something else is soloed in place.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/strip/mon",
+      "title": "Monitor bus",
+      "description": "Its monitor mode: A, B or both.",
+      "choices": [
+        {
+          "value": "A"
+        },
+        {
+          "value": "B"
+        },
+        {
+          "value": "A+B"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/strip/proc",
+      "title": "Processing order",
+      "description": "The order the input's gate (G), EQ (E), dynamics (D) and insert (I) come in, as four letters."
+    },
+    {
+      "key": "console/*/*/own/strip/ptap",
+      "title": "Pre-fader tap",
+      "description": "Where in the input its pre-fader sends are taken from."
+    },
+    {
+      "key": "console/*/*/own/strip/tags",
+      "title": "Tags",
+      "description": "Words kept with the strip. #D1 to #D16 put it in that DCA, which the hub also gives as in/dca. Change DCAs at the board: this driver does not write tags yet."
+    },
+    {
+      "key": "console/*/*/own/peq/on",
+      "title": "Send EQ on",
+      "description": "Whether the three-band EQ that shapes only what the input sends on is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/peq/*g",
+      "title": "Send EQ band gain",
+      "description": "How far one band of the send EQ is turned up or down.",
+      "unit": "dB",
+      "min": -15,
+      "max": 15
+    },
+    {
+      "key": "console/*/*/own/peq/*f",
+      "title": "Send EQ band frequency",
+      "description": "Where one band of the send EQ sits.",
+      "unit": "Hz",
+      "min": 20,
+      "max": 20000
+    },
+    {
+      "key": "console/*/*/own/peq/*q",
+      "title": "Send EQ band width",
+      "description": "How narrow one band of the send EQ is: a higher Q is narrower.",
+      "min": 0.44,
+      "max": 10
+    },
+    {
+      "key": "console/*/*/own/gate/on",
+      "title": "Gate on",
+      "description": "Whether the gate is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/gate/mdl",
+      "title": "Gate model",
+      "description": "Which gate, ducker or expander the strip uses. The settings beside it are the standard gate's, and another model may have others."
+    },
+    {
+      "key": "console/*/*/own/gate/thr",
+      "title": "Gate threshold",
+      "description": "The level below which the gate closes.",
+      "unit": "dB",
+      "min": -80,
+      "max": 0
+    },
+    {
+      "key": "console/*/*/own/gate/range",
+      "title": "Gate range",
+      "description": "How far the gate turns the strip down when it is closed.",
+      "unit": "dB",
+      "min": 3,
+      "max": 60
+    },
+    {
+      "key": "console/*/*/own/gate/att",
+      "title": "Gate attack",
+      "description": "How fast the gate opens.",
+      "unit": "ms",
+      "min": 0,
+      "max": 120
+    },
+    {
+      "key": "console/*/*/own/gate/hld",
+      "title": "Gate hold",
+      "description": "How long the gate stays open after the sound falls below the threshold.",
+      "unit": "ms",
+      "min": 0,
+      "max": 200
+    },
+    {
+      "key": "console/*/*/own/gate/rel",
+      "title": "Gate release",
+      "description": "How fast the gate closes.",
+      "unit": "ms",
+      "min": 4,
+      "max": 4000
+    },
+    {
+      "key": "console/*/*/own/gate/acc",
+      "title": "Gate accent",
+      "description": "The gate's accent setting.",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "console/*/*/own/gate/ratio",
+      "title": "Gate ratio",
+      "description": "How hard the gate works below its threshold: from a gentle expander, 1:1.5, to a full gate."
+    },
+    {
+      "key": "console/*/*/own/eq/on",
+      "title": "EQ on",
+      "description": "Whether the EQ is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/eq/mdl",
+      "title": "EQ model",
+      "description": "Which EQ the strip uses. STD is the board's own. The settings beside it are STD's, and another model has others."
+    },
+    {
+      "key": "console/*/*/own/eq/mix",
+      "title": "EQ mix",
+      "description": "How much of the EQ is heard against the sound before it.",
+      "unit": "%",
+      "min": 0,
+      "max": 125
+    },
+    {
+      "key": "console/*/*/own/eq/leq",
+      "title": "EQ low band shape",
+      "description": "Whether the low band is a bell or a shelf.",
+      "choices": [
+        {
+          "value": "PEQ",
+          "title": "Bell"
+        },
+        {
+          "value": "SHV",
+          "title": "Shelf"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/eq/heq",
+      "title": "EQ high band shape",
+      "description": "Whether the high band is a bell or a shelf.",
+      "choices": [
+        {
+          "value": "PEQ",
+          "title": "Bell"
+        },
+        {
+          "value": "SHV",
+          "title": "Shelf"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/eq/*g",
+      "title": "EQ band gain",
+      "description": "How far one band is turned up or down. lg is the low band, hg the high, and a number the band between.",
+      "unit": "dB",
+      "min": -15,
+      "max": 15
+    },
+    {
+      "key": "console/*/*/own/eq/*f",
+      "title": "EQ band frequency",
+      "description": "Where one band sits. The board writes 1 kHz and above with a k where the point would be: 3k99 is 3,990 Hz.",
+      "unit": "Hz",
+      "min": 20,
+      "max": 20000
+    },
+    {
+      "key": "console/*/*/own/eq/*q",
+      "title": "EQ band width",
+      "description": "How narrow one band is: a higher Q is narrower.",
+      "min": 0.44,
+      "max": 10
+    },
+    {
+      "key": "console/*/*/own/dyn/on",
+      "title": "Compressor on",
+      "description": "Whether the compressor is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/dyn/mdl",
+      "title": "Compressor model",
+      "description": "Which compressor the strip uses. COMP is the board's own. The settings beside it are COMP's, and another model has others."
+    },
+    {
+      "key": "console/*/*/own/dyn/mix",
+      "title": "Compressor mix",
+      "description": "How much of the compressed sound is heard against the sound before it.",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "console/*/*/own/dyn/gain",
+      "title": "Compressor make-up gain",
+      "description": "How far the strip is turned up after the compressor.",
+      "unit": "dB",
+      "min": -6,
+      "max": 12
+    },
+    {
+      "key": "console/*/*/own/dyn/thr",
+      "title": "Compressor threshold",
+      "description": "The level above which the compressor starts to turn the strip down.",
+      "unit": "dB",
+      "min": -60,
+      "max": 0
+    },
+    {
+      "key": "console/*/*/own/dyn/ratio",
+      "title": "Compressor ratio",
+      "description": "How hard the compressor works above its threshold, from 1.1 to 100."
+    },
+    {
+      "key": "console/*/*/own/dyn/knee",
+      "title": "Compressor knee",
+      "description": "How gradually the compressor starts to work, from 0 to 5.",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "console/*/*/own/dyn/det",
+      "title": "Compressor detects",
+      "description": "Whether the compressor follows the peaks of the sound or its average.",
+      "choices": [
+        {
+          "value": "PEAK"
+        },
+        {
+          "value": "RMS"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/dyn/att",
+      "title": "Compressor attack",
+      "description": "How fast the compressor starts to turn down.",
+      "unit": "ms",
+      "min": 0,
+      "max": 120
+    },
+    {
+      "key": "console/*/*/own/dyn/hld",
+      "title": "Compressor hold",
+      "description": "How long the compressor holds before it lets go.",
+      "unit": "ms",
+      "min": 1,
+      "max": 200
+    },
+    {
+      "key": "console/*/*/own/dyn/rel",
+      "title": "Compressor release",
+      "description": "How fast the compressor lets go.",
+      "unit": "ms",
+      "min": 4,
+      "max": 4000
+    },
+    {
+      "key": "console/*/*/own/dyn/env",
+      "title": "Compressor envelope",
+      "description": "The shape of the compressor's attack and release.",
+      "choices": [
+        {
+          "value": "LIN"
+        },
+        {
+          "value": "LOG"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/dyn/auto",
+      "title": "Compressor auto",
+      "description": "The compressor's auto switch.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/preins/on",
+      "title": "Pre-insert on",
+      "description": "Whether the insert before the strip's processing is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/preins/ins",
+      "title": "Pre-insert slot",
+      "description": "Which effect slot is inserted before the strip's processing: NONE, or FX1 to FX16."
+    },
+    {
+      "key": "console/*/*/own/postins/on",
+      "title": "Post-insert on",
+      "description": "Whether the insert after the strip's processing is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/postins/mode",
+      "title": "Post-insert use",
+      "description": "Whether the post-insert is an effect slot or one of the board's two automixers.",
+      "choices": [
+        {
+          "value": "FX",
+          "title": "Effect"
+        },
+        {
+          "value": "AUTO_X",
+          "title": "Automix X"
+        },
+        {
+          "value": "AUTO_Y",
+          "title": "Automix Y"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/postins/ins",
+      "title": "Post-insert slot",
+      "description": "Which effect slot is inserted after the strip's processing: NONE, or FX1 to FX16."
+    },
+    {
+      "key": "console/*/*/own/postins/w",
+      "title": "Automix weight",
+      "description": "How much this input counts when the automixer shares out the gain.",
+      "unit": "dB",
+      "min": -12,
+      "max": 12
+    },
+    {
+      "key": "console/*/*/own/send/*.pon",
+      "title": "Send ignores mute",
+      "description": "For a send taken before the fader: whether it keeps going when the strip is muted.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/send/*.plink",
+      "title": "Send pan link",
+      "description": "Whether the send's pan follows the strip's own: 0 is its own pan.",
+      "min": 0,
+      "max": 2
+    },
+    {
+      "key": "console/*/*/own/send/*.on",
+      "title": "Bus send on",
+      "description": "Whether this bus is sent on to another bus.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/send/*.lvl",
+      "title": "Bus send level",
+      "description": "How much of this bus is sent on to another bus. The board writes the bottom of its range as -oo.",
+      "unit": "dB",
+      "min": -144,
+      "max": 10
+    },
+    {
+      "key": "console/*/*/own/send/*.pre",
+      "title": "Bus send before fader",
+      "description": "Whether what this bus sends on to another bus is taken before its fader.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/dly/on",
+      "title": "Delay on",
+      "description": "Whether the output is delayed, to line up with speakers that are farther away.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/dly/mode",
+      "title": "Delay measured in",
+      "description": "What the delay is counted in.",
+      "choices": [
+        {
+          "value": "M",
+          "title": "Meters"
+        },
+        {
+          "value": "FT",
+          "title": "Feet"
+        },
+        {
+          "value": "MS",
+          "title": "Milliseconds"
+        },
+        {
+          "value": "SMP",
+          "title": "Samples"
+        }
+      ]
+    },
+    {
+      "key": "console/*/*/own/dly/dly",
+      "title": "Delay",
+      "description": "How long the output is delayed, in whatever its delay is counted in."
+    },
+    {
+      "key": "console/section/*/*/in/set.inv",
+      "title": "Polarity invert",
+      "description": "Flips the polarity of what comes in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/in/set.trim",
+      "title": "Input trim",
+      "description": "A digital trim on what comes in, after the preamp.",
+      "unit": "dB",
+      "min": -18,
+      "max": 18
+    },
+    {
+      "key": "console/section/*/*/in/set.bal",
+      "title": "Input balance",
+      "description": "Balance between the two sides of a stereo source.",
+      "unit": "dB",
+      "min": -9,
+      "max": 9
+    },
+    {
+      "key": "console/section/*/*/eq/on",
+      "title": "EQ on",
+      "description": "Whether the EQ is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/eq/mdl",
+      "title": "EQ model",
+      "description": "Which EQ the strip uses. STD is the board's own. The settings beside it are STD's, and another model has others."
+    },
+    {
+      "key": "console/section/*/*/eq/mix",
+      "title": "EQ mix",
+      "description": "How much of the EQ is heard against the sound before it.",
+      "unit": "%",
+      "min": 0,
+      "max": 125
+    },
+    {
+      "key": "console/section/*/*/eq/leq",
+      "title": "EQ low band shape",
+      "description": "Whether the low band is a bell or a shelf.",
+      "choices": [
+        {
+          "value": "PEQ",
+          "title": "Bell"
+        },
+        {
+          "value": "SHV",
+          "title": "Shelf"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/eq/heq",
+      "title": "EQ high band shape",
+      "description": "Whether the high band is a bell or a shelf.",
+      "choices": [
+        {
+          "value": "PEQ",
+          "title": "Bell"
+        },
+        {
+          "value": "SHV",
+          "title": "Shelf"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/eq/*g",
+      "title": "EQ band gain",
+      "description": "How far one band is turned up or down. lg is the low band, hg the high, and a number the band between.",
+      "unit": "dB",
+      "min": -15,
+      "max": 15
+    },
+    {
+      "key": "console/section/*/*/eq/*f",
+      "title": "EQ band frequency",
+      "description": "Where one band sits. The board writes 1 kHz and above with a k where the point would be: 3k99 is 3,990 Hz.",
+      "unit": "Hz",
+      "min": 20,
+      "max": 20000
+    },
+    {
+      "key": "console/section/*/*/eq/*q",
+      "title": "EQ band width",
+      "description": "How narrow one band is: a higher Q is narrower.",
+      "min": 0.44,
+      "max": 10
+    },
+    {
+      "key": "console/section/*/*/dyn/on",
+      "title": "Compressor on",
+      "description": "Whether the compressor is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/dyn/mdl",
+      "title": "Compressor model",
+      "description": "Which compressor the strip uses. COMP is the board's own. The settings beside it are COMP's, and another model has others."
+    },
+    {
+      "key": "console/section/*/*/dyn/mix",
+      "title": "Compressor mix",
+      "description": "How much of the compressed sound is heard against the sound before it.",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "console/section/*/*/dyn/gain",
+      "title": "Compressor make-up gain",
+      "description": "How far the strip is turned up after the compressor.",
+      "unit": "dB",
+      "min": -6,
+      "max": 12
+    },
+    {
+      "key": "console/section/*/*/dyn/thr",
+      "title": "Compressor threshold",
+      "description": "The level above which the compressor starts to turn the strip down.",
+      "unit": "dB",
+      "min": -60,
+      "max": 0
+    },
+    {
+      "key": "console/section/*/*/dyn/ratio",
+      "title": "Compressor ratio",
+      "description": "How hard the compressor works above its threshold, from 1.1 to 100."
+    },
+    {
+      "key": "console/section/*/*/dyn/knee",
+      "title": "Compressor knee",
+      "description": "How gradually the compressor starts to work, from 0 to 5.",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "console/section/*/*/dyn/det",
+      "title": "Compressor detects",
+      "description": "Whether the compressor follows the peaks of the sound or its average.",
+      "choices": [
+        {
+          "value": "PEAK"
+        },
+        {
+          "value": "RMS"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/dyn/att",
+      "title": "Compressor attack",
+      "description": "How fast the compressor starts to turn down.",
+      "unit": "ms",
+      "min": 0,
+      "max": 120
+    },
+    {
+      "key": "console/section/*/*/dyn/hld",
+      "title": "Compressor hold",
+      "description": "How long the compressor holds before it lets go.",
+      "unit": "ms",
+      "min": 1,
+      "max": 200
+    },
+    {
+      "key": "console/section/*/*/dyn/rel",
+      "title": "Compressor release",
+      "description": "How fast the compressor lets go.",
+      "unit": "ms",
+      "min": 4,
+      "max": 4000
+    },
+    {
+      "key": "console/section/*/*/dyn/env",
+      "title": "Compressor envelope",
+      "description": "The shape of the compressor's attack and release.",
+      "choices": [
+        {
+          "value": "LIN"
+        },
+        {
+          "value": "LOG"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/dyn/auto",
+      "title": "Compressor auto",
+      "description": "The compressor's auto switch.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/preins/on",
+      "title": "Pre-insert on",
+      "description": "Whether the insert before the strip's processing is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/preins/ins",
+      "title": "Pre-insert slot",
+      "description": "Which effect slot is inserted before the strip's processing: NONE, or FX1 to FX16."
+    },
+    {
+      "key": "console/section/*/*/postins/on",
+      "title": "Post-insert on",
+      "description": "Whether the insert after the strip's processing is in.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/postins/ins",
+      "title": "Post-insert slot",
+      "description": "Which effect slot is inserted after the strip's processing: NONE, or FX1 to FX16."
+    },
+    {
+      "key": "console/section/*/*/dly/on",
+      "title": "Delay on",
+      "description": "Whether the output is delayed, to line up with speakers that are farther away.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/dly/mode",
+      "title": "Delay measured in",
+      "description": "What the delay is counted in.",
+      "choices": [
+        {
+          "value": "M",
+          "title": "Meters"
+        },
+        {
+          "value": "FT",
+          "title": "Feet"
+        },
+        {
+          "value": "MS",
+          "title": "Milliseconds"
+        },
+        {
+          "value": "SMP",
+          "title": "Samples"
+        }
+      ]
+    },
+    {
+      "key": "console/section/*/*/dly/dly",
+      "title": "Delay",
+      "description": "How long the output is delayed, in whatever its delay is counted in."
+    },
+    {
+      "key": "console/section/main/*/main/busmono",
+      "title": "Mono",
+      "description": "Whether this main is summed to mono. The hub also gives this as width.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/mtx/*/mtx/busmono",
+      "title": "Mono",
+      "description": "Whether this matrix is summed to mono. The hub also gives this as width.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/mtx/*/dir/on",
+      "title": "Direct input on",
+      "description": "Whether the matrix also takes a source of its own, beside what is sent to it.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/mtx/*/dir/lvl",
+      "title": "Direct input level",
+      "description": "How much of its own source the matrix takes.",
+      "unit": "dB",
+      "min": -144,
+      "max": 10
+    },
+    {
+      "key": "console/section/fx/*/fx/mdl",
+      "title": "Effect",
+      "description": "Which effect is in this slot, by the board's name for it, or NONE. Slots 9 to 16 take fewer kinds of effect than slots 1 to 8. Every other setting of the slot depends on this, and changes when it does."
+    },
+    {
+      "key": "console/section/fx/*/fx/fxmix",
+      "title": "Effect mix",
+      "description": "How much of what comes out of the slot is the effect.",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "console/section/dca/*/dca/col",
+      "title": "Color",
+      "description": "The color of the DCA's label on the board, by its number.",
+      "min": 1,
+      "max": 18
+    },
+    {
+      "key": "console/section/dca/*/dca/mon",
+      "title": "Monitor bus",
+      "description": "Its monitor mode: A, B or both.",
+      "choices": [
+        {
+          "value": "A"
+        },
+        {
+          "value": "B"
+        },
+        {
+          "value": "A+B"
+        }
+      ]
+    },
+    {
+      "key": "console/section/main/*/main/col",
+      "title": "Color",
+      "description": "The color of the main's label on the board, by its number.",
+      "min": 1,
+      "max": 18
+    },
+    {
+      "key": "console/section/main/*/main/icon",
+      "title": "Icon",
+      "description": "The picture on the main's label, by its number.",
+      "min": 0,
+      "max": 999
+    },
+    {
+      "key": "console/section/main/*/main/led",
+      "title": "Label light",
+      "description": "Whether the main's label is lit.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/main/*/main/pan",
+      "title": "Pan",
+      "description": "Where the main sits between left and right in the mains: -100 is hard left, 100 hard right.",
+      "min": -100,
+      "max": 100
+    },
+    {
+      "key": "console/section/main/*/main/wid",
+      "title": "Stereo width",
+      "description": "How wide a stereo main is, as a percentage.",
+      "unit": "%",
+      "min": -150,
+      "max": 150
+    },
+    {
+      "key": "console/section/main/*/main/mon",
+      "title": "Monitor bus",
+      "description": "Its monitor mode: A, B or both.",
+      "choices": [
+        {
+          "value": "A"
+        },
+        {
+          "value": "B"
+        },
+        {
+          "value": "A+B"
+        }
+      ]
+    },
+    {
+      "key": "console/section/mtx/*/mtx/col",
+      "title": "Color",
+      "description": "The color of the matrix's label on the board, by its number.",
+      "min": 1,
+      "max": 18
+    },
+    {
+      "key": "console/section/mtx/*/mtx/icon",
+      "title": "Icon",
+      "description": "The picture on the matrix's label, by its number.",
+      "min": 0,
+      "max": 999
+    },
+    {
+      "key": "console/section/mtx/*/mtx/led",
+      "title": "Label light",
+      "description": "Whether the matrix's label is lit.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    },
+    {
+      "key": "console/section/mtx/*/mtx/pan",
+      "title": "Pan",
+      "description": "Where the matrix sits between left and right in the mains: -100 is hard left, 100 hard right.",
+      "min": -100,
+      "max": 100
+    },
+    {
+      "key": "console/section/mtx/*/mtx/wid",
+      "title": "Stereo width",
+      "description": "How wide a stereo matrix is, as a percentage.",
+      "unit": "%",
+      "min": -150,
+      "max": 150
+    },
+    {
+      "key": "console/section/mtx/*/mtx/mon",
+      "title": "Monitor bus",
+      "description": "Its monitor mode: A, B or both.",
+      "choices": [
+        {
+          "value": "A"
+        },
+        {
+          "value": "B"
+        },
+        {
+          "value": "A+B"
+        }
+      ]
+    },
+    {
+      "key": "console/section/dca/*/dca/icon",
+      "title": "Icon",
+      "description": "The picture on the DCA's label, by its number.",
+      "min": 0,
+      "max": 999
+    },
+    {
+      "key": "console/section/dca/*/dca/led",
+      "title": "Label light",
+      "description": "Whether the DCA's label is lit.",
+      "choices": [
+        {
+          "value": "0",
+          "title": "Off"
+        },
+        {
+          "value": "1",
+          "title": "On"
+        }
+      ]
+    }
+  ]
+}

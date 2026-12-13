@@ -2,12 +2,13 @@
   "kind": "driver",
   "id": "behringer-x32-osc",
   "name": "Skillfully Behringer X32 Integration",
-  "description": "Talks to a Behringer X32 or Midas M32 directly over OSC. Reads every input's name, mute, fader and sends, the name, mute and fader of every bus, main, matrix and DCA, each input's preamp gain and phantom power, each group of settings the board keeps for an input, a bus, a main or a matrix as the board writes it, and the meters. Sets them once the device is in Act. In Listen it only asks the board questions. Finds boards on the local network, once allowed to look.",
-  "version": "0.6.0",
+  "description": "Talks to a Behringer X32 or Midas M32 directly over OSC. Reads every input, bus, main, matrix, DCA and mute group: names, mutes, faders, sends and where each is taken, what goes to each main and matrix, which strips are tied as pairs, which DCAs and mute groups each is in, preamps, meters, and each group of settings as the board writes it. Sets them once the device is in Act. In Listen it only asks. Finds boards on the local network, once allowed to look.",
+  "version": "0.7.0",
   "license": "MIT",
   "contract": "1",
   "runtime": "deno",
   "entry": "main.ts",
+  "notes": "notes.json",
   "capabilities": {
     "console": {
       "inputs": 48,
@@ -44,7 +45,22 @@
         "meter": {
           "min": -90,
           "max": 18
-        }
+        },
+        "linked": true,
+        "to": {
+          "level": {
+            "min": -90,
+            "max": 10
+          },
+          "taps": [
+            "input",
+            "pre-eq",
+            "post-eq",
+            "pre",
+            "post"
+          ]
+        },
+        "groups": true
       },
       "sections": true,
       "section": {
@@ -57,8 +73,41 @@
         "meter": {
           "min": -90,
           "max": 18
+        },
+        "kind": true,
+        "linked": true,
+        "width": true,
+        "to": {
+          "level": {
+            "min": -90,
+            "max": 10
+          },
+          "taps": [
+            "input",
+            "pre-eq",
+            "post-eq",
+            "pre",
+            "post"
+          ]
+        },
+        "groups": true
+      },
+      "taps": [
+        "input",
+        "pre-eq",
+        "post-eq",
+        "pre",
+        "post",
+        "group"
+      ],
+      "to": {
+        "level": {
+          "min": -90,
+          "max": 10
         }
-      }
+      },
+      "groups": true,
+      "linked": true
     }
   },
   "permissions": {

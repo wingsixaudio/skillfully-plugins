@@ -5,7 +5,7 @@
 // arrives, so the tests can put a pretend board on the other end with no network at all. It uses nothing of
 // the program it runs in but timers, so it can be moved to another runtime as it is.
 
-import { type Arg, decode, encode } from "./osc.ts";
+import { type Arg, decode, encode, whole } from "./osc.ts";
 import type { CommandError, HealthStatus, Mode, Sets, Value, Values } from "./sdk.ts";
 import {
   ADDRESSES,
@@ -30,8 +30,10 @@ import {
   handOver,
   type Identity,
   identityIn,
+  linkedAs,
   MAIN_METER_SET,
   mainMetersIn,
+  maskWith,
   METER_SET,
   METER_SETS,
   meterRequest,
@@ -270,6 +272,11 @@ export class X32 {
       const tied = tiedIn(args);
       if (tied === true) this.#tied.add(pairId(pair.of, pair.first));
       else if (tied === false) this.#tied.delete(pairId(pair.of, pair.first));
+      // The hub is told which strip each of the two is tied to, so that a screen or a rule can treat the
+      // pair as one thing.
+      if (tied !== undefined) {
+        for (const [key, value] of Object.entries(linkedAs(pair, tied))) this.#keep(key, value as Value);
+      }
       return;
     }
     const preamp = preampAt(address);
@@ -512,7 +519,11 @@ export class X32 {
     if (!place) return { code: "unknown_key", message: `${key} does not exist on this board` };
     if (!place.writable) return { code: "read_only", message: "This cannot be set from here." };
     const within = range(place);
-    if (!within) {
+    if (place.kind === "tap") {
+      if (typeof wanted !== "string" || !place.words!.includes(wanted)) {
+        return { code: "invalid", message: `This is one of: ${place.words!.join(", ")}.` };
+      }
+    } else if (!within) {
       if (typeof wanted !== "boolean") return { code: "invalid", message: "This must be true or false." };
     } else if (typeof wanted !== "number" || !Number.isFinite(wanted)) {
       return { code: "invalid", message: "This must be a number." };
@@ -526,35 +537,49 @@ export class X32 {
    * The second of a tied pair, after the first has been set. It is looked at first. Where the board has
    * moved it with the first, to within a step of what was wanted, that is the answer and nothing is sent.
    */
-  async #setSecond(key: string, wanted: Value): Promise<number | boolean | CommandError> {
+  async #setSecond(key: string, wanted: Value): Promise<number | boolean | string | CommandError> {
     const place = this.#settable(key, wanted);
     if (!("address" in place)) return place;
     const args = await this.ask(place.address);
     const held = args &&
       this.#take(place, valueIn(place, args), args.map((a) => a.type).join("") || "nothing");
     if (
-      (typeof held === "number" || typeof held === "boolean") && near(place, held, wanted as number | boolean)
+      held !== undefined && !Array.isArray(held) && near(place, held, wanted as number | boolean | string)
     ) {
-      return held;
+      return held as number | boolean | string;
     }
     return this.#setOne(key, wanted);
   }
 
-  async #setOne(key: string, wanted: Value): Promise<number | boolean | CommandError> {
+  async #setOne(key: string, wanted: Value): Promise<number | boolean | string | CommandError> {
     const place = this.#settable(key, wanted);
     if (!("address" in place)) return place;
     // An answer already on its way would be to the old value. Let it land first.
     await this.#waiting.get(place.address)?.promise;
-    this.#send(place.address, toSet(place, wanted as number | boolean));
-    // The board does not answer a set. Ask what it holds now, and report that.
-    const read = async (): Promise<number | boolean | CommandError> => {
+    // The board does not answer a set. Ask what it holds now, and report that. One answer says what every
+    // value kept at that address is.
+    const read = async (): Promise<number | boolean | string | CommandError> => {
       const args = await this.ask(place.address);
       if (!args) return NO_ANSWER;
-      const v = this.#take(place, valueIn(place, args), args.map((a) => a.type).join("") || "nothing");
-      return typeof v === "number" || typeof v === "boolean" ? v : NOT_UNDERSTOOD;
+      const sent = args.map((a) => a.type).join("") || "nothing";
+      let v: Value | undefined;
+      for (const p of placesAt(place.address)) {
+        const took = this.#take(p, valueIn(p, args), sent);
+        if (p === place) v = took;
+      }
+      return v === undefined || Array.isArray(v) ? NOT_UNDERSTOOD : v as number | boolean | string;
     };
+    if (place.kind === "bit") {
+      // Which DCAs a strip is in is one number for all eight. It is asked for first, so that the number
+      // sent changes this one and leaves the others as the board has them now, not as they were once read.
+      const now = await read();
+      if (typeof now === "object") return now;
+      this.#send(place.address, [whole(maskWith(place, wanted === true, (k) => this.#held.get(k)))]);
+    } else {
+      this.#send(place.address, toSet(place, wanted as number | boolean | string));
+    }
     let back = await read();
-    if (typeof back !== "object" && back !== expected(place, wanted as number | boolean)) {
+    if (typeof back !== "object" && back !== expected(place, wanted as number | boolean | string)) {
       // This may be a late answer from before the set. Asking once more settles it.
       const again = await read();
       if (typeof again !== "object") back = again;

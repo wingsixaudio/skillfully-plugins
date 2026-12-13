@@ -1,0 +1,127 @@
+{
+  "notes": [
+    {
+      "key": "console/input/*/bus/*/tap",
+      "description": "The board keeps this once for each pair of buses, 1 with 2, 3 with 4 and so on: setting it for one bus of a pair sets it for the other. Here input is the board's IN/LC, taken after the channel's low cut, and with group the input goes to the bus as it would to a subgroup."
+    },
+    {
+      "key": "console/input/*/bus/*/pan",
+      "description": "The board keeps one pan for each pair of buses, 1 with 2, 3 with 4 and so on. Both buses of a pair say the same, and setting either sets both."
+    },
+    {
+      "key": "console/*/*/to/mtx/*/tap",
+      "description": "The board keeps this once for each pair of matrices, 1 with 2, 3 with 4 and 5 with 6: setting it for one sets it for the other."
+    },
+    {
+      "key": "console/section/main/*/to/mtx/*/tap",
+      "description": "The board keeps this once for each pair of matrices, 1 with 2, 3 with 4 and 5 with 6: setting it for one sets it for the other."
+    },
+    {
+      "key": "console/input/*/to/main/st/on",
+      "description": "Whether the input goes to the stereo main. How much of it goes there is its own fader."
+    },
+    {
+      "key": "console/bus/*/to/main/st/on",
+      "description": "Whether the bus goes to the stereo main. How much of it goes there is the bus's own fader."
+    },
+    {
+      "key": "console/*/*/to/main/m/level",
+      "description": "How much goes to the mono main. It has a level of its own, apart from the fader."
+    },
+    {
+      "key": "console/input/*/linked",
+      "description": "Tied on the board as a stereo pair with the input beside it, an odd one with the one after it. The board then moves some of what the two have together, by its own settings, such as fader and mute. This driver does not tie or untie a pair."
+    },
+    {
+      "key": "console/bus/*/linked",
+      "description": "Tied on the board as a stereo pair with the bus beside it. The board then moves some of what the two have together. This driver does not tie or untie a pair."
+    },
+    {
+      "key": "console/section/mtx/*/linked",
+      "description": "Tied on the board as a stereo pair with the matrix beside it. This driver does not tie or untie a pair."
+    },
+    {
+      "key": "console/section/mutegroup/*/mute",
+      "description": "Mutes everything that has been put in this mute group, for as long as it is on."
+    },
+    {
+      "key": "console/input/*/preamp/gain",
+      "description": "The gain of the preamp that feeds the input. When two inputs are fed by the same preamp they share it: setting it for one changes it for the other. Only an input fed from a socket with a preamp has one."
+    },
+    {
+      "key": "console/*/*/own/delay/settings",
+      "title": "Delay",
+      "description": "One line of two, in order: whether the channel is delayed (ON or OFF), and by how long in ms (0.3 to 500)."
+    },
+    {
+      "key": "console/*/*/own/preamp/settings",
+      "title": "Trim and low cut",
+      "description": "One line, in order: a digital trim in dB (-18 to 18), polarity invert (ON or OFF), low cut on (ON or OFF), its slope in dB for each octave (12, 18 or 24), and its frequency in Hz (20 to 400). An aux input has only the first two. This is not the preamp's analog gain, which is preamp/gain."
+    },
+    {
+      "key": "console/*/*/own/gate/settings",
+      "title": "Gate",
+      "description": "One line of eight, in order: on (ON or OFF), mode (EXP2, EXP3, EXP4, GATE or DUCK), threshold in dB (-80 to 0), range in dB (3 to 60), attack in ms (0 to 120), hold in ms (0.02 to 2000), release in ms (5 to 4000), then its key source, a number: 0 is none, 1 to 32 a channel, and above that an aux input, USB, an effect or a bus."
+    },
+    {
+      "key": "console/*/*/own/gate/filter",
+      "title": "Gate side-chain filter",
+      "description": "One line of three, in order: whether the side-chain filter is on (ON or OFF), its shape (LC6, LC12, HC6, HC12, or a Q of 1.0, 2.0, 3.0, 5.0 or 10.0), and its frequency in Hz (20 to 20000)."
+    },
+    {
+      "key": "console/*/*/own/dyn/settings",
+      "title": "Compressor",
+      "description": "One line of fifteen, in order: on (ON or OFF), mode (COMP or EXP), detection (PEAK or RMS), envelope (LIN or LOG), threshold in dB (-60 to 0), ratio (1.1 to 100), knee (0 to 5), make-up gain in dB (0 to 24), attack in ms (0 to 120), hold in ms (0.02 to 2000), release in ms (5 to 4000), whether it sits before or after the EQ (PRE or POST), its key source as a number, mix in % (0 to 100), and auto (ON or OFF)."
+    },
+    {
+      "key": "console/*/*/own/dyn/filter",
+      "title": "Compressor side-chain filter",
+      "description": "One line of three, in order: whether the side-chain filter is on (ON or OFF), its shape (LC6, LC12, HC6, HC12, or a Q of 1.0, 2.0, 3.0, 5.0 or 10.0), and its frequency in Hz (20 to 20000)."
+    },
+    {
+      "key": "console/*/*/own/insert/settings",
+      "title": "Insert",
+      "description": "One line of three, in order: on (ON or OFF), where it sits (PRE or POST), and what is inserted (OFF, one side of an effect slot such as FX1L, or AUX1 to AUX6)."
+    },
+    {
+      "key": "console/*/*/own/eq/settings",
+      "title": "EQ on",
+      "description": "Whether the strip's EQ is in: ON or OFF. Each band is a line of its own beside it."
+    },
+    {
+      "key": "console/*/*/own/eq/*",
+      "title": "EQ band",
+      "description": "One line of four, in order: the band's shape (LCut, LShv, PEQ, VEQ, HShv or HCut), its frequency in Hz (20 to 20000), its gain in dB (-15 to 15, written with its sign), and its Q (10 is narrowest, 0.3 widest). A channel has four bands. A bus, a main and a matrix have six."
+    },
+    {
+      "key": "console/*/*/own/automix/settings",
+      "title": "Automix",
+      "description": "One line of two, in order: which of the board's automix groups the channel is in, or OFF, and its weight in dB."
+    },
+    {
+      "key": "console/section/*/*/dyn/settings",
+      "title": "Compressor",
+      "description": "One line of fifteen, in order: on (ON or OFF), mode (COMP or EXP), detection (PEAK or RMS), envelope (LIN or LOG), threshold in dB (-60 to 0), ratio (1.1 to 100), knee (0 to 5), make-up gain in dB (0 to 24), attack in ms (0 to 120), hold in ms (0.02 to 2000), release in ms (5 to 4000), whether it sits before or after the EQ (PRE or POST), its key source as a number, mix in % (0 to 100), and auto (ON or OFF)."
+    },
+    {
+      "key": "console/section/*/*/dyn/filter",
+      "title": "Compressor side-chain filter",
+      "description": "One line of three, in order: whether the side-chain filter is on (ON or OFF), its shape (LC6, LC12, HC6, HC12, or a Q of 1.0, 2.0, 3.0, 5.0 or 10.0), and its frequency in Hz (20 to 20000)."
+    },
+    {
+      "key": "console/section/*/*/insert/settings",
+      "title": "Insert",
+      "description": "One line of three, in order: on (ON or OFF), where it sits (PRE or POST), and what is inserted (OFF, one side of an effect slot such as FX1L, or AUX1 to AUX6)."
+    },
+    {
+      "key": "console/section/*/*/eq/settings",
+      "title": "EQ on",
+      "description": "Whether the strip's EQ is in: ON or OFF. Each band is a line of its own beside it."
+    },
+    {
+      "key": "console/section/*/*/eq/*",
+      "title": "EQ band",
+      "description": "One line of four, in order: the band's shape (LCut, LShv, PEQ, VEQ, HShv or HCut), its frequency in Hz (20 to 20000), its gain in dB (-15 to 15, written with its sign), and its Q (10 is narrowest, 0.3 widest). A channel has four bands. A bus, a main and a matrix have six."
+    }
+  ]
+}

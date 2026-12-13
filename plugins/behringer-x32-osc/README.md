@@ -64,6 +64,40 @@ These are neither inputs nor buses. The hub has one place for whatever a board h
 Reading the whole board is about 3,100 questions: who is there, one for each value above, one for each group
 of the board's own settings, up to three for each input's preamp, and one for each pair that can be tied.
 
+## How the board is routed
+
+What goes where on the board, and what is in which group, is read and set under names every board shares:
+
+| On the board                                       | On the hub                                                                              |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `mix/<odd bus>/type`                               | `console/input/<n>/bus/<b>/tap`: `input`, `pre-eq`, `post-eq`, `pre`, `post` or `group` |
+| `mix/st`                                           | `…/to/main/st/on`, for an input and a bus                                               |
+| `mix/mono`, `mix/mlevel`                           | `…/to/main/m/on` and `level`                                                            |
+| a bus's and a main's `mix/<m>/on`, `level`, `type` | `…/to/mtx/<m>/on`, `level`, `tap`                                                       |
+| `grp/dca`, `grp/mute`                              | `…/in/dca/<1 to 8>` and `…/in/mutegroup/<1 to 6>`, each true or false                   |
+| `/config/mute/<n>`                                 | `console/section/mutegroup/<n>/mute`                                                    |
+| `/config/chlink/1-2` and the like                  | `…/linked`: the strip it is tied to, or 0 for none                                      |
+
+The board numbers the places a send can be taken from, IN/LC, <-EQ, EQ->, PRE, POST and GRP, and the hub has a
+word for each. It keeps one for each pair of buses, so setting it for bus 5 sets it for bus 6.
+
+**Which DCAs a strip is in is one number on the board, with a bit for each DCA.** To change one, the driver
+first asks the board what the number is now, changes the one bit, and sends the number back. If the board does
+not answer, nothing is sent. So putting a channel in DCA 3 never takes it out of another DCA, including one
+someone put it in at the board a moment ago.
+
+Each main, matrix, DCA and mute group says what kind of thing it is (`kind`: `main`, `matrix`, `group` or
+`mute-group`), so nothing has to know this board's names to find them. The stereo main says it is stereo and
+the mono main that it is mono.
+
+## What the driver says about the board
+
+The driver ships notes, in `notes.json`, that a hub gives to its agent as what this driver's author says about
+the board. They say what the board does that a name does not: that a tap and a pan are kept once for a pair of
+buses, that inputs fed by one preamp share its gain, and what is in each line of the board's own settings, in
+order, with its range. A gate's line, for one: on, mode, threshold, range, attack, hold, release, key source.
+They are information, and the hub never treats them as an instruction.
+
 ## Finding the board
 
 A board does not have to be found by reading its address off its screen. Once this driver is allowed to look,
@@ -197,10 +231,9 @@ as one fader. On a board with motor faders the two looked like they were fightin
 
 ## What it does not read yet
 
-- The effects and the mute groups.
-- Where the stereo main is panned, what a bus or a main sends to each matrix, and a DCA's color and icon.
-- Whether a send is taken before or after the fader, and the other settings kept in the same groups as a fader
-  or a send.
+- The effects.
+- Where the stereo main is panned, how what goes to a pair of matrices is panned, and a DCA's color and icon.
+- The other settings kept in the same groups as a fader or a send.
 - Gate and compressor gain reduction, and the board's spectrum analyzer.
 - Routing, and the board's own configuration.
 
@@ -262,10 +295,12 @@ The driver is still tested both ways.
   and told this driver so unasked. Both came back to the same level every time.
 - A preamp's gain has been set from a screen, and the board held what was asked for.
 
-Not yet tried on a real board: setting a group of the board's own settings, and everything versions 0.5.0 and
+Not yet tried on a real board: setting a group of the board's own settings, everything versions 0.5.0 and
 0.6.0 add, which is the mains, the matrices, the DCAs, their groups, and the meters of the mains and the
-matrices. If a real board does not answer for one of them, the device's status says how many answers are
-missing and the log names them. A set of meters a real board does not send is simply not shown.
+matrices, and everything 0.7.0 adds: where sends are taken, what goes to the mains and matrices, DCAs and mute
+groups and what is in them, and which strips are tied. If a real board does not answer for one of them, the
+device's status says how many answers are missing and the log names them. A set of meters a real board does
+not send is simply not shown.
 
 His stand-in is not a board either. It sends meters that do not move, and it has no sockets to patch, so how a
 real board's meters read and what it says when an input is patched to another source are still to be seen.

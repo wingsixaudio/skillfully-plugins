@@ -19,6 +19,8 @@ type Held =
   | { kind: "i"; value: number }
   /** A whole number that is not a switch, such as which preamp feeds an input. The board decides it. */
   | { kind: "n"; value: number }
+  /** A whole number from 0 up to a most: one of a few choices, or a bit for each of several things. */
+  | { kind: "e"; value: number; max: number }
   /** A position from 0 to 1, kept in a fixed number of steps. */
   | { kind: "f"; value: number; steps: number };
 
@@ -93,6 +95,38 @@ export class PretendX32 {
       this.tree.set(`/dca/${n}/on`, { kind: "i", value: 1 });
       this.tree.set(`/dca/${n}/fader`, { kind: "f", value: 0, steps: 1024 });
     }
+    // Where each thing goes, and which groups it is in. An input and a bus go to the stereo main with a
+    // switch and to the mono one with a switch and a level. A bus and a main go to each matrix with a
+    // switch and a level. Where a send is taken is a number, kept for each pair at the odd one: an input's
+    // send is one of six, starting before the fader here, and what goes to a matrix one of five, starting
+    // after it. Which DCAs and which mute groups a strip is in is a number with a bit for each.
+    const routed = (at: string, mains: boolean, matrices: boolean) => {
+      if (mains) {
+        this.tree.set(`${at}/mix/st`, { kind: "i", value: 1 });
+        this.tree.set(`${at}/mix/mono`, { kind: "i", value: 0 });
+        this.tree.set(`${at}/mix/mlevel`, { kind: "f", value: 0, steps: 161 });
+      }
+      for (let m = 1; matrices && m <= 6; m++) {
+        this.tree.set(`${at}/mix/${two(m)}/on`, { kind: "i", value: 0 });
+        this.tree.set(`${at}/mix/${two(m)}/level`, { kind: "f", value: 0, steps: 161 });
+        if (m % 2 === 1) this.tree.set(`${at}/mix/${two(m)}/type`, { kind: "e", value: 4, max: 4 });
+      }
+      this.tree.set(`${at}/grp/dca`, { kind: "e", value: 0, max: 255 });
+      this.tree.set(`${at}/grp/mute`, { kind: "e", value: 0, max: 63 });
+    };
+    for (const [kind, count] of [["ch", 32], ["auxin", 8], ["fxrtn", 8]] as const) {
+      for (let n = 1; n <= count; n++) {
+        routed(`/${kind}/${two(n)}`, true, false);
+        for (let b = 1; b <= 16; b += 2) {
+          this.tree.set(`/${kind}/${two(n)}/mix/${two(b)}/type`, { kind: "e", value: 3, max: 5 });
+        }
+      }
+    }
+    for (let n = 1; n <= 16; n++) routed(`/bus/${two(n)}`, true, true);
+    for (const which of ["st", "m"]) routed(`/main/${which}`, false, true);
+    for (let n = 1; n <= 6; n++) routed(`/mtx/${two(n)}`, false, false);
+    // Six mute groups, each a switch.
+    for (let n = 1; n <= 6; n++) this.tree.set(`/config/mute/${n}`, { kind: "i", value: 0 });
     // Whether each pair of neighbours is tied as a stereo pair. None is, to begin with.
     for (const [kind, count] of [["ch", 32], ["aux", 8], ["fx", 8], ["bus", 16], ["mtx", 6]] as const) {
       for (let n = 1; n < count; n += 2) {
@@ -148,7 +182,7 @@ export class PretendX32 {
   #said(address: string, h: Held): Uint8Array {
     const one: Arg = h.kind === "s"
       ? text(h.value)
-      : h.kind === "i" || h.kind === "n"
+      : h.kind === "i" || h.kind === "n" || h.kind === "e"
       ? whole(h.value)
       : decimal(h.value);
     return encode(address, [one]);
@@ -166,6 +200,13 @@ export class PretendX32 {
     if (h.kind === "n") return false;
     if (h.kind === "i") {
       h.value = arg.value >= 0.5 ? 1 : 0;
+      return true;
+    }
+    // One of a few choices, or a number with a bit for each of several things. What the board does with a
+    // number past the most is not in the document. This one will not take it.
+    if (h.kind === "e") {
+      if (!Number.isInteger(arg.value) || arg.value < 0 || arg.value > h.max) return false;
+      h.value = arg.value;
       return true;
     }
     // The board keeps a position inside its range, at the nearest of its steps.
@@ -313,7 +354,11 @@ export class PretendX32 {
   move(address: string, value: number | string): void {
     const h = this.tree.get(address);
     if (!h) throw new Error(`the pretend board has no ${address}`);
-    const arg = typeof value === "string" ? text(value) : h.kind === "i" ? whole(value) : decimal(value);
+    const arg = typeof value === "string"
+      ? text(value)
+      : h.kind === "i" || h.kind === "e"
+      ? whole(value)
+      : decimal(value);
     if (!this.#put(h, arg)) throw new Error(`${address} cannot be ${value}`);
     this.#tell(address, h);
     this.#together(address, h);
