@@ -5,7 +5,8 @@
   "tasks": {
     "test": "deno test --ignore='plugins/**/*_hub_test.ts' plugins/",
     "test-hub": "deno test --config .platform/deno.json --allow-net=127.0.0.1 --allow-read --allow-write --allow-run --allow-env plugins/*/*_hub_test.ts",
-    "test-tools": "deno test --allow-read --allow-write --allow-env --allow-run=node,git tools/"
+    "test-tools": "deno test --allow-read --allow-write --allow-env --allow-run=node,git tools/",
+    "test-browser": "tools/browser.sh"
   },
   "fmt": {
     "lineWidth": 110

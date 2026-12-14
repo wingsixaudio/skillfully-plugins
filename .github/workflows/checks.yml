@@ -116,9 +116,42 @@ jobs:
           path: findings/${{ matrix.id }}.json
           if-no-files-found: ignore
 
+  # A screen's page, in a real browser, against a real hub: each plugin's own story, written with the
+  # platform's browser kit. Both engines, because a phone on a stage is as likely to be Safari as Chrome.
+  browser:
+    name: Plugins in a real browser (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the browser
+        run: |
+          pip install --quiet playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Fetch what the hub needs before it starts
+        run: deno cache --config .platform/deno.json .platform/core/main.ts
+      - name: Each plugin's story, as a person at a desk and at a phone meets it
+        run: |
+          mkdir -p shots
+          tools/browser.sh ${{ matrix.browser }} shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pages-${{ matrix.browser }}
+          path: shots
+          if-no-files-found: ignore
+
   checks:
     name: checks
-    needs: [plan, entry]
+    needs: [plan, entry, browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -127,6 +160,11 @@ jobs:
         if: needs.plan.result != 'success'
         run: |
           echo "The first step failed, so nothing was built. Its log says why."
+          exit 1
+      - name: Every plugin's story in a real browser has to pass
+        if: needs.browser.result != 'success'
+        run: |
+          echo "A plugin's browser test did not pass. Its job's log says which check, and its pictures are kept with the run."
           exit 1
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

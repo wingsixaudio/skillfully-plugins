@@ -751,10 +751,10 @@ export function tarOf(files: PackFile[]): Uint8Array {
 
 /**
  * Whether a file in a plugin's folder goes in its package, by its path inside the folder. Its tests do not,
- * and nothing hidden does. A plugin is what a hub is given, so this is also what "the plugin changed" means.
+ * in whatever language they are written (`_test.ts`, `_test.py`), and nothing hidden does. A plugin is what a hub is given, so this is also what "the plugin changed" means.
  */
 export const packaged = (path: string): boolean =>
-  !/_test\.ts$/.test(path) && !path.split("/").some((part) => part.startsWith("."));
+  !/_test\.[a-z]+$/.test(path) && !path.split("/").some((part) => part.startsWith("."));
 
 /** The plugins a change touches in what a hub would be given, by id, from the paths that changed. */
 export function pluginsChanged(paths: string[]): string[] {
@@ -813,7 +813,7 @@ export async function pluginCommits(root: string): Promise<Record<string, string
       "--format=%H",
       "--",
       `plugins/${id}`,
-      `:(exclude,glob)plugins/${id}/**/*_test.ts`,
+      `:(exclude,glob)plugins/${id}/**/*_test.*`,
       `:(exclude,glob)plugins/${id}/**/.*`,
     ], root);
     const commit = log.out.trim();

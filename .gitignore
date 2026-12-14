@@ -6,3 +6,5 @@ store-signing-key.txt
 upload/
 plan/
 findings/
+# What Python leaves beside a module it has run.
+__pycache__/

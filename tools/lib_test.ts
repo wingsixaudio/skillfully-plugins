@@ -324,7 +324,14 @@ Deno.test("a plugin is what a hub is given: its tests and hidden files are not p
     assert(packaged(path), path);
   }
   for (
-    const path of ["wall_test.ts", "wall_hub_test.ts", "parts/draw_test.ts", ".notes", "parts/.cache/a.js"]
+    const path of [
+      "wall_test.ts",
+      "wall_hub_test.ts",
+      "wall_browser_test.py",
+      "parts/draw_test.ts",
+      ".notes",
+      "parts/.cache/a.js",
+    ]
   ) {
     assert(!packaged(path), path);
   }
@@ -389,6 +396,7 @@ Deno.test("a plugin is known by the change that last touched what goes in its pa
     await write("plugins/wall/wall_test.ts", "a test");
     await write("plugins/wall/wall_hub_test.ts", "a test with a hub");
     await write("plugins/wall/parts/draw_test.ts", "a deeper test");
+    await write("plugins/wall/wall_browser_test.py", "a test in a browser");
     await write("plugins/wall/.notes", "hidden");
     await commit("tests for the wall");
     assertEquals(await pluginCommits(root), { floor: first, wall: first });
