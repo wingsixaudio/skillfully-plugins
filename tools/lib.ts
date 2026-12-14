@@ -326,6 +326,21 @@ export async function run(
   return { ok: r.success, out: text.trim().slice(-1500) };
 }
 
+/**
+ * Run a command for what it prints, all of it. `run` keeps only the end of what was said, which is right for
+ * a build's last words and wrong for a list that something is decided from.
+ */
+export async function printed(
+  cmd: string,
+  args: string[],
+  cwd: string,
+): Promise<{ ok: boolean; out: string }> {
+  const r = await new Deno.Command(cmd, { args, cwd, stdout: "piped", stderr: "piped" }).output().catch(() =>
+    null
+  );
+  return { ok: !!r?.success, out: r ? new TextDecoder().decode(r.stdout) : "" };
+}
+
 /** Licenses a bundled library may carry. Each allows copies to be passed on if its notice goes with them. */
 const BUNDLED_OK = [...LICENSES, "0BSD", "Unlicense", "CC0-1.0", "BlueOak-1.0.0", "BSL-1.0"];
 
@@ -734,6 +749,82 @@ export function tarOf(files: PackFile[]): Uint8Array {
   return out;
 }
 
+/**
+ * Whether a file in a plugin's folder goes in its package, by its path inside the folder. Its tests do not,
+ * and nothing hidden does. A plugin is what a hub is given, so this is also what "the plugin changed" means.
+ */
+export const packaged = (path: string): boolean =>
+  !/_test\.ts$/.test(path) && !path.split("/").some((part) => part.startsWith("."));
+
+/** The plugins a change touches in what a hub would be given, by id, from the paths that changed. */
+export function pluginsChanged(paths: string[]): string[] {
+  const ids = new Set<string>();
+  for (const path of paths) {
+    const m = /^plugins\/([^/]+)\/(.+)$/.exec(path);
+    if (m && packaged(m[2])) ids.add(m[1]);
+  }
+  return [...ids].sort();
+}
+
+/** Which of two versions is later: above zero when the first is. Numbers are compared as numbers. */
+export function versionOrder(a: string, b: string): number {
+  const parts = (v: string) => v.split(/[-+]/)[0].split(".").map((n) => Number(n) || 0);
+  const x = parts(a), y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/**
+ * Why a change to a plugin cannot be published as it is, or null. A hub shows a person which version they
+ * have and which the store has. Two different packages under one version would read as "nothing changed"
+ * and then be offered as an update, so what a hub is given never changes without the version going up.
+ * `was` is the version before the change (none for a plugin that is new), `now` the one after (none for one
+ * that is taken out).
+ */
+export function versionProblem(id: string, was: string | undefined, now: string | undefined): string | null {
+  if (was === undefined || now === undefined) return null;
+  if (versionOrder(now, was) > 0) return null;
+  return `plugins/${id}: what a hub is given changed and its version is still ${now}${
+    now === was ? "" : `, which is not later than ${was}`
+  }. Raise "version" in its plugin.json. A change to its tests alone needs none.`;
+}
+
+/**
+ * The change each plugin here is known by: the last one that changed what goes in its package. A change to
+ * its tests alone is not one, so it publishes nothing and no hub is offered an update that is the same.
+ */
+export async function pluginCommits(root: string): Promise<Record<string, string>> {
+  const known: Record<string, string> = {};
+  const ids: string[] = [];
+  for await (const e of Deno.readDir(`${root}/plugins`)) {
+    if (
+      e.isDirectory && await Deno.stat(`${root}/plugins/${e.name}/plugin.json`).then(() => true, () => false)
+    ) {
+      ids.push(e.name);
+    }
+  }
+  for (const id of ids.sort()) {
+    const log = await run("git", [
+      "log",
+      "-1",
+      "--format=%H",
+      "--",
+      `plugins/${id}`,
+      `:(exclude,glob)plugins/${id}/**/*_test.ts`,
+      `:(exclude,glob)plugins/${id}/**/.*`,
+    ], root);
+    const commit = log.out.trim();
+    if (!log.ok || !/^[0-9a-f]{40}$/.test(commit)) {
+      throw new Error(`plugins/${id} has no change to be known by: ${log.out.trim().slice(0, 200)}`);
+    }
+    known[id] = commit;
+  }
+  return known;
+}
+
 /** The files of one plugin folder that go in its package: everything but its tests and hidden files. */
 export async function pluginFiles(dir: string, under = ""): Promise<PackFile[]> {
   const found: PackFile[] = [];
@@ -743,7 +834,7 @@ export async function pluginFiles(dir: string, under = ""): Promise<PackFile[]> 
     const path = under ? `${under}/${e.name}` : e.name;
     if (e.name.startsWith(".") || e.isSymlink) continue;
     if (e.isDirectory) found.push(...await pluginFiles(dir, path));
-    else if (!/_test\.ts$/.test(e.name)) found.push({ path, data: await Deno.readFile(`${dir}/${path}`) });
+    else if (packaged(path)) found.push({ path, data: await Deno.readFile(`${dir}/${path}`) });
   }
   return found;
 }

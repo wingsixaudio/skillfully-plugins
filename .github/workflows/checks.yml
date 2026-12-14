@@ -45,7 +45,7 @@ jobs:
       - name: Formatting
         run: deno fmt --check
       - name: The store's own tools do what they say
-        run: deno test --allow-read --allow-write --allow-env --allow-run=node tools/
+        run: deno task test-tools
       - name: Plugins written for Skillfully are ones the hub would accept
         run: |
           if compgen -G "plugins/*/plugin.json" > /dev/null; then
@@ -55,12 +55,21 @@ jobs:
             echo "No plugins yet."
           fi
       # A plugin's tests are run with no permissions at all: no network, no files, no environment.
-      - name: Each plugin's own tests pass
+      - name: Each plugin's own tests pass, with no permissions at all
         run: |
           if compgen -G "plugins/*/*_test.ts" > /dev/null; then
-            deno test plugins/
+            deno task test
           else
             echo "No plugin tests yet."
+          fi
+      - name: Fetch what a hub needs before a test starts one
+        run: deno cache --config .platform/deno.json .platform/testkit/mod.ts .platform/core/main.ts
+      - name: Each plugin's tests against a real hub pass
+        run: |
+          if compgen -G "plugins/*/*_hub_test.ts" > /dev/null; then
+            deno task test-hub
+          else
+            echo "No plugin is tested against a hub yet."
           fi
       - name: Hold every entry to the rules, and list the ones to build
         id: plan

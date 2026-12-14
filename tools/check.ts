@@ -18,10 +18,13 @@ import {
   generalAdvice,
   licenseProblem,
   loadPlatform,
+  pluginsChanged,
+  printed,
   readEntries,
   ROOT,
   run,
   storeKeys,
+  versionProblem,
 } from "./lib.ts";
 
 const platform = await loadPlatform(arg("platform", ".platform"));
@@ -233,7 +236,9 @@ function written(f: Finding): string[] {
 async function planned(): Promise<{ ids: string[]; why: string }> {
   const sound = entries.filter((e) => !e.problems.length);
   if (Deno.args.includes("--all")) return { ids: sound.map((e) => e.entry.id), why: "every entry" };
-  const diff = await run("git", ["diff", "--name-only", `${arg("base")}...HEAD`], ROOT);
+  // Every path, however many: an entry or a plugin left off the end of a long list would go unchecked.
+  const diff = await printed("git", ["diff", "--name-only", `${arg("base")}...HEAD`], ROOT);
+  if (!diff.ok) throw new Error(`what changed since ${arg("base")} could not be read`);
   const changed = diff.out.split("\n").map((l) => l.trim()).filter(Boolean);
   // An entry this change touches that breaks the rules is the change being wrong, and is said so here.
   // Left out quietly, as an entry nobody touched is, it passed every check and then stopped the store
@@ -242,6 +247,25 @@ async function planned(): Promise<{ ids: string[]; why: string }> {
   if (broken.length) {
     throw new Error(broken.map((e) => `${e.file}: ${e.problems.join("; ")}`).join("\n"));
   }
+  // A plugin written for Skillfully whose package would change keeps no version it has been published
+  // under. Said here, on the change that forgot, and not found out when a hub is offered the same version.
+  const base = (await run("git", ["merge-base", arg("base"), "HEAD"], ROOT)).out.trim();
+  const stale: string[] = [];
+  for (const id of pluginsChanged(changed)) {
+    const versionAt = (text: string) => {
+      try {
+        const v = JSON.parse(text).version;
+        return typeof v === "string" ? v : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const before = await printed("git", ["show", `${base}:plugins/${id}/plugin.json`], ROOT);
+    const now = await Deno.readTextFile(`${ROOT}/plugins/${id}/plugin.json`).then(versionAt, () => undefined);
+    const problem = versionProblem(id, before.ok ? versionAt(before.out) : undefined, now);
+    if (problem) stale.push(problem);
+  }
+  if (stale.length) throw new Error(stale.join("\n"));
   const mine = sound.filter((e) => changed.includes(e.file)).map((e) => e.entry.id);
   // A change to the tools, the rules or the platform version could change the answer for any entry. Building
   // every entry again would not scale, so a spread of them is built, along with whatever this change touches.
