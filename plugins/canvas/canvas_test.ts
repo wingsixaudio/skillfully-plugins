@@ -725,3 +725,26 @@ Deno.test("what stands beside a value is the name, label and meter of the neares
   assertEquals(C.beside("console/section/fx/1/par/time", has), null);
   assertEquals(C.beside("console/input/7/fader", has), null);
 });
+
+Deno.test("a screen says a time in the words and the time zone of whoever is looking", () => {
+  const now = Date.parse("2026-11-28T20:36:00-06:00");
+  const chicago = { locale: "en-US", timeZone: "America/Chicago" };
+  // Within six days either way the day of the week is enough.
+  assertEquals(C.timeWords("2026-11-29T15:00:00Z", now, chicago), "Sun 9:00 AM");
+  assertEquals(C.timeWords("2026-11-28T02:36:10Z", now, chicago), "Fri 8:36 PM");
+  // Further off it is the date, and the year when that differs.
+  assertEquals(C.timeWords("2026-12-06T15:00:00Z", now, chicago), "Dec 6, 9:00 AM");
+  assertEquals(C.timeWords("2027-01-03T15:00:00Z", now, chicago), "Jan 3, 2027, 9:00 AM");
+  // The same moment, read somewhere else.
+  assertEquals(
+    C.timeWords("2026-11-29T15:00:00Z", now, { locale: "en-GB", timeZone: "Europe/London" }),
+    "Sun 15:00",
+  );
+  // The year is the one where the person is: late on New Year's Eve in Chicago is still this year there.
+  const eve = Date.parse("2026-12-20T12:00:00-06:00");
+  assertEquals(C.timeWords("2027-01-01T03:00:00Z", eve, chicago), "Dec 31, 9:00 PM");
+  // In full, for when someone asks.
+  assertEquals(C.timeInFull("2026-11-29T15:00:00Z", chicago), "Sunday, November 29, 2026 at 9:00:00 AM CST");
+  // What is not a time is given back as it came, and never guessed at.
+  assertEquals([C.timeWords("soon", now, chicago), C.timeInFull("soon", chicago)], ["soon", ""]);
+});
