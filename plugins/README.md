@@ -19,12 +19,15 @@ with a `plugin.json` at its top. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 | [`report-after-a-service`](report-after-a-service/) | A skill: teaches a hub's agent to write a short report of how a service went, from the log and the record of levels. It only reads.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | [`team`](team/)                                     | A screen: the people of a team, the parts they play and how each of their channels sounds, kept as profiles read from the board, queued in a lineup, previewed against the board, and put on it together, with undo. Comes with a new hub.                                                                                                                                                                                                                                                                                                                                                                                              |
 
-A plugin's tests live in its folder and are left out of its package. There are two kinds, and the checks run
-both:
+A plugin's tests live in its folder and are left out of its package. There are three kinds, and the checks run
+all of them:
 
 - `*_test.ts`: what the plugin works out. Run with no permissions at all, so they import nothing from a hub.
 - `*_hub_test.ts`: what a real hub does with it. Run with the platform, which starts a hub in the test with
-  the simulated devices. They are written with the platform's test kit and nothing else of it.
+  the simulated devices. They are written with the platform's test kit and nothing else of it. A screen that
+  talks to the hub's agent is tested this way with a pretend model, which the kit has.
+- `*_browser_test.py`: a screen's page in a real browser, against a real hub. A story in Python, written with
+  the platform's browser kit, run in Chromium and in WebKit.
 
 A plugin is what a hub is given. Changing anything that goes in its package needs a later `version` in its
 `plugin.json`, and the checks refuse a change that forgets. A change to its tests alone needs none, publishes

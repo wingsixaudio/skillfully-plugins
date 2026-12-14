@@ -115,6 +115,13 @@ anywhere else. What a reviewer reads a screen for:
   [`plugins/levels/levels_hub_test.ts`](plugins/levels/levels_hub_test.ts) is a short one to copy. Test here
   that someone with an ability gets what it promises, and that someone without it does not.
 
+- **The page itself is tested in a real browser.** A file named `*_browser_test.py` is a story written with
+  the platform's browser kit (`.platform/testkit/browser/kit.py`): it is handed a hub its superuser has just
+  claimed, and checks what a person would see and do, at a desk and at a phone.
+  [`plugins/team/team_browser_test.py`](plugins/team/team_browser_test.py) is a long one. Put here what only a
+  browser can show: that a control is where a thumb finds it, that the page fits, that what was tapped is what
+  changed.
+
 A plugin is what a hub is given. Change anything that goes in its package and its `version` has to go up, or
 the checks say so. Its tests are not in its package, so changing them alone needs no new version.
 
@@ -130,6 +137,7 @@ deno run --config .platform/deno.json --allow-read --allow-write --allow-run --a
 
 deno task test         # each plugin's own tests, with no permissions
 deno task test-hub     # each plugin's tests against a real hub
+deno task test-browser # each plugin's story in a real browser (needs Python and Playwright)
 deno task test-tools   # the store's own tools
 ```
 
