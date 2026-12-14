@@ -104,19 +104,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The whole history: a plugin is known by the commit that last changed its folder.
+          # The whole history: a plugin is known by the change that last touched what goes in its package.
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      - name: Which commit last changed each plugin written for Skillfully
+      - name: Which change each plugin written for Skillfully is known by
+        # The last one that changed what goes in its package. A change to its tests alone publishes nothing.
         run: |
-          echo "{}" > plugins.json
-          for manifest in plugins/*/plugin.json; do
-            [ -f "$manifest" ] || continue
-            id=$(basename "$(dirname "$manifest")")
-            commit=$(git log -1 --format=%H -- "plugins/$id")
-            jq --arg id "$id" --arg commit "$commit" '.[$id] = $commit' plugins.json > plugins.next
-            mv plugins.next plugins.json
-          done
+          deno run --allow-read --allow-run=git tools/known.ts > plugins.json
           cat plugins.json
       - uses: actions/download-artifact@v8
         with:

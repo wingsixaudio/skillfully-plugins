@@ -10,7 +10,12 @@ import {
   licenseInFiles,
   noticeFor,
   noticeInReadme,
+  packaged,
+  pluginCommits,
+  pluginsChanged,
   run,
+  versionOrder,
+  versionProblem,
   yarnStandIn,
 } from "./lib.ts";
 
@@ -306,5 +311,99 @@ Deno.test("a plugin written for Skillfully is packed the same way every time, wi
   }
   if (!why("MIT", ["main.ts", "docs/LICENSE"]).includes("does not carry its license text")) {
     throw new Error("the text has to be at the top of the folder");
+  }
+});
+
+const assert = (ok: unknown, what = "it did not hold") => {
+  if (!ok) throw new Error(String(what));
+};
+const assertEquals = (got: unknown, want: unknown) => eq(got, want, "it");
+
+Deno.test("a plugin is what a hub is given: its tests and hidden files are not part of it", () => {
+  for (const path of ["index.html", "plugin.json", "parts/draw.js", "README.md", "LICENSE", "test.ts"]) {
+    assert(packaged(path), path);
+  }
+  for (
+    const path of ["wall_test.ts", "wall_hub_test.ts", "parts/draw_test.ts", ".notes", "parts/.cache/a.js"]
+  ) {
+    assert(!packaged(path), path);
+  }
+  assertEquals(
+    pluginsChanged([
+      "plugins/wall/index.html",
+      "plugins/wall/wall_test.ts",
+      "plugins/floor/floor_hub_test.ts",
+      "plugins/README.md",
+      "modules/some-module.json",
+      "tools/lib.ts",
+      "plugins/door/parts/.hidden",
+      "plugins/roof/plugin.json",
+    ]),
+    ["roof", "wall"],
+  );
+});
+
+Deno.test("what a hub is given never changes without its version going up", () => {
+  // A new plugin, and one taken out, have nothing to compare.
+  assertEquals(versionProblem("wall", undefined, "1.0.0"), null);
+  assertEquals(versionProblem("wall", "1.0.0", undefined), null);
+  assertEquals(versionProblem("wall", "1.0.0", "1.0.1"), null);
+  assertEquals(versionProblem("wall", "0.9.9", "0.10.0"), null);
+  const same = versionProblem("wall", "1.2.0", "1.2.0")!;
+  assert(
+    same.includes("plugins/wall") && same.includes("still 1.2.0") && same.includes('Raise "version"'),
+    same,
+  );
+  assert(versionProblem("wall", "1.2.0", "1.1.9")!.includes("not later than 1.2.0"));
+  assert(versionOrder("0.10.0", "0.9.0") > 0 && versionOrder("2.0.0", "10.0.0") < 0);
+  assertEquals(versionOrder("1.0.0", "1.0.0"), 0);
+});
+
+Deno.test("a plugin is known by the change that last touched what goes in its package, not its tests", async () => {
+  const root = await Deno.makeTempDir({ prefix: "store-known-" });
+  const git = async (...args: string[]) => {
+    const r = await run("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args], root);
+    if (!r.ok) throw new Error(r.out);
+    return r.out.trim();
+  };
+  const write = async (path: string, text: string) => {
+    await Deno.mkdir(`${root}/${path}`.replace(/\/[^/]+$/, ""), { recursive: true });
+    await Deno.writeTextFile(`${root}/${path}`, text);
+  };
+  const commit = async (message: string) => {
+    await git("add", "-A");
+    await git("commit", "-q", "-m", message);
+    return await git("rev-parse", "HEAD");
+  };
+  try {
+    await git("init", "-q");
+    await write("plugins/wall/plugin.json", '{"version":"1.0.0"}');
+    await write("plugins/wall/index.html", "one");
+    await write("plugins/floor/plugin.json", '{"version":"1.0.0"}');
+    // A folder with no plugin.json is not a plugin.
+    await write("plugins/notes/README.md", "notes");
+    const first = await commit("two plugins");
+    assertEquals(await pluginCommits(root), { floor: first, wall: first });
+
+    // Tests alone, at the top of the folder and deeper, and a hidden file: the plugin is the one it was.
+    await write("plugins/wall/wall_test.ts", "a test");
+    await write("plugins/wall/wall_hub_test.ts", "a test with a hub");
+    await write("plugins/wall/parts/draw_test.ts", "a deeper test");
+    await write("plugins/wall/.notes", "hidden");
+    await commit("tests for the wall");
+    assertEquals(await pluginCommits(root), { floor: first, wall: first });
+
+    // A page changed: it is another package, known by this change. The other plugin is not touched.
+    await write("plugins/wall/index.html", "two");
+    await write("plugins/wall/wall_test.ts", "a test, changed with it");
+    const second = await commit("the wall says two");
+    assertEquals(await pluginCommits(root), { floor: first, wall: second });
+
+    // A file deeper in the folder counts like any other.
+    await write("plugins/floor/parts/draw.js", "draw");
+    const third = await commit("the floor draws");
+    assertEquals(await pluginCommits(root), { floor: third, wall: second });
+  } finally {
+    await Deno.remove(root, { recursive: true });
   }
 });

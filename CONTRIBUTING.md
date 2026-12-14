@@ -108,6 +108,15 @@ anywhere else. What a reviewer reads a screen for:
   test that script in `*_test.ts` files beside it. They run with no permissions, so they import nothing from a
   hub. [`plugins/canvas`](plugins/canvas/) and [`plugins/team`](plugins/team/) show the shape, with a
   `testing_test.ts` that holds what their tests check with.
+- **What a hub lets a person do with it is tested against a hub.** A file named `*_hub_test.ts` is run with
+  the platform. It imports the platform's test kit, `../../.platform/testkit/mod.ts`, and nothing else of the
+  platform: a hub started in the test with the simulated devices, roles made from your screen's own abilities,
+  people, and a phone that plays the hub's page with your screen open.
+  [`plugins/levels/levels_hub_test.ts`](plugins/levels/levels_hub_test.ts) is a short one to copy. Test here
+  that someone with an ability gets what it promises, and that someone without it does not.
+
+A plugin is what a hub is given. Change anything that goes in its package and its `version` has to go up, or
+the checks say so. Its tests are not in its package, so changing them alone needs no new version.
 
 ## Run the checks yourself
 
@@ -118,6 +127,10 @@ git clone https://github.com/wingsixaudio/skillfully .platform
 git -C .platform checkout "$(jq -r .ref platform.json)"
 deno run --config .platform/deno.json --allow-read --allow-write --allow-run --allow-net=127.0.0.1 --allow-env \
   tools/check.ts --platform=.platform --all
+
+deno task test         # each plugin's own tests, with no permissions
+deno task test-hub     # each plugin's tests against a real hub
+deno task test-tools   # the store's own tools
 ```
 
 ## What gets a pull request merged
