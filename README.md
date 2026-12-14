@@ -6,10 +6,10 @@ checked on a machine its author does not control, and runs sandboxed on the hub.
 
 ## What it offers today
 
-Drivers for a Behringer X32 or Midas M32, a Behringer WING and Planning Center Services, three skills for a
-hub's agent, and one screen: Levels, which shows how loud each thing was. [`plugins/`](plugins/) lists each
-with what it does and how far it has been tried on real equipment. A hub shows the same list on its own
-settings page.
+Drivers for a Behringer X32 or Midas M32, a Behringer WING and Planning Center Services, four skills for a
+hub's agent, and six screens: Canvas, Team, Controls, Ask and One fader, which a new hub comes with, and
+Levels, which shows how loud each thing was. [`plugins/`](plugins/) lists each with what it does and how far
+it has been tried on real equipment. A hub shows the same list on its own settings page.
 
 ## What is in here
 
