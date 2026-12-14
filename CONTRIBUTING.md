@@ -90,6 +90,20 @@ with a `name` and a `description`, and a `LICENSE`. Copy
 - **It asks for nothing else.** A skill is a way of doing the job its description names. One that tells an
   agent to do something a person did not ask for is declined.
 
+A screen is pages for a browser: a `plugin.json` of kind `screen`, its entry page and a `LICENSE`. See
+[`plugins/levels`](plugins/levels/). It runs in a frame that can reach only the hub, so it loads nothing from
+anywhere else. What a reviewer reads a screen for:
+
+- **`uses` is the least it needs.** A superuser reads that list before adding the screen. `read` where it only
+  shows things.
+- **Each ability says what it lets a person do**, in words someone giving it to a role can weigh. A newer
+  version that has an ability allow more is shown to every superuser as doing so, before it replaces theirs.
+- **It looks like the hub.** It loads the hub's colors (`/_hub/tokens.css`) and names no color of its own, so
+  it follows whichever theme a team chose.
+- **It works at phone width and at desk width.**
+- **Its folder holds only what a browser is served**, beside words to read and its tests. A hub refuses a
+  package with anything else in it.
+
 ## Run the checks yourself
 
 You need [Deno](https://deno.com), Node 22 and git.
