@@ -103,6 +103,11 @@ anywhere else. What a reviewer reads a screen for:
 - **It works at phone width and at desk width.**
 - **Its folder holds only what a browser is served**, beside words to read and its tests. A hub refuses a
   package with anything else in it.
+- **What it works out is tested without a browser.** Keep what a screen decides (what a document means, where
+  a piece goes, what a number is shown as) in a script the page loads, apart from the page that draws it, and
+  test that script in `*_test.ts` files beside it. They run with no permissions, so they import nothing from a
+  hub. [`plugins/canvas`](plugins/canvas/) and [`plugins/team`](plugins/team/) show the shape, with a
+  `testing_test.ts` that holds what their tests check with.
 
 ## Run the checks yourself
 

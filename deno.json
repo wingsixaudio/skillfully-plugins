@@ -1,4 +1,7 @@
 {
+  "imports": {
+    "ajv/": "npm:/ajv@8.17.1/"
+  },
   "fmt": {
     "lineWidth": 110
   }
