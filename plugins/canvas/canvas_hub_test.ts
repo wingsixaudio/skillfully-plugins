@@ -351,3 +351,9 @@ Deno.test("a list piece shows a list a device holds, and says which row to mark"
   assertEquals(C.describe("plan/people", defs, null).people, { id: "person", name: "name" });
   assertEquals(info.people, undefined);
 });
+
+Deno.test("a canvas knows which values hold a time from their definition alone", async () => {
+  const defs = { plan: (await definitions()).plan };
+  assertEquals(C.describe("plan/next/starts", defs, null).format, "date-time");
+  assertEquals(C.describe("plan/next/title", defs, null).format, undefined);
+});
