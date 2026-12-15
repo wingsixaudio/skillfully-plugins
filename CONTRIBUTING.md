@@ -120,7 +120,10 @@ anywhere else. What a reviewer reads a screen for:
   claimed, and checks what a person would see and do, at a desk and at a phone.
   [`plugins/team/team_browser_test.py`](plugins/team/team_browser_test.py) is a long one. Put here what only a
   browser can show: that a control is where a thumb finds it, that the page fits, that what was tapped is what
-  changed.
+  changed. The hub a story meets has the simulated devices and your plugin, and nothing else. A story that
+  needs more says so in one line near its top, as Canvas's does:
+  `# needs: --with-store --with-lamp --plugin=../one-fader` (a pretend store, a pretend lamp to add from it, a
+  pretend model for the agent with `--with-model`, or another plugin's folder).
 
 A plugin is what a hub is given. Change anything that goes in its package and its `version` has to go up, or
 the checks say so. Its tests are not in its package, so changing them alone needs no new version.
