@@ -5,7 +5,7 @@
   "description": "Denon Digital Recorder",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-denon-recorder",
-    "commit": "f730ec8d05471bcce40d60d000edddd53e5956ec"
+    "commit": "25741205523259a3d72baa564e7753bd01c97596"
   },
   "network": [],
   "tested": "starts",
