@@ -5,7 +5,7 @@
   "description": "Control Bosch HD Cameras and Video Switchers",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-bosch-hd-cameracontrol",
-    "commit": "05b16ed078b9810f174e12111607203a5a69b638"
+    "commit": "f07f7439c16c4fff55763564fb1b750e55ae7cf5"
   },
   "network": [],
   "tested": "starts",
