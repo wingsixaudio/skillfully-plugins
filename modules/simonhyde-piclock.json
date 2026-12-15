@@ -5,7 +5,7 @@
   "description": "Module for controlling Simon Hyde's PiClock",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-simonhyde-piclock",
-    "commit": "84f12a7540570cc7bcdd08a917a31a0587b0f610"
+    "commit": "98d0871665bf791c477008cedf6a40ed99737d4c"
   },
   "network": [],
   "tested": "starts",
