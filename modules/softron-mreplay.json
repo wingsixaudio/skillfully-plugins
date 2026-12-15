@@ -5,7 +5,7 @@
   "description": "Module to control M|Replay",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-softron-mreplay",
-    "commit": "be2fa4bc833cdc2cc6ee41b35ff6d8b1ccf8b61d"
+    "commit": "7117e45759a5e26127e6f369b0a386074b53c8e7"
   },
   "network": [],
   "tested": "starts",
