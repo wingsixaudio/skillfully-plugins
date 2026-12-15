@@ -5,7 +5,7 @@
   "description": "SnapAV Wattbox",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-snapav-wattbox",
-    "commit": "7203a0e83b91cb53442bacc9ae2cdb22e3a6f02f"
+    "commit": "f167ccf4d8f18a1d408891278e101cb881765038"
   },
   "network": [],
   "tested": "starts",
