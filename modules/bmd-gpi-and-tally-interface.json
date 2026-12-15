@@ -5,7 +5,7 @@
   "description": "Easy access to set GPI interfaces' event",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-bmd-gpi-and-tally-interface",
-    "commit": "693047a7382629fed9956c57cdd9b141d137d692"
+    "commit": "eb13b7b23be00046f7960fd95a30f473fad5970b"
   },
   "network": [],
   "tested": "starts",
