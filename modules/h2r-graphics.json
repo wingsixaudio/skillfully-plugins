@@ -5,7 +5,7 @@
   "description": "H2R Graphics module for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-h2r-graphics",
-    "commit": "a1794ab5a73595508ffa6bdbd8e137b52d6066d9"
+    "commit": "ce73133946d7eec054d1cdf53845a2d533bb2564"
   },
   "network": [],
   "tested": "starts",
