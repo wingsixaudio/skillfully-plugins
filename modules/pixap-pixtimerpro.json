@@ -5,7 +5,7 @@
   "description": "piXtimer Pro plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-pixap-pixtimerpro",
-    "commit": "5a269e55fa928b28cec068e2913d4d537bc5525a"
+    "commit": "5e629bf30e4f95bc98d03370e1682cebc4e4e79f"
   },
   "network": [],
   "tested": "starts",
