@@ -5,7 +5,7 @@
   "description": "Barco PDS seamless switcher plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-barco-pds",
-    "commit": "c510de6d381b9439bce5b8990d1f7cca73304a87"
+    "commit": "0b27b18178eb24b1d2ba4d0cc2ec3b75c241941d"
   },
   "network": [],
   "tested": "starts",
