@@ -5,7 +5,7 @@
   "description": "Module to control Netron EN devices",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-netron-en",
-    "commit": "b426acc808b39121a78e8dad35eb52bb7b1671ca"
+    "commit": "468dedfeae2416c6a6beb2781a1f73141396f417"
   },
   "network": [],
   "tested": "starts",
