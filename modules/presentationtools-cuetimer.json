@@ -5,7 +5,7 @@
   "description": "Module to control CueTimer",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-presentationtools-cuetimer",
-    "commit": "316458e18d4316224c389f16262ea33547261df3"
+    "commit": "4e35b4a181133fbf26aab39526d1b2eee561b4dd"
   },
   "network": [],
   "tested": "starts",
