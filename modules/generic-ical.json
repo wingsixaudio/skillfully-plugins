@@ -5,7 +5,7 @@
   "description": "Control Companion based on iCal calendar events",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-ical",
-    "commit": "1964494cf799d2d66a63745fc307eadaa7820174"
+    "commit": "a78042c42ee59ce47dabc04746179139845e647a"
   },
   "network": [],
   "tested": "starts",
