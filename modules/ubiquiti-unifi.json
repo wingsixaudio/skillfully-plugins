@@ -5,7 +5,7 @@
   "description": "Module to control UniFi network equipment",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-ubiquiti-unifi",
-    "commit": "de665d0b8958358d594f4e32e900578ed6f4347a"
+    "commit": "31f02892f10a70543173317397afdfc28eae24fd"
   },
   "network": [],
   "tested": "starts",
