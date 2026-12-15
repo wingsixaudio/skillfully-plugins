@@ -5,7 +5,7 @@
   "description": "BBC Raven video server module for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-bbc-raven",
-    "commit": "915476cef5aca321d37420c54a9bd76b150b4508"
+    "commit": "a96d8fdbd194b2373b18180c0fc515a37019d230"
   },
   "network": [],
   "tested": "starts",
