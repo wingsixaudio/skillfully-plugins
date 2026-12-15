@@ -5,7 +5,7 @@
   "description": "Module for local control of RaspberryPi GPIO intended to run on CompanionPi",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-raspberry-gpio",
-    "commit": "30b53b46dde9fde86528de26a5465205ac28ed25"
+    "commit": "9bdea89264cde233d3d7dc84557e011488e58da2"
   },
   "network": [],
   "tested": "starts",
