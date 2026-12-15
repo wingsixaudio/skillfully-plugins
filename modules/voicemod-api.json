@@ -5,7 +5,7 @@
   "description": "Voicemod control at your fingertips",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-voicemod-api",
-    "commit": "97eb98da141f8c7ef58bd033e4bd1dcc92b5178f"
+    "commit": "87e05ab63ff0627590184edcc3742a9064751a60"
   },
   "network": [],
   "tested": "starts",
