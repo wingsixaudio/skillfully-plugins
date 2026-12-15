@@ -5,7 +5,7 @@
   "description": "Module made to work with YouPlay that controls the first 4 instances",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-axeltechnology-youplay",
-    "commit": "9ad20bdb97a10b91464fb54b72167c888ee8cac0"
+    "commit": "d376413b65854d100f257d4cf4fe1fb0b4c169e5"
   },
   "network": [],
   "tested": "starts",
