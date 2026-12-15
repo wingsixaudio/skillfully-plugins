@@ -5,7 +5,7 @@
   "description": "Control Bolin Technology PTZ cameras.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-bolin-ptz",
-    "commit": "4ed09277abf497db018add75bb0a2ded3495001a"
+    "commit": "560996c33288183bf5995619e571459c234f7ead"
   },
   "network": [],
   "tested": "starts",
