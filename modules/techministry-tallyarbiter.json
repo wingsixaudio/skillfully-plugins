@@ -5,7 +5,7 @@
   "description": "Controls Tech Ministry Tally Arbiter through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-techministry-tallyarbiter",
-    "commit": "4d9efbc50421f52a0dabe1a64b4701e7f4a002c6"
+    "commit": "4412c457f79e2cde30b25618ca5fed5878797f28"
   },
   "network": [],
   "tested": "starts",
