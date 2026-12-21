@@ -5,7 +5,7 @@
   "description": "netio-powerbox",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-netio-powerbox",
-    "commit": "92d8ce82f9054f770282055fffee4037c391128e"
+    "commit": "e760cfba545bc9d4b3ec0c858981e8029f5c0ff8"
   },
   "network": [],
   "tested": "starts",
