@@ -5,7 +5,7 @@
   "description": "Companion module for MT Viki HDMI matrix switches",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-mt-viki-matrix",
-    "commit": "4c9bda89aaf331ebefd8f770470808b36deca6ab"
+    "commit": "2ed1322e4133faa2487b5a47b1bde837e3d60644"
   },
   "network": [],
   "tested": "starts",
