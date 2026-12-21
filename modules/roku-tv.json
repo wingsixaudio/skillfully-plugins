@@ -5,7 +5,7 @@
   "description": "Controls Roku TV through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-roku-tv",
-    "commit": "771949df97e0e1d753dff0619c149daeaad13f9f"
+    "commit": "b0515a46ca3f39e0ab24f2ae777f32d88a9279ca"
   },
   "network": [],
   "tested": "starts",
