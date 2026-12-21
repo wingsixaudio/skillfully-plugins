@@ -5,7 +5,7 @@
   "description": "Controls Tech Ministry Spotify Controller through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-techministry-spotifycontroller",
-    "commit": "12c8b0fca8fa133ac998bce806ae606f5c8bcf16"
+    "commit": "417e8bd8c9d8e0512567b8bb338097d900f0d8e2"
   },
   "network": [],
   "tested": "starts",
