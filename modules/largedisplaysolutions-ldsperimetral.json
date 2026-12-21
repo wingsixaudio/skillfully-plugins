@@ -5,7 +5,7 @@
   "description": "Control LDSperimetral v1.58.1 via HTTP API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-largedisplaysolutions-ldsperimetral",
-    "commit": "99f108e96a31bbd0232317ea0f3ec2d76540685f"
+    "commit": "57276a1bbd42efb8c67e4a29b1094561ed5d02a4"
   },
   "network": [],
   "tested": "starts",
