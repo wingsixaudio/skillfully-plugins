@@ -5,7 +5,7 @@
   "description": "TheatreMix plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-mixtech-theatremix",
-    "commit": "f9f853baf9cd5ad0a77f4d4bf916a73cf1d3e533"
+    "commit": "e96ccd7686e04729e89f2986884af303f44bcd51"
   },
   "network": [],
   "tested": "starts",
