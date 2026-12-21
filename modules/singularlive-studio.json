@@ -5,7 +5,7 @@
   "description": "Control Singular.Live Studio",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-singularlive-studio",
-    "commit": "a8541ecae6b42f5dc19f977d24567347911bbd51"
+    "commit": "776122be543c6384185af57dc75b608a4cf5e21a"
   },
   "network": [],
   "tested": "starts",
