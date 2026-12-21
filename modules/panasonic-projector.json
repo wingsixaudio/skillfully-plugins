@@ -5,7 +5,7 @@
   "description": "Module implements the NTCONTROL protocol for panasonic projectors.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-panasonic-projector",
-    "commit": "33d0d3960641cca9024961717371cfc47edee67e"
+    "commit": "5de29f102e53a6935733fbbb5e14b9eec9f8087d"
   },
   "network": [],
   "tested": "starts",
