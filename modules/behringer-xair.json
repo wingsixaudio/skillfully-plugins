@@ -5,7 +5,7 @@
   "description": "Module to control Midas MR and Behringer XR series mixers",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-behringer-xair",
-    "commit": "b172eb0404607bea20c8e0afa0b3d5643222082f"
+    "commit": "0b7b072b254b3f99809be059dd026109c8a09529"
   },
   "network": [],
   "tested": "starts",
