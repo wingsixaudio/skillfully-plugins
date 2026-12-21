@@ -5,7 +5,7 @@
   "description": "Controls Tech Ministry MIDI Relay through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-techministry-midirelay",
-    "commit": "2ac2576d8b3a637687081b452edda0167133eec4"
+    "commit": "91e7cc3682f1ef1e1dc99fe69db20b24faaae86c"
   },
   "network": [],
   "tested": "starts",
