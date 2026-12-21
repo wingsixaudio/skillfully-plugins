@@ -5,7 +5,7 @@
   "description": "Control QTimer through its local HTTP API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-videopathe-qtimer",
-    "commit": "4a110adde1b2cdfa0f03beceb8697297ad4168d9"
+    "commit": "5e4c6c9c0e83904fa7d7ac8c17e20b10a8d2f936"
   },
   "network": [],
   "tested": "starts",
