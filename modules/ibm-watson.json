@@ -5,7 +5,7 @@
   "description": "ibm-watson closed captioning controller",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-ibm-watson",
-    "commit": "0dfcc6103077e125209a3362a404bc4e6975a324"
+    "commit": "754d13ad62c2dc22b82b4af942fb2fcabe8fdc1c"
   },
   "network": [],
   "tested": "starts",
