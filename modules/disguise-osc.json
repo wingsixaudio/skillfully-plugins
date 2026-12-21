@@ -5,7 +5,7 @@
   "description": "Provides osc controls/feedbacks for disguise servers",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-disguise-osc",
-    "commit": "31dfa29c95f5a9a05d32b146908079979ca8484e"
+    "commit": "ebb03fa7e9a5083d6ec412510784466aca0a0f72"
   },
   "network": [],
   "tested": "starts",
