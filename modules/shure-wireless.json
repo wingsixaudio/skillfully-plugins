@@ -5,7 +5,7 @@
   "description": "Controls Shure ULX-D, QLX-D through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-shure-wireless",
-    "commit": "cc8025a2d069f32086b261e8a44e21a90fc4afc6"
+    "commit": "f7e2e95a7ad1203ceaa6b3f21098c7eab16fa81f"
   },
   "network": [],
   "tested": "starts",
