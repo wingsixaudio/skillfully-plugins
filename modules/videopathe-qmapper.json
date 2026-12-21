@@ -5,7 +5,7 @@
   "description": "Control QMapper (video mapping & playback) through its local HTTP API on port 2226",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-videopathe-qmapper",
-    "commit": "0c3671e3e57085291b55a979c150509e23dbe28d"
+    "commit": "cae8e77a2ace6173c5fa1624783e91de9e79adc6"
   },
   "network": [],
   "tested": "starts",
