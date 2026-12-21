@@ -5,7 +5,7 @@
   "description": "Controls Roland V-160HD through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-roland-v160hd",
-    "commit": "9d40074cb235bbd9ecf2d555bb285136865ae206"
+    "commit": "ca013d6037b9e5941c36b913fd2bb4d20b9ead0b"
   },
   "network": [],
   "tested": "starts",
