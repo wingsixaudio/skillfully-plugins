@@ -5,7 +5,7 @@
   "description": "analogway-livepremier",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-analogway-livepremier",
-    "commit": "7088b67632e65b5d73a06d00edea68a66a8dba5d"
+    "commit": "6f11d4bb728e8fe0e1c59d582aec8214933f5487"
   },
   "network": [],
   "tested": "starts",
