@@ -5,7 +5,7 @@
   "description": "Module to control Irisdown Countdown timer 2.0",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-irisdown-countdowntimer",
-    "commit": "b595acafba75595266717dda75c23d6dd6e62295"
+    "commit": "b63c11558f5e9882f98355659a20e0102654aba0"
   },
   "network": [],
   "tested": "starts",
