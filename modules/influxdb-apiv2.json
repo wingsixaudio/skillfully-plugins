@@ -5,7 +5,7 @@
   "description": "Sends data to InfluxDB",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-influxdb-apiv2",
-    "commit": "e5a07d91020e519deb29b24d1862d749e54a6e18"
+    "commit": "6651c236b8d297048be469784771df374b30fc20"
   },
   "network": [],
   "tested": "starts",
