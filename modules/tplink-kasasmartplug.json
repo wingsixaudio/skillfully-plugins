@@ -5,7 +5,7 @@
   "description": "Turns TP-Link Kasa smart plugs and power strips on and off, and reports what they are doing.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-tplink-kasasmartplug",
-    "commit": "dff17d5921f6fc21cd3035e15ec2d84455a3af68"
+    "commit": "d61376b4e12315b2fb6ff0da342d08cf06d9e768"
   },
   "network": [
     "{host}:9999",
@@ -21,6 +21,6 @@
       "why": "This is the module scanning for plugs. Type the plug's address into its settings instead, and it reaches only that plug."
     }
   ],
-  "tested": "pretend-device",
+  "tested": "starts",
   "notes": "It opens a port to listen for plugs even when it is given one address, so that is allowed in advance along with the plug's own address. Scanning the network for plugs is turned off: type the plug's address instead. A team that turns scanning on will be asked before it sends to the whole network. Proven against a stand-in that speaks the Kasa protocol, not yet a real plug."
 }
