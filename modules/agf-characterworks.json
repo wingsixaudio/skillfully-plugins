@@ -5,7 +5,7 @@
   "description": "For sending basic commands to a Characterworks",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-agf-characterworks",
-    "commit": "339a490af5a17afc6c3a5895f4a2c4b0ca64b262"
+    "commit": "b5cb8c831e2a445cf9701f2144488f72a2f00403"
   },
   "network": [],
   "tested": "starts",
