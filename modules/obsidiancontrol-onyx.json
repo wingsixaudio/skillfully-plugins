@@ -5,7 +5,7 @@
   "description": "A Companion module to control Onyx lighting systems",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-obsidiancontrol-onyx",
-    "commit": "0c162e9bfbedabde1b04b80f3ad5411dde8300c8"
+    "commit": "59ac61ec38ccfc46740bfa4c4b2386642e07c19b"
   },
   "network": [],
   "tested": "starts",
