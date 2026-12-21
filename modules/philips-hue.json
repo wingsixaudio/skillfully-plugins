@@ -5,7 +5,7 @@
   "description": "Philips Hue module for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-philips-hue",
-    "commit": "c9e3aa17c761629fbc433495e97b22ba66e30fe8"
+    "commit": "bed08a6203f5a1bdd1f9f3bf4503f3a4496c8362"
   },
   "network": [],
   "tested": "starts",
