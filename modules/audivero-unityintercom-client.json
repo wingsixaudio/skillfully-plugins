@@ -5,7 +5,7 @@
   "description": "Controls Audivero Unity Intercom Client through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-audivero-unityintercom-client",
-    "commit": "97202e8233c87d79bc6a11bf1647920d7bae2a94"
+    "commit": "49ca0491494a4bf43e351a72e0778619a5506236"
   },
   "network": [],
   "tested": "starts",
