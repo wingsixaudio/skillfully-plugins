@@ -5,7 +5,7 @@
   "description": "Module for controlling the Analog Way AWJ protocol devices (LivePremier, Alta 4K, Midra 4K)",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-analogway-awj",
-    "commit": "ce266b0ca2b8c6d5c483b6b7cda4411c3232234f"
+    "commit": "bbebc6fee579ace528fb1d8267f4a21dab10ee31"
   },
   "network": [],
   "tested": "starts",
