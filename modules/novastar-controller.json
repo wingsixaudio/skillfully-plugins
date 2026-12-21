@@ -5,7 +5,7 @@
   "description": "Companion module for Novastar controllers",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-novastar-controller",
-    "commit": "9c82631847836b9939a45464891fd53ae10aff3d"
+    "commit": "48fe6d3cd70a9d3b43971bd9a752162376fd2167"
   },
   "network": [],
   "tested": "starts",
