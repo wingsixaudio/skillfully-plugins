@@ -5,7 +5,7 @@
   "description": "JVC web API plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-jvc-ptz",
-    "commit": "951cbabeac5edbe6fe4d2b8f4c509e71f4298cf1"
+    "commit": "7dcf38c198b09e3e57842cef187cc8db0c8fccff"
   },
   "network": [],
   "tested": "starts",
