@@ -5,7 +5,7 @@
   "description": "Module to control the AJA KiPro",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-aja-kipro",
-    "commit": "03794b548e920b10c1a26576b23bb49998a5574f"
+    "commit": "3e5acf4f2322aa1c1deca808159538c196d49750"
   },
   "network": [],
   "tested": "starts",
