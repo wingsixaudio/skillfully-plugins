@@ -5,7 +5,7 @@
   "description": "Cockos REAPER module for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-cockos-reaper",
-    "commit": "ae8614982d14b914df53c5e516b4d5283e333135"
+    "commit": "9e072a4bbf869c62f9ddbb386d012d474e75f9e2"
   },
   "network": [],
   "tested": "starts",
