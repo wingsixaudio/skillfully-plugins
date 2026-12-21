@@ -5,7 +5,7 @@
   "description": "Control Avmatrix switchers over UDP",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-avmatrix-switcher",
-    "commit": "6aa010661aab2d3f1ce7f28fcd52d3f8918aec28"
+    "commit": "d3b19ef44446089557bc1f5ed62563c56697da1e"
   },
   "network": [],
   "tested": "starts",
