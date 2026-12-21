@@ -5,7 +5,7 @@
   "description": "Allows for control of ETC's Echo building lighting control system.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-etc-echo",
-    "commit": "95e84c4b8a53583c0966db85487f631879687c77"
+    "commit": "700b86e6acb71a650ea41ea688854778aabac649"
   },
   "network": [],
   "tested": "starts",
