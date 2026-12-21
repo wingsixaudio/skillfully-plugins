@@ -5,7 +5,7 @@
   "description": "Controls Middleman Software's AdIT.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-middleman-adit",
-    "commit": "09690db32aca2a5e14f24a026466862b40f72bf0"
+    "commit": "9dbf6c3f147cbea1adabc9bf8f02b46ea62ce2cf"
   },
   "network": [],
   "tested": "starts",
