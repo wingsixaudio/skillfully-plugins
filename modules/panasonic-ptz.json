@@ -5,7 +5,7 @@
   "description": "Companion module for Panasonic PTZ Cameras",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-panasonic-ptz",
-    "commit": "8a0ff87f2bad3b7e927067eedae9f133bf975da9"
+    "commit": "a67fd9c87e438754e0591c397f1f7d6d59e87904"
   },
   "network": [],
   "tested": "starts",
