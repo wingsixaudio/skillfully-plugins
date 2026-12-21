@@ -5,7 +5,7 @@
   "description": "videolan-vlc",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-videolan-vlc",
-    "commit": "9d8efff215905c6c3055f0f2b781c4ace7a3ca43"
+    "commit": "36bddfe9b16dbeb7704075eca91c6ea5d40a1c6e"
   },
   "network": [],
   "tested": "starts",
