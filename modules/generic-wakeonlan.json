@@ -5,7 +5,7 @@
   "description": "Wake-on-LAN",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-wakeonlan",
-    "commit": "771fa11b4b5d31e8791204f5305443328a88963a"
+    "commit": "8c8b38b5fc1ae9d2640ca85c0d965789f04bc09f"
   },
   "network": [],
   "tested": "starts",
