@@ -5,7 +5,7 @@
   "description": "Module for controlling WLED devices",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-wled-websocket",
-    "commit": "941b959900ebe110666b626154a987cff75363c5"
+    "commit": "361e5696cd1a17bafef5e92fde0ed7efd6935b36"
   },
   "network": [],
   "tested": "starts",
