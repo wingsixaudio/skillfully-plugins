@@ -5,7 +5,7 @@
   "description": "Connect to QLC+ software",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-massimo-callegari-qlcplus",
-    "commit": "6ed639db2ebd8aeaa10d7009d630d14a3a530504"
+    "commit": "bb1d48e27fc2aaa956bfa32e5bef601a579612ac"
   },
   "network": [],
   "tested": "starts",
