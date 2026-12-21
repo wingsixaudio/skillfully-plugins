@@ -5,7 +5,7 @@
   "description": "Control Soundtrack Your Brand",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-soundtrack-remote",
-    "commit": "fb9f968df0c31a350b25965644c453ce6b857b75"
+    "commit": "732bafd1693e3f3a32d39c045f3b2b69d7923489"
   },
   "network": [],
   "tested": "starts",
