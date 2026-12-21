@@ -5,7 +5,7 @@
   "description": "PJ-Link plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-pjlink",
-    "commit": "d53c3ed1de15f71f7fe483927056c26294da5752"
+    "commit": "4e9969eda3597852c35c5d3481dd00d81ae3ea1d"
   },
   "network": [],
   "tested": "starts",
