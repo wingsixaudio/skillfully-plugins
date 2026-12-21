@@ -5,7 +5,7 @@
   "description": "Control Sennheiser Evolution Wireless Units",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-sennheiser-evolutionwireless",
-    "commit": "4ab05292d9a8596054b5273588babcc687668a57"
+    "commit": "110851292bb2527eb13de68aee65c5a303ac32f2"
   },
   "network": [],
   "tested": "starts",
