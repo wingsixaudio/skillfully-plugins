@@ -5,7 +5,7 @@
   "description": "Controls a timer like a stopwatch.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-stopwatch",
-    "commit": "661034f102d37dd2719e0fc32b4a81b514947641"
+    "commit": "5f870a80c4731f37f60f0a92be259c3ae447bfce"
   },
   "network": [],
   "tested": "starts",
