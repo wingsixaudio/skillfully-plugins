@@ -5,7 +5,7 @@
   "description": "Companion module for ONVIF devices",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-onvif",
-    "commit": "00a9341c21d6abcca6817803f652c76a34b09ad1"
+    "commit": "5fa9e4df103c5b490b684a79633a19d77a8eaf5d"
   },
   "network": [],
   "tested": "starts",
