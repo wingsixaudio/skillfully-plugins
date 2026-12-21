@@ -5,7 +5,7 @@
   "description": "Module to conntrol various Christie projectors",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-christie-projector",
-    "commit": "e0a9e5897e0fb9a98b111c6ee708362878c99b52"
+    "commit": "41afb2bbd601b97fc4cb8a6a8b7a744fc42286f8"
   },
   "network": [],
   "tested": "starts",
