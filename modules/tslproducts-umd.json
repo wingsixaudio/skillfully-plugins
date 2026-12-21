@@ -5,7 +5,7 @@
   "description": "TSL protocol plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-tslproducts-umd",
-    "commit": "cdf2a1a25cec6dd36cb9395884dcb14448c71497"
+    "commit": "31166400da3e309bf18abe32b1ebcde084bb1ce1"
   },
   "network": [],
   "tested": "starts",
