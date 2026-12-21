@@ -5,7 +5,7 @@
   "description": "Control both QPlayer Players through its HTTP and WebSocket API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-videopathe-qplayer",
-    "commit": "c3d9da971a891434ddf2374fb2eea0ba2271b6e8"
+    "commit": "ed6f9992150528908016f5a33c65c7e696ef70b9"
   },
   "network": [],
   "tested": "starts",
