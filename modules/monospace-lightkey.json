@@ -5,7 +5,7 @@
   "description": "Module for Monospace Lightkey 4",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-monospace-lightkey",
-    "commit": "b563efcc862b70f5638dcad455975ce8c178e0b8"
+    "commit": "48def2df6eaf3583ad54146e4c54dd8784ac8b63"
   },
   "network": [],
   "tested": "starts",
