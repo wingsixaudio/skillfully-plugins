@@ -5,7 +5,7 @@
   "description": "Control LDSscoreboard v3.26.1 via HTTP API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-largedisplaysolutions-ldsscoreboard",
-    "commit": "9b14de6f9a73666c09262ab8884dd94cb2f821d3"
+    "commit": "c566a38cdce3ce5e26567db75a05990e2140bdd6"
   },
   "network": [],
   "tested": "starts",
