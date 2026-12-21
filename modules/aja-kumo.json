@@ -5,7 +5,7 @@
   "description": "Controls AJA Kumo through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-aja-kumo",
-    "commit": "63635f4c252244581b28c8e75adf014e1bae292f"
+    "commit": "8ea1f50b863d7c280bacf7797fa9bfd64e7b7ba7"
   },
   "network": [],
   "tested": "starts",
