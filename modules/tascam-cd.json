@@ -5,7 +5,7 @@
   "description": "Bitfocus Companion module for the Tascam SS-CDR250N and SS-R250N",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-tascam-cd",
-    "commit": "31c33e071ed1053dad6439269a8ec4c6750b5ede"
+    "commit": "d5c48874543032d03d93608786ffb18dcea72b19"
   },
   "network": [],
   "tested": "starts",
