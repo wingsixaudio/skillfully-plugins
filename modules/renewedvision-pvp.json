@@ -5,7 +5,7 @@
   "description": "Module to control Renewed vision PVP 3.x",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-renewedvision-pvp",
-    "commit": "aee185f60774b7aa341b13d66502d6f606ed54ed"
+    "commit": "bfbcd5c48a869443e418efbc01f15b5fdb994599"
   },
   "network": [],
   "tested": "starts",
