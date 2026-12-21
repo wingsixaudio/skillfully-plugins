@@ -5,7 +5,7 @@
   "description": "Pings a remote host and shows if it is alive.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-ping",
-    "commit": "e1e5871e9f4bc02fb95a8c1182abb3c68b374a6e"
+    "commit": "656abaa3711f7739ef2c07616c6de7026e4bf5b7"
   },
   "network": [],
   "tested": "starts",
