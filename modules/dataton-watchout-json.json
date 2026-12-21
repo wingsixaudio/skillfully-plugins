@@ -5,7 +5,7 @@
   "description": "Watchout module for Companion using json",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-dataton-watchout-json",
-    "commit": "0d51d0be0210a52a90b90a3fb017532dd9d44933"
+    "commit": "271aacda642159cab5ad3a69ae54e17d7fa60b16"
   },
   "network": [],
   "tested": "starts",
