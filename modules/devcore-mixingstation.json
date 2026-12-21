@@ -5,7 +5,7 @@
   "description": "Remote control digital audio mixers via Mixing Station API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-devcore-mixingstation",
-    "commit": "e4909b01a38dc431f80dff87248ed03321cc4036"
+    "commit": "36ae45b68d8b25ba5ae4021a963967143dbfd160"
   },
   "network": [],
   "tested": "starts",
