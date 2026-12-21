@@ -5,7 +5,7 @@
   "description": "Controls TinkerList Cuez - Automator through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-tinkerlist-cuez-automator",
-    "commit": "e93c0b353afcb45a35e4a77f3f075d79b61ceb84"
+    "commit": "884eba0554f334cba7d12d6212c39f3fb0968bbd"
   },
   "network": [],
   "tested": "starts",
