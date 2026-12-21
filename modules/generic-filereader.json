@@ -5,7 +5,7 @@
   "description": "Opens a local file and pulls the contents into a variable for processing.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-filereader",
-    "commit": "ccd7672337ab8ddc37a5229557f876d86de70b1a"
+    "commit": "1cb461168416cd4b35ce3df2a872716e49934855"
   },
   "network": [],
   "tested": "starts",
