@@ -5,7 +5,7 @@
   "description": "This module will allow you to control Kommander Media Server",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-kommander-t3",
-    "commit": "9bd0dabfb0b067f403c3c9f73fd8d6c0aafa82fc"
+    "commit": "89b79aa814a29adc5030a06205ac49cb2aebf369"
   },
   "network": [],
   "tested": "starts",
