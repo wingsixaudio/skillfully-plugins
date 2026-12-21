@@ -5,7 +5,7 @@
   "description": "Resi Decoder plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-resi-decoders",
-    "commit": "8b6cc313ff2f2e7fa3b1fa92c795ea0dde604935"
+    "commit": "0f1f767744c5e370d6d61cbf33b466290a43a1dd"
   },
   "network": [],
   "tested": "starts",
