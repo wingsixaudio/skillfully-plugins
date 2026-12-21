@@ -5,7 +5,7 @@
   "description": "Controls MA Lighting GrandMA2 through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-malighting-grandma2",
-    "commit": "33845aad1d7b18864f4560b0d8b7245d71546a0a"
+    "commit": "fc462b0bb41745f3cd8629e70828b8f2f7f5765a"
   },
   "network": [],
   "tested": "starts",
