@@ -5,7 +5,7 @@
   "description": "LiveProfessor OSC",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-audiostrom-liveprofessor",
-    "commit": "8a6b0e87da6dc49e7dfa996e230816c09f4cb764"
+    "commit": "da815ef3627b34aa60d8c7b5374b86d82c09a9ea"
   },
   "network": [],
   "tested": "starts",
