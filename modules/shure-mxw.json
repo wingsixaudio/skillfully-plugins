@@ -5,7 +5,7 @@
   "description": "Controls Shure Microflex (MXW) through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-shure-mxw",
-    "commit": "54ec1a9ac4aaa5c8a7700b1b9172f6280f828e29"
+    "commit": "7e7c99b743c8bf7bf3cf492c2cafabb07f5f6aa1"
   },
   "network": [],
   "tested": "starts",
