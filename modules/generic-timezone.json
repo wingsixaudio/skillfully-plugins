@@ -5,7 +5,7 @@
   "description": "Displays the current time in a timezone of your choice.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-generic-timezone",
-    "commit": "546f0da6d18423f43014715edae2297ee1352fbc"
+    "commit": "8e9f7c47ca6f60b157eab265eb1ebd74cc26e62c"
   },
   "network": [],
   "tested": "starts",
