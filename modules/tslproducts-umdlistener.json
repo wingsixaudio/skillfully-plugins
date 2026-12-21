@@ -5,7 +5,7 @@
   "description": "Listens to incoming TSL UMD data.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-tslproducts-umdlistener",
-    "commit": "25a3248deb723425a208dca58b4e8c959dfd7f9c"
+    "commit": "d30eeaebcd43984680ef2b2329faba1f13b2d480"
   },
   "network": [],
   "tested": "starts",
