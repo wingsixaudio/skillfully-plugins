@@ -5,7 +5,7 @@
   "description": "Web Comms plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-webcomms-panel",
-    "commit": "60f2c36dee63b0e99767126801eb9b190a7040d0"
+    "commit": "f6144671c2ccc0a6213080854578bb8b1dec72f6"
   },
   "network": [],
   "tested": "starts",
