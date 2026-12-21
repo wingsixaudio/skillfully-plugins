@@ -5,7 +5,7 @@
   "description": "Remote control of AJA's HELO recording and streaming appliance.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-aja-helo",
-    "commit": "a7fe3279b58b1556d9d66328c5090eb6840b6c56"
+    "commit": "92606a360afc57603db189d6ec130c979a1f0500"
   },
   "network": [],
   "tested": "starts",
