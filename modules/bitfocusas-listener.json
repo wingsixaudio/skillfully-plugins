@@ -5,7 +5,7 @@
   "description": "Send key presses, control the mouse, execute shell commands, and more on a remote computer.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-bitfocusas-listener",
-    "commit": "8c747befd607d127ea875468c28fe2db571c7c3f"
+    "commit": "0efde029e78316c2e45bc89d3df6201d56452519"
   },
   "network": [],
   "tested": "starts",
