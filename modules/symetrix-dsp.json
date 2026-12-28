@@ -5,7 +5,7 @@
   "description": "Symetrix DSP plugin for companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-symetrix-dsp",
-    "commit": "cbc6ae4e54fe7cfdd9ddb67ccb0382d2238f0b1c"
+    "commit": "6b4de078f34a90607693a9f3d6e17f1ac660d086"
   },
   "network": [],
   "tested": "starts",
