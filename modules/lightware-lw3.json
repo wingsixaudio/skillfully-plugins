@@ -5,7 +5,7 @@
   "description": "Control Lightware LW3 Equipment",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-lightware-lw3",
-    "commit": "b3a5069c384144d53a5176bf75af8ea7b90ec1f7"
+    "commit": "3a8082ffbd7c172820b25ecbbd0de59799441845"
   },
   "network": [],
   "tested": "starts",
