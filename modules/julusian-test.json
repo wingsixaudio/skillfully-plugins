@@ -5,7 +5,7 @@
   "description": "Julusian's test module",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-julusian-test",
-    "commit": "ee0e7407c78836f0b5f4eab874182ac0633a8fdd"
+    "commit": "32ad6a7905a79337a900565f2444b04fc5f916e9"
   },
   "network": [],
   "tested": "starts",
