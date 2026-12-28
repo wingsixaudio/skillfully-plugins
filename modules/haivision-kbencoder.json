@@ -5,7 +5,7 @@
   "description": "Module to control Haivision KB Encoder",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-haivision-kbencoder",
-    "commit": "c7ae76c2ad3892e08e607610ba501ff00f4a67b3"
+    "commit": "fd05e4135586c0254a45e0f00b91370dcb8e7856"
   },
   "network": [],
   "tested": "starts",
