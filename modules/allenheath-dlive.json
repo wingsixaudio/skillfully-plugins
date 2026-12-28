@@ -5,7 +5,7 @@
   "description": "Allen & Heath dLive module for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-allenheath-dlive",
-    "commit": "165fb4c56e480981cc26bedf4a60a32fea725d40"
+    "commit": "8748a45a6404976634a4ca2ec39fe6cd9c6faca5"
   },
   "network": [],
   "tested": "starts",
