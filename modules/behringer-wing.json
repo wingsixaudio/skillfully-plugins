@@ -5,7 +5,7 @@
   "description": "Controls Behringer WING through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-behringer-wing",
-    "commit": "b83e828a4cec7923ecdc6b88d04b5d555f64d7bd"
+    "commit": "499725ccdac7cc8ae2908ab4e5e66aaf8c0336cf"
   },
   "network": [],
   "tested": "starts",
