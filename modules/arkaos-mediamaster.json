@@ -5,7 +5,7 @@
   "description": "Control the remote player of ArKaos Hub (included on the ArKaos MediaMaster software)",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-arkaos-mediamaster",
-    "commit": "0ec0db7ff13e054ac8e3a61733c56edfba40f91b"
+    "commit": "60f8a8938e5f2b257cad0be22056cba10f03cc34"
   },
   "network": [],
   "tested": "starts",
