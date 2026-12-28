@@ -5,7 +5,7 @@
   "description": "Module to control Tellyo Stream Studio instances through Studio Controller",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-tellyo-streamstudio",
-    "commit": "ae8bc3b47d7bbab4530e5b8477475a244c39b570"
+    "commit": "ab30aba316a10435b5e76f39940052a09ac8506f"
   },
   "network": [],
   "tested": "starts",
