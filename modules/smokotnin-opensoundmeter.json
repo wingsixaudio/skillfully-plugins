@@ -5,7 +5,7 @@
   "description": "Import Open Sound Meter level data into Companion using the Open Sound Meter API",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-smokotnin-opensoundmeter",
-    "commit": "18ccd1c3a6f344b62b6e0c4cac8e9820f55617db"
+    "commit": "d7874d432b9290d9fcd0cd64e6600208c0d4bb43"
   },
   "network": [],
   "tested": "starts",
