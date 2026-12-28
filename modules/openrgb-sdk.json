@@ -5,7 +5,7 @@
   "description": "Control RGB PC lighting with OpenRGB",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-openrgb-sdk",
-    "commit": "a6c9d3e0757f235cd9ae60e474c557a86189a78c"
+    "commit": "ba808b25413b385bdcf3a4884a1513c0aa76fa69"
   },
   "network": [],
   "tested": "starts",
