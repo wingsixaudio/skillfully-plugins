@@ -5,7 +5,7 @@
   "description": "Control Marshall IP cameras",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-marshall-ipcamera",
-    "commit": "dbe1a85220e703fb5dd6a9343570fe0506db9226"
+    "commit": "208e4270ac52c034cce14d302d13dfa19874b393"
   },
   "network": [],
   "tested": "starts",
