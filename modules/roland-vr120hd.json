@@ -5,7 +5,7 @@
   "description": "Controls Roland VR-120HD through its Bitfocus Companion module.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-roland-vr120hd",
-    "commit": "469b24bf06d09cd04aa98a7837fe8b2251a12705"
+    "commit": "7f862686703170b4e688136a59f4a1a6a1e44298"
   },
   "network": [],
   "tested": "starts",
