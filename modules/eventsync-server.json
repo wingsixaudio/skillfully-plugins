@@ -5,7 +5,7 @@
   "description": "Control EventSync from Bitfocus Companion. Trigger cues, manage modules, and monitor show status from Stream Deck.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-eventsync-server",
-    "commit": "15171c7746702ed71d5df62b89d57cac0802dc11"
+    "commit": "2ea71fe2e3167b85eef51a51b3dfc4642d00d916"
   },
   "network": [],
   "tested": "starts",
