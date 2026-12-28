@@ -5,7 +5,7 @@
   "description": "Companion plugin for Mitti, a modern, feature-packed but easy-to-use pro video playback solution for live events and exhibitions.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-imimot-mitti",
-    "commit": "c2fd27905182ec990f336e21bec7b587df5529f4"
+    "commit": "682f9b924404b9fa0d78afb301956e3ae202bc23"
   },
   "network": [],
   "tested": "starts",
