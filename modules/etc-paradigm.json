@@ -5,7 +5,7 @@
   "description": "Control ETC-Paradigm Architectural Control System.",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-etc-paradigm",
-    "commit": "dfb99f031bd7c187544e8e373758733798e53f90"
+    "commit": "3c9e10e0fe8c9ffad0e8964be1b1fe0dd9675b1a"
   },
   "network": [],
   "tested": "starts",
