@@ -5,7 +5,7 @@
   "description": "Module to control AVStumpfl Pixera",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-avstumpfl-pixera",
-    "commit": "4bb987b0c6148b75653765bdeeea72ce3606c74a"
+    "commit": "7124081ce60e8bc0b1b93f2212156b34769b0765"
   },
   "network": [],
   "tested": "starts",
