@@ -5,7 +5,7 @@
   "description": "This module will allow you to control the ToolsOnAir just:in Capture Solutions. For additional information, visit https://www.toolsonair.com/",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-toolsonair-justincapture",
-    "commit": "32426a8b6233238e880515505281a3a2f1fbbb3d"
+    "commit": "04931ad8c4c54f6f08c0a0f29c070ae0dd5d6b01"
   },
   "network": [],
   "tested": "starts",
