@@ -5,7 +5,7 @@
   "description": "Direct: Songbeamer OSC plugin for Companion",
   "source": {
     "repo": "https://github.com/bitfocus/companion-module-songbeamer-osc",
-    "commit": "d16dc8989fd29ac07db1689d8d948aa742a5db34"
+    "commit": "26968c2fd65b0b4ae7ded5a08632ce13541c4fbc"
   },
   "network": [],
   "tested": "starts",
